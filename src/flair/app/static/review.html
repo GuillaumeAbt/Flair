@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Affaires à valider</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e2e1dc;
+    --accent: #2f5d50; --accent-ink: #ffffff; --warn: #a8432d; --ok: #2f7a4d; --chip: #eef1ee; --mid: #9a6b12;
+    --btn-ink: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161715; --panel: #1f201e; --ink: #ececea; --muted: #9a9a94; --line: #33342f;
+            --accent: #7fb5a3; --accent-ink: #10201b; --warn: #e08a73; --ok: #7cc49a; --chip: #2a2c29; --mid: #e0b45a;
+            --btn-ink: #10201b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; gap: 12px; align-items: baseline; padding: 10px 16px;
+           background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+          display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+  @media (max-width: 860px) { .card { grid-template-columns: minmax(0, 1fr); } }
+  .photos, .neigh { min-width: 0; overflow-x: auto; }
+  .photos { display: flex; gap: 6px; }
+  .photos img { height: 220px; border-radius: 6px; background: var(--chip); cursor: zoom-in; }
+  h2 { font-size: 16px; margin: 10px 0 4px; }
+  h2 a { color: inherit; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .chip { background: var(--chip); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; }
+  .price { font-size: 22px; font-weight: 700; }
+  .muted { color: var(--muted); }
+  .desc { white-space: pre-wrap; max-height: 7.5em; overflow: hidden; color: var(--muted); font-size: 13px; }
+  .desc.open { max-height: none; }
+  .neigh { display: flex; gap: 6px; margin-top: 8px; }
+  .neigh a { display: block; width: 62px; text-decoration: none; color: var(--ink); font-size: 12px; text-align: center; }
+  .neigh img { width: 62px; height: 82px; object-fit: cover; border-radius: 5px; background: var(--chip); }
+  .chip.sold { color: var(--ok); font-weight: 600; }
+  .agent { border-radius: 8px; padding: 10px; background: var(--chip); font-size: 13px; }
+  .pricecheck { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .agent b.affaire { color: var(--ok); } .agent b.douteuse { color: var(--mid); } .agent b.a_ecarter { color: var(--warn); }
+  .actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
+  .row select { min-width: 0; }
+  button, select, input { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+                          border-radius: 6px; padding: 6px 10px; }
+  button { cursor: pointer; }
+  button.ok { background: var(--ok); border-color: var(--ok); color: var(--btn-ink); font-weight: 600; }
+  button.ko { background: var(--warn); border-color: var(--warn); color: var(--btn-ink); font-weight: 600; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .empty { text-align: center; padding: 60px; color: var(--muted); }
+  .undo { display: flex; gap: 12px; align-items: center; padding: 8px 14px; border: 1px dashed var(--line);
+          border-radius: 10px; color: var(--muted); }
+  .undo span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body>
+<header><h1>Affaires à valider</h1><span id="count" class="muted"></span>
+  <a href="/suivi" style="margin-left: auto; color: var(--accent)">Suivi →</a></header>
+<main id="list"></main>
+<script>
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const link = u => /^https:\/\/(www\.)?vinted\./.test(u || "") ? esc(u) : "#";
+const eur = v => `${Math.round(v)} €`;
+const pct = v => `${Math.round(v * 100)} %`;
+let reasons = {};
+
+const DEFECT_FR = {hole: "trou", stain: "tache", tear: "déchirure", wear: "usure", fading: "décoloration",
+  needs_rewax: "cire à refaire", broken_zip: "fermeture cassée", missing_button: "bouton manquant", other: "défaut"};
+
+function agentBox(a) {
+  if (!a) return `<div class="agent muted">L'agent n'est pas encore passé.</div>`;
+  const flags = [];
+  if (a.brand_read === false) flags.push("marque non lue sur les photos : à vérifier en priorité");
+  if (a.off_brand) flags.push("hors marque ?");
+  if (a.brand_mismatch) flags.push(`marque lue : ${esc(a.brand_seen)}`);
+  if (!a.jacket_with_sleeves) flags.push("pas une veste à manches");
+  if (a.womens) flags.push("veste femme");
+  if (!a.condition_matches) flags.push("état déclaré optimiste");
+  if (a.reworked) flags.push("retouchée");
+  (a.defects || []).forEach(d => flags.push(`${DEFECT_FR[d.kind] || esc(d.kind)}${d.where ? " · " + esc(d.where) : ""}`
+    + ` (${d.source === "texte" ? "avoué" : "vu"})`));
+  // Anciens verdicts : listes de phrases.
+  (a.stated_defects || []).forEach(d => flags.push("avoué : " + esc(d)));
+  (a.seen_defects || a.visible_defects || []).filter(d => !(a.stated_defects || []).includes(d))
+    .forEach(d => flags.push(esc(d)));
+  return `<div class="agent"><b class="${esc(a.verdict)}">${esc(a.verdict).replace("_", " ")}</b>
+    ${flags.length ? " · " + flags.join(" · ") : ""}<div>${esc(a.explanation)}</div>${priceBox(a.price_check)}</div>`;
+}
+
+const SOURCE_FR = {voisins_visuels: "voisins gardés", recherche: "annonces du même modèle"};
+
+function priceBox(p) {
+  if (!p) return "";
+  const b = p.before, a = p.after;
+  const changes = Object.entries(p.corrections || {}).map(([k, v]) => `${esc(SOURCE_FR[k] || k)} : ${esc(v)}`);
+  const s = p.search && p.search.query
+    ? `<div class="muted">Recherche « ${esc(p.search.query)} » : ${p.search.found} annonces${p.search.found ? (p.search.applied ? ", leur médiane remplace les voisins" : ", trop peu pour conclure") : ""}</div>` : "";
+  return `<div class="pricecheck"><b>Prix vérifié</b> · ${changes.length
+      ? `attendu ${eur(b.p50)} → ${eur(a.p50)}, score ${b.deal_score.toFixed(1)} → ${a.deal_score.toFixed(1)} · ${changes.join(" · ")}`
+      : `rien à corriger, score ${b.deal_score.toFixed(1)}`}${s}<div>${esc(p.explanation)}</div></div>`;
+}
+
+function marketChip(it, gone) {
+  const h = it.market && it.market.sold_within_h;
+  if (h != null) return `<span class="chip sold">vendue en ${h < 1 ? "moins d'une heure" : "≤ " + Math.ceil(h) + " h"} · validée par le marché</span>`;
+  return gone ? `<span class="chip">déjà ${esc(it.state)}</span>` : "";
+}
+
+function card(it) {
+  const el = document.createElement("article");
+  el.className = "card";
+  const gone = ["sold", "reserved", "gone"].includes(it.state);
+  el.innerHTML = `
+    <div>
+      <div class="photos">${it.photos.map(p => `<a href="/images/${esc(p)}" target="_blank"><img src="/images/${esc(p)}" loading="lazy"></a>`).join("")}</div>
+      <h2><a href="${link(it.url)}" target="_blank" rel="noopener">${esc(it.title)}</a></h2>
+      <div class="chips">
+        <span class="chip">${esc(it.brand || "?")}</span><span class="chip">${esc(it.condition || "état ?")}</span>
+        <span class="chip">taille ${esc(it.size || "?")}</span>${marketChip(it, gone)}
+      </div>
+      <div><span class="price">${eur(it.price)}</span>
+        <span class="muted"> · attendu ${eur(it.p50)} (bas de fourchette ${eur(it.low)}) · score ${it.deal_score.toFixed(1)}
+        · part plus vite que ${pct(it.sale_rank)} des annonces${it.p_sold_7h != null
+          ? ` · ${pct(it.p_sold_7h)} de chances de partir en 7 h, ${pct(it.p_sold_1d)} en un jour` : ""}</span></div>
+      <div class="neigh">${it.neighbours.map(n => `<a href="${link(n.url)}" target="_blank" rel="noopener" title="${esc(n.title)}">
+        ${n.photo ? `<img src="/images/${esc(n.photo)}" loading="lazy">` : ""}<div>${eur(n.price)}</div></a>`).join("")}</div>
+      <p class="desc">${esc(it.description)}</p>
+    </div>
+    <div class="actions">
+      ${agentBox(it.agent)}
+      <button class="ok" data-d="valid">Valider : bonne affaire</button>
+      <div class="row">
+        <select><option value="">Raison du rejet…</option>${Object.entries(reasons).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("")}</select>
+        <button class="ko" data-d="reject">Rejeter</button>
+      </div>
+      <input placeholder="note (facultatif)">
+    </div>`;
+  el.querySelector(".desc").onclick = e => e.currentTarget.classList.toggle("open");
+  el.querySelectorAll("button").forEach(b => b.onclick = async () => {
+    const decision = b.dataset.d;
+    if (decision === "reject" && !el.querySelector("select").value) { el.querySelector("select").focus(); return; }
+    const body = { decision, note: el.querySelector("input").value || null,
+                   reason: decision === "reject" ? el.querySelector("select").value : null };
+    const r = await fetch(`/api/reviews/${it.listing_id}`, { method: "POST", headers: { "Content-Type": "application/json" },
+                                                            body: JSON.stringify(body) });
+    if (r.ok) { el.replaceWith(undoBar(it, el, decision)); updateCount(); } else { alert(await r.text()); }
+  });
+  return el;
+}
+
+// Après une revue, la carte laisse une ligne « Annuler » : un clic trop rapide se rattrape.
+function undoBar(it, el, decision) {
+  const bar = document.createElement("div");
+  bar.className = "undo";
+  bar.innerHTML = `<span>${decision === "valid" ? "Validée" : "Rejetée"} : ${esc(it.title)}</span><button>Annuler</button>`;
+  bar.querySelector("button").onclick = async () => {
+    const r = await fetch(`/api/reviews/${it.listing_id}`, { method: "DELETE" });
+    if (r.ok) { bar.replaceWith(el); updateCount(); } else { alert(await r.text()); }
+  };
+  return bar;
+}
+
+function updateCount() {
+  const n = document.querySelectorAll(".card").length;
+  document.getElementById("count").textContent = `${n} en attente, par priorité (affaire × vitesse de vente)`;
+  if (!n && !document.querySelector(".undo")) document.getElementById("list").innerHTML = `<p class="empty">Rien à valider pour l'instant.</p>`;
+}
+
+fetch("/api/candidates").then(r => r.json()).then(data => {
+  reasons = data.reasons;
+  const list = document.getElementById("list");
+  data.items.forEach(it => list.appendChild(card(it)));
+  updateCount();
+});
+</script>
+</body>
+</html>

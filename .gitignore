@@ -1,0 +1,22 @@
+# Hors dépôt : collecteur et outils d'exploitation (liens, revues, fixtures avec profils vendeurs)
+private/
+
+# Hors dépôt : expériences, notes, bilans, README complet, notes pour Claude
+experiments/
+docs/
+CLAUDE.md
+
+# Données (photos, bases, vérité terrain, sorties de run, logs)
+data/
+*.sqlite
+*.sqlite-*
+mlruns/
+mlflow.db
+
+# Environnement
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.DS_Store

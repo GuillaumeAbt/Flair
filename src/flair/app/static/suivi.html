@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi des annonces</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e2e1dc;
+    --accent: #2f5d50; --warn: #a8432d; --ok: #2f7a4d; --chip: #eef1ee; --mid: #9a6b12; --bar: #2f5d50;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161715; --panel: #1f201e; --ink: #ececea; --muted: #9a9a94; --line: #33342f;
+            --accent: #7fb5a3; --warn: #e08a73; --ok: #7cc49a; --chip: #2a2c29; --mid: #e0b45a; --bar: #7fb5a3; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; gap: 12px; align-items: baseline; padding: 10px 16px;
+           background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0; }
+  header a { margin-left: auto; color: var(--accent); }
+  main { max-width: 1200px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .tile, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .tile .k { color: var(--muted); font-size: 12.5px; }
+  .tile .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile .s { color: var(--muted); font-size: 12.5px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 2px; }
+  h2 { font-size: 14px; margin: 0 0 8px; }
+  .muted { color: var(--muted); }
+  svg text { fill: var(--muted); font-size: 11px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12.5px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  th.sort { cursor: pointer; user-select: none; }
+  th.sort:hover { color: var(--ink); }
+  td.num, th.num { text-align: right; }
+  td.num, td.nowrap { white-space: nowrap; }
+  td a { color: inherit; }
+  .scroll { overflow-x: auto; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  select, input { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+                  border-radius: 6px; padding: 5px 8px; }
+  input[type=search] { flex: 1; min-width: 160px; }
+  .tag { border-radius: 999px; padding: 1px 8px; font-size: 12px; background: var(--chip); white-space: nowrap; }
+  .affaire, .valid, .sold { color: var(--ok); } .douteuse { color: var(--mid); } .a_ecarter, .reject { color: var(--warn); }
+  .rate { display: grid; grid-template-columns: minmax(120px, 200px) 1fr 70px; gap: 8px; align-items: center; margin: 4px 0; }
+  .rate .track { height: 10px; background: var(--chip); border-radius: 5px; overflow: hidden; }
+  .rate .fill { height: 100%; background: var(--bar); }
+</style>
+</head>
+<body>
+<header><h1>Suivi des annonces</h1><span id="updated" class="muted"></span><a href="/">← À valider</a></header>
+<main>
+  <section class="tiles" id="tiles"></section>
+  <section class="panel"><h2>Nouvelles annonces par heure (48 h)</h2><div id="hist"></div></section>
+  <section class="panel"><h2>Vendues en moins d'un jour, parmi les affaires revisitées</h2><div id="rates"></div>
+    <p class="muted" style="margin: 6px 0 0; font-size: 12.5px">Le collecteur revisite les annonces de la shortlist à 6, 24 et 48 h :
+      une affaire partie vite est validée par le marché. Les annonces pas encore revisitées ne comptent pas.</p></section>
+  <section class="panel">
+    <div class="filters">
+      <select id="f-pass"></select>
+      <select id="f-agent"><option value="">Agent : tout</option><option value="affaire">affaire</option>
+        <option value="douteuse">douteuse</option><option value="a_ecarter">à écarter</option><option value="none">pas passé</option></select>
+      <select id="f-review"><option value="">Revue : tout</option><option value="valid">validée</option>
+        <option value="reject">rejetée</option><option value="none">pas revue</option></select>
+      <select id="f-state"><option value="">Marché : tout</option><option value="sold">vendue</option>
+        <option value="active">encore en ligne</option><option value="gone">retirée / réservée</option></select>
+      <label><input type="checkbox" id="f-short"> shortlist seulement</label>
+      <input type="search" id="f-q" placeholder="titre, marque, note…">
+      <span id="n" class="muted"></span>
+    </div>
+    <div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
+  </section>
+</main>
+<script>
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const link = u => /^https:\/\/(www\.)?vinted\./.test(u || "") ? esc(u) : "#";
+const day = t => new Date(t * 1000).toLocaleString("fr-FR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+const ago = s => s < 120 ? `${Math.round(s)} s` : s < 7200 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} j`;
+const VERDICT = {affaire: "affaire", douteuse: "douteuse", a_ecarter: "à écarter"};
+let data, sortKey = "first_seen_at", sortDir = -1;
+
+const COLS = [
+  ["first_seen_at", "Vue le", r => day(r.first_seen_at), "nowrap"],
+  ["title", "Annonce", r => `<a href="${link(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>`],
+  ["brand", "Marque", r => esc(r.brand || "?")],
+  ["price", "Prix", r => `${Math.round(r.price)} €`, "num"],
+  ["p50", "Attendu", r => `${Math.round(r.p50)} €`, "num"],
+  ["deal_score", "Score", r => r.deal_score.toFixed(1), "num"],
+  ["p_sold_1d", "P(1 j)", r => r.p_sold_1d == null ? "" : `${Math.round(r.p_sold_1d * 100)} %`, "num"],
+  ["verdict", "Agent", r => r.verdict ? `<span class="tag ${r.verdict}">${VERDICT[r.verdict]}</span>` : ""],
+  ["decision", "Revue", r => r.decision ? `<span class="tag ${r.decision}" title="${esc(r.note)}">${r.decision === "valid" ? "validée"
+      : "rejetée" + (r.reason ? " · " + esc((data.reasons[r.reason] || r.reason).split(" ")[0].toLowerCase()) : "")}</span>` : ""],
+  ["state", "Marché", market],
+];
+
+function market(r) {
+  if (!r.checked) return `<span class="muted">pas revisitée</span>`;
+  if (r.state === "sold") return `<span class="sold">vendue${r.sold_within_h != null ? " en ≤ " + Math.ceil(r.sold_within_h) + " h" : ""}</span>`;
+  return r.state === "active" ? "en ligne" : `<span class="muted">${esc(r.state)}</span>`;
+}
+
+function tiles() {
+  const c = data.collector, since = c.now - c.last_seen, p = data.passes[0];
+  const reviewed = data.rows.filter(r => r.decision), short = data.rows.filter(r => r.shortlisted);
+  const tile = (k, v, s) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  document.getElementById("tiles").innerHTML =
+    tile("Collecteur", `<span class="dot" style="background: var(${since < 900 ? "--ok" : "--warn"})"></span>${since < 900 ? "tourne" : "arrêté ?"}`,
+         `dernière annonce vue il y a ${ago(since)}`) +
+    tile("Nouvelles annonces, 24 h", c.per_hour.slice(0, 24).reduce((a, b) => a + b, 0).toLocaleString("fr-FR"),
+         `${c.per_hour.slice(24).reduce((a, b) => a + b, 0).toLocaleString("fr-FR")} les 24 h d'avant`) +
+    (p ? tile("Dernier passage", `il y a ${ago(c.now - p.scored_at)}`,
+              `${p.scored.toLocaleString("fr-FR")} notées · ${p.deals} affaires · ${p.shortlisted} en shortlist`) : "") +
+    tile("Revues", `${reviewed.length}`, `${reviewed.filter(r => r.decision === "valid").length} validées · `
+         + `${short.filter(r => !r.decision).length} en attente sur la shortlist`);
+  document.getElementById("updated").textContent = `mis à jour ${new Date(c.now * 1000).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"})}`;
+}
+
+function histogram() {
+  const v = data.collector.per_hour.slice().reverse(), max = Math.max(1, ...v), W = 960, H = 110, bw = W / v.length;
+  const bars = v.map((n, i) => `<rect x="${i * bw + 1}" y="${H - 18 - (n / max) * (H - 30)}" width="${bw - 2}"
+      height="${(n / max) * (H - 30)}" rx="2" fill="var(--bar)"><title>il y a ${v.length - 1 - i} h : ${n} annonces</title></rect>`).join("");
+  const ticks = [47, 36, 24, 12, 0].map(h => `<text x="${(v.length - 1 - h) * bw + bw / 2}" y="${H - 4}" text-anchor="${h ? "middle" : "end"}">${h ? "−" + h + " h" : "maintenant"}</text>`).join("");
+  document.getElementById("hist").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Nouvelles annonces par heure">${bars}${ticks}`
+    + `<text x="0" y="10">${max} max</text></svg>`;
+}
+
+function rates() {
+  const seen = data.rows.filter(r => r.checked);
+  const groups = [["Toutes les affaires", () => true], ["Validées par toi", r => r.decision === "valid"],
+    ["Rejetées par toi", r => r.decision === "reject"], ["Agent : affaire", r => r.verdict === "affaire"],
+    ["Agent : douteuse", r => r.verdict === "douteuse"], ["Agent : à écarter", r => r.verdict === "a_ecarter"]];
+  document.getElementById("rates").innerHTML = groups.map(([name, keep]) => {
+    const g = seen.filter(keep), k = g.filter(r => r.state === "sold" && r.sold_within_h != null && r.sold_within_h <= 24).length;
+    const pct = g.length ? k / g.length : 0;
+    return `<div class="rate"><span>${name}</span><div class="track"><div class="fill" style="width: ${pct * 100}%"></div></div>
+      <span class="muted">${g.length ? `${k}/${g.length}` : "—"}</span></div>`;
+  }).join("");
+}
+
+function filters() {
+  document.getElementById("f-pass").innerHTML = `<option value="">Tous les passages</option>` + data.passes.map(p =>
+    `<option value="${p.scored_at}">Passage du ${day(p.scored_at)}</option>`).join("");
+  document.getElementById("head").innerHTML = COLS.map(([k, label, , cls]) =>
+    `<th class="sort ${cls || ""}" data-k="${k}">${label}${k === sortKey ? (sortDir > 0 ? " ↑" : " ↓") : ""}</th>`).join("");
+  document.querySelectorAll("th.sort").forEach(th => th.onclick = () => {
+    sortDir = th.dataset.k === sortKey ? -sortDir : -1; sortKey = th.dataset.k; filters(); table();
+  });
+}
+
+function table() {
+  const val = id => document.getElementById(id).value, q = val("f-q").toLowerCase();
+  const rows = data.rows.filter(r => (!val("f-pass") || r.scored_at == val("f-pass"))
+    && (!val("f-agent") || (val("f-agent") === "none" ? !r.verdict : r.verdict === val("f-agent")))
+    && (!val("f-review") || (val("f-review") === "none" ? !r.decision : r.decision === val("f-review")))
+    && (!val("f-state") || (val("f-state") === "gone" ? r.checked && !["sold", "active"].includes(r.state)
+        : r.checked && r.state === val("f-state")))
+    && (!document.getElementById("f-short").checked || r.shortlisted || r.verdict || r.decision)
+    && (!q || `${r.title} ${r.brand} ${r.note || ""}`.toLowerCase().includes(q)));
+  rows.sort((a, b) => { const x = a[sortKey] ?? "", y = b[sortKey] ?? ""; return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
+  document.getElementById("n").textContent = `${rows.length} annonces`;
+  document.getElementById("body").innerHTML = rows.map(r => `<tr>${COLS.map(([, , f, cls]) =>
+    `<td class="${cls || ""}">${f(r)}</td>`).join("")}</tr>`).join("");
+}
+
+["f-pass", "f-agent", "f-review", "f-state", "f-short", "f-q"].forEach(id => document.getElementById(id).oninput = table);
+
+fetch("/api/suivi").then(r => r.json()).then(d => { data = d; tiles(); histogram(); rates(); filters(); table(); });
+</script>
+</body>
+</html>

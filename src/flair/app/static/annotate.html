@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Annotation vestes</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e2e1dc;
+    --accent: #2f5d50; --accent-ink: #ffffff; --warn: #a8432d; --ok: #2f7a4d; --chip: #eef1ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161715; --panel: #1f201e; --ink: #ececea; --muted: #9a9a94; --line: #33342f;
+            --accent: #7fb5a3; --accent-ink: #10201b; --warn: #e08a73; --ok: #7cc49a; --chip: #2a2c29; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; gap: 12px; align-items: center; padding: 10px 16px;
+           background: var(--panel); border-bottom: 1px solid var(--line); }
+  header .progress { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  header .progress div { height: 100%; background: var(--accent); }
+  button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+           border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  main { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(340px, 1fr); gap: 16px; padding: 16px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .hero { width: 100%; max-height: 62vh; object-fit: contain; background: var(--chip); border-radius: 8px; cursor: zoom-in; }
+  .thumbs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .thumbs img { width: 74px; height: 98px; object-fit: cover; border-radius: 6px; cursor: pointer; opacity: .65;
+                border: 2px solid transparent; }
+  .thumbs img.on { opacity: 1; border-color: var(--accent); }
+  h1 { font-size: 17px; margin: 12px 0 4px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .chip { background: var(--chip); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; }
+  .desc { white-space: pre-wrap; color: var(--ink); border-top: 1px solid var(--line); padding-top: 10px; }
+  .muted { color: var(--muted); }
+  form .row { display: grid; grid-template-columns: 150px 1fr; gap: 8px; align-items: start; padding: 7px 0;
+              border-bottom: 1px dashed var(--line); }
+  form label.name { font-weight: 600; padding-top: 4px; }
+  form .help { grid-column: 2; font-size: 12px; color: var(--muted); margin-top: -2px; }
+  select, input[type=text], input[type=number], textarea { font: inherit; width: 100%; padding: 5px 8px;
+    border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg label { padding: 4px 10px; cursor: pointer; border-right: 1px solid var(--line); }
+  .seg label:last-child { border-right: 0; }
+  .seg input { display: none; }
+  .seg input:checked + span { color: var(--accent); font-weight: 700; }
+  .checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; margin-top: 6px; }
+  .actions { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .msg { font-size: 13px; }
+  .msg.err { color: var(--warn); white-space: pre-wrap; }
+  .msg.ok { color: var(--ok); }
+  .kbd { font-size: 11.5px; color: var(--muted); }
+  dialog { border: 0; padding: 0; background: transparent; max-width: 96vw; }
+  dialog img { max-width: 96vw; max-height: 94vh; border-radius: 8px; }
+  details.guide { margin-bottom: 10px; font-size: 13px; }
+  details.guide li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<header>
+  <button id="prev" title="Alt+←">←</button>
+  <strong id="pos">–</strong>
+  <div class="progress"><div id="bar" style="width:0"></div></div>
+  <span id="count" class="muted"></span>
+  <button id="todo">Prochaine à faire</button>
+  <button id="next" title="Alt+→">→</button>
+</header>
+<main>
+  <section class="panel">
+    <img id="hero" class="hero" alt="">
+    <div id="thumbs" class="thumbs"></div>
+    <h1 id="title"></h1>
+    <div id="meta" class="meta"></div>
+    <div id="desc" class="desc"></div>
+    <p class="muted"><a id="url" target="_blank" rel="noreferrer">Voir l'annonce</a></p>
+  </section>
+  <section class="panel">
+    <details class="guide">
+      <summary><strong>Règles d'annotation</strong></summary>
+      <ul>
+        <li>Annoter <strong>ce que tu peux affirmer</strong> à partir du texte et des photos. Dans le doute : « ? » (pas d'information). Jamais de devinette.</li>
+        <li>Utilise toutes les sources, y compris tes connaissances (reconnaître une Bedale à sa coupe, lire une étiquette sur photo).</li>
+        <li>Matière : celle de l'extérieur ; une doudoune est « Duvet » même si l'enveloppe est en polyester.</li>
+        <li>Défauts : <span id="defect-rule"></span> « Aucun défaut » seulement si le vendeur l'affirme <em>et</em> que les photos ne montrent rien.</li>
+        <li>Hors sujet (pas une veste, lot, photos d'un autre article) : coche « Exclure » et passe.</li>
+      </ul>
+    </details>
+    <form id="form" autocomplete="off"></form>
+    <div class="actions">
+      <button class="primary" id="save">Enregistrer et suivant</button>
+      <span class="kbd">⌘/Ctrl + Entrée</span>
+      <span id="msg" class="msg"></span>
+    </div>
+  </section>
+</main>
+<dialog id="zoom"><img id="zoomimg" alt=""></dialog>
+<script>
+const HELP = {
+  garment_type: "Le type le plus précis possible ; « Veste » / « Manteau » seulement à défaut. Conventions : veste cirée (Bedale, Beaufort, International…) → Field jacket ; Carhartt Detroit, Active, Michigan → Chore ; Nimbus → Coupe-vent / anorak ; veste zippée entièrement en sherpa ou polaire (Prentis Liner…) → Polaire. Gilets et bodywarmers sans manches : cocher Exclure. Coquille Gore-Tex (Arc'teryx Beta, Alpha…) → Hardshell. Chore = veste de travail à poches plaquées ; Surchemise = coupe chemise (col chemise, poches poitrine à rabat).",
+  model_line: "Modèle de la marque, si tu peux l'affirmer (titre, étiquette, coupe caractéristique). Prendre la clé de la liste quand elle existe (active, pas active_jacket) ; International Duke → duke.",
+  material: "Matière principale de l'extérieur. Toile duck Carhartt (Detroit, Active, Michigan…) → Toile de coton ; veste en jean → Denim ; Gore-Tex → Membrane technique ; mélange coton/polyester à parts égales ou plus de coton → Coton.",
+  vintage: "Pièce d'au moins ~20 ans (étiquette ancienne, mention crédible).",
+  era: "Décennie de fabrication si déterminable.",
+  made_in: "Pays lu sur l'étiquette ou écrit dans l'annonce.",
+  reworked: "Pièce retouchée / customisée / upcyclée.",
+  lining: "Doublure notable visible ou décrite. Sherpa synthétique → Polaire ; Peau lainée seulement pour du vrai mouton retourné.",
+  hooded: "Capuche (fixe ou amovible fournie).",
+  collab: "Partenaire d'une collaboration, en minuscules (ex. noah).",
+  pit_to_pit_cm: "Aisselle à aisselle, à plat, en cm (écrit ou mesuré sur photo avec mètre).",
+  defects: "Un défaut se nomme et se localise (règle complète dans le guide en haut).",
+  seller_motivation: "Seulement si le vendeur l'écrit.",
+};
+const NAMES = {
+  garment_type: "Type", model_line: "Modèle", material: "Matière", vintage: "Vintage", era: "Décennie",
+  made_in: "Fabriqué en", reworked: "Reworked", lining: "Doublure", hooded: "Capuche", collab: "Collab",
+  pit_to_pit_cm: "Aisselle-aisselle", defects: "Défauts", seller_motivation: "Motivation vendeur",
+};
+let LABELS = {}, ITEMS = [], idx = 0, startedAt = Date.now(), dirty = false;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+function selectHtml(name, options, current, extra = "") {
+  const opts = Object.entries(options).map(([v, l]) =>
+    `<option value="${esc(v)}" ${v === current ? "selected" : ""}>${esc(l)}</option>`).join("");
+  return `<select name="${name}" ${extra}><option value="">?</option>${opts}</select>`;
+}
+function triHtml(name, current) {
+  const opt = (v, l) => `<label><input type="radio" name="${name}" value="${v}" ${String(current) === v ? "checked" : ""}><span>${l}</span></label>`;
+  return `<span class="seg">${opt("null", "?")}${opt("true", "Oui")}${opt("false", "Non")}</span>`;
+}
+function row(name, control) {
+  const help = HELP[name] ? `<div class="help">${esc(HELP[name])}</div>` : "";
+  return `<div class="row"><label class="name">${NAMES[name]}</label><div>${control}</div>${help}</div>`;
+}
+
+function renderForm(item) {
+  const a = item.annotation?.attributes ?? {};
+  const models = Object.fromEntries(item.models.map((m) => [m, m.replaceAll("_", " ")]));
+  const otherModel = a.model_line && !item.models.includes(a.model_line) ? a.model_line : "";
+  const defectsMode = a.defects == null ? "null" : a.defects.length ? "list" : "none";
+  const checks = Object.entries(LABELS.defects).map(([v, l]) =>
+    `<label><input type="checkbox" name="defect" value="${v}" ${(a.defects ?? []).includes(v) ? "checked" : ""}> ${esc(l)}</label>`).join("");
+  $("form").innerHTML = [
+    row("garment_type", selectHtml("garment_type", LABELS.garment_type, a.garment_type)),
+    row("model_line", (item.models.length ? selectHtml("model_line", {...models, __other: "Autre…"},
+        otherModel ? "__other" : a.model_line) : "") +
+        `<input type="text" name="model_other" placeholder="autre modèle (minuscules, _ pour espace)" value="${esc(otherModel)}" style="margin-top:4px; ${item.models.length && !otherModel ? "display:none" : ""}">`),
+    row("material", selectHtml("material", LABELS.material, a.material)),
+    row("vintage", triHtml("vintage", a.vintage ?? null)),
+    row("era", selectHtml("era", LABELS.era, a.era)),
+    row("made_in", selectHtml("made_in", LABELS.made_in, a.made_in)),
+    row("reworked", triHtml("reworked", a.reworked ?? null)),
+    row("lining", selectHtml("lining", LABELS.lining, a.lining)),
+    row("hooded", triHtml("hooded", a.hooded ?? null)),
+    row("collab", `<input type="text" name="collab" value="${esc(a.collab)}">`),
+    row("pit_to_pit_cm", `<input type="number" name="pit_to_pit_cm" min="40" max="80" step="0.5" value="${esc(a.pit_to_pit_cm)}">`),
+    row("defects", `<span class="seg">
+        <label><input type="radio" name="defects_mode" value="null" ${defectsMode === "null" ? "checked" : ""}><span>?</span></label>
+        <label><input type="radio" name="defects_mode" value="none" ${defectsMode === "none" ? "checked" : ""}><span>Aucun</span></label>
+        <label><input type="radio" name="defects_mode" value="list" ${defectsMode === "list" ? "checked" : ""}><span>Défauts :</span></label>
+      </span><div class="checks">${checks}</div>`),
+    row("seller_motivation", selectHtml("seller_motivation", LABELS.seller_motivation, a.seller_motivation)),
+    `<div class="row"><label class="name">Exclure</label><div><label><input type="checkbox" name="excluded" ${item.annotation?.excluded ? "checked" : ""}> hors sujet</label></div></div>`,
+    `<div class="row"><label class="name">Notes</label><div><textarea name="notes" rows="2">${esc(item.annotation?.notes)}</textarea></div></div>`,
+  ].join("");
+  const sel = $("form").querySelector("select[name=model_line]");
+  const other = $("form").querySelector("input[name=model_other]");
+  if (sel) sel.addEventListener("change", () => { other.style.display = sel.value === "__other" ? "" : "none"; });
+  $("form").querySelectorAll("input[name=defect]").forEach((c) => c.addEventListener("change", () => {
+    if (c.checked) $("form").querySelector("input[name=defects_mode][value=list]").checked = true;
+  }));
+  $("form").addEventListener("input", () => { dirty = true; }, {once: true});
+}
+
+function collect() {
+  const f = new FormData($("form"));
+  const val = (k) => (f.get(k) || null);
+  const tri = (k) => ({true: true, false: false}[f.get(k)] ?? null);
+  let model = val("model_line");
+  if (model === "__other" || model === null) model = (f.get("model_other") || "").trim().toLowerCase().replace(/[\s-]+/g, "_") || null;
+  const mode = f.get("defects_mode");
+  const pit = f.get("pit_to_pit_cm");
+  return {
+    attributes: {
+      garment_type: val("garment_type"), model_line: model, material: val("material"),
+      vintage: tri("vintage"), era: val("era"), made_in: val("made_in"), reworked: tri("reworked"),
+      lining: val("lining"), hooded: tri("hooded"), collab: (f.get("collab") || "").trim().toLowerCase() || null,
+      pit_to_pit_cm: pit ? Number(pit) : null,
+      defects: mode === "null" ? null : mode === "none" ? [] : f.getAll("defect"),
+      seller_motivation: val("seller_motivation"),
+    },
+    excluded: f.get("excluded") === "on",
+    notes: f.get("notes") || "",
+    seconds: Math.round((Date.now() - startedAt) / 1000),
+  };
+}
+
+function show(i) {
+  idx = Math.max(0, Math.min(ITEMS.length - 1, i));
+  const it = ITEMS[idx];
+  const photos = it.photos.map((p) => `/images/${p}`);
+  $("hero").src = photos[0] ?? "";
+  $("thumbs").innerHTML = photos.map((p, k) => `<img src="${p}" class="${k ? "" : "on"}" data-src="${p}" alt="">`).join("");
+  $("thumbs").querySelectorAll("img").forEach((im) => im.addEventListener("click", () => {
+    $("hero").src = im.dataset.src;
+    $("thumbs").querySelectorAll("img").forEach((x) => x.classList.toggle("on", x === im));
+  }));
+  $("title").textContent = it.title;
+  const chips = [`${(it.price_cents / 100).toFixed(2).replace(".", ",")} €`, it.brand, it.condition, it.size,
+                 ...Object.entries(it.attributes).filter(([k]) => !["brand", "size", "status"].includes(k)).map(([k, v]) => `${k} : ${v}`)];
+  $("meta").innerHTML = chips.filter(Boolean).map((c) => `<span class="chip">${esc(c)}</span>`).join("");
+  $("desc").textContent = it.description || "(pas de description)";
+  $("url").href = it.url;
+  $("pos").textContent = `${idx + 1} / ${ITEMS.length}` + (it.annotation ? " ✓" : "");
+  renderForm(it);
+  $("msg").textContent = ""; $("msg").className = "msg";
+  startedAt = Date.now(); dirty = false;
+  updateProgress();
+  window.scrollTo(0, 0);
+}
+
+function updateProgress() {
+  const done = ITEMS.filter((x) => x.annotation).length;
+  $("bar").style.width = `${(100 * done) / ITEMS.length}%`;
+  $("count").textContent = `${done} annotées`;
+}
+
+async function save() {
+  const it = ITEMS[idx];
+  const r = await fetch(`/api/annotations/${it.listing_id}`, {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(collect()),
+  });
+  const body = await r.json();
+  if (!r.ok) {
+    $("msg").className = "msg err";
+    $("msg").textContent = Array.isArray(body.detail) ? body.detail.join("\n") : JSON.stringify(body.detail);
+    return;
+  }
+  it.annotation = body;
+  dirty = false;
+  const next = ITEMS.findIndex((x, k) => k > idx && !x.annotation);
+  show(next >= 0 ? next : Math.min(idx + 1, ITEMS.length - 1));
+  $("msg").className = "msg ok"; $("msg").textContent = "Enregistré";
+}
+
+function go(i) {
+  if (dirty && !confirm("Modifications non enregistrées. Changer d'annonce ?")) return;
+  show(i);
+}
+
+$("save").addEventListener("click", save);
+$("prev").addEventListener("click", () => go(idx - 1));
+$("next").addEventListener("click", () => go(idx + 1));
+$("todo").addEventListener("click", () => { const k = ITEMS.findIndex((x) => !x.annotation); if (k >= 0) go(k); });
+$("hero").addEventListener("click", () => { $("zoomimg").src = $("hero").src; $("zoom").showModal(); });
+$("zoom").addEventListener("click", () => $("zoom").close());
+document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); save(); }
+  if (e.altKey && e.key === "ArrowLeft") go(idx - 1);
+  if (e.altKey && e.key === "ArrowRight") go(idx + 1);
+});
+
+(async () => {
+  const schema = await (await fetch("/api/schema")).json();
+  LABELS = schema.labels;
+  document.getElementById("defect-rule").textContent = schema.defect_rule;
+  ITEMS = await (await fetch("/api/items")).json();
+  const first = ITEMS.findIndex((x) => !x.annotation);
+  show(first >= 0 ? first : 0);
+})();
+</script>
+</body>
+</html>
