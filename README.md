@@ -64,9 +64,12 @@ Prérequis : macOS sur Apple Silicon (MLX et Apple Vision), [uv](https://docs.as
 dans `.python-version`) et `libomp` pour LightGBM (`brew install libomp`).
 
 ```bash
-uv sync
+uv sync --all-extras   # tout : torch (SigLIP), MLX et OCR Apple, MLflow
 uv run pytest
 ```
+
+Les dépendances lourdes sont des extras (`embed`, `mlx`, `tracking`) : un simple `uv sync` suffit pour lire le code
+et lancer les tests, comme le fait la CI (GitHub Actions, Linux, Python 3.12 et 3.14).
 
 Un passage, en processus séparés (torch et LightGBM ne cohabitent pas dans un même processus) :
 

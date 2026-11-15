@@ -22,6 +22,7 @@ def test_pending_record_and_text(tmp_path):
 
 @pytest.mark.skipif(sys.platform != "darwin", reason="Apple Vision")
 def test_reads_label_text(tmp_path):
+    pytest.importorskip("ocrmac", reason="Apple OCR: macOS with the `mlx` extra")
     im = Image.new("RGB", (600, 300), "white")
     ImageDraw.Draw(im).text((40, 110), "MADE IN ENGLAND", fill="black", font=ImageFont.load_default(size=48))
     path = tmp_path / "label.png"

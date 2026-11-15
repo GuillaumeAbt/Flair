@@ -841,17 +841,25 @@ dependencies = [
     { name = "langgraph" },
     { name = "langgraph-checkpoint-sqlite" },
     { name = "lightgbm" },
-    { name = "mlflow" },
-    { name = "mlx-vlm", marker = "sys_platform == 'darwin'" },
     { name = "numpy" },
-    { name = "ocrmac", marker = "sys_platform == 'darwin'" },
     { name = "pillow" },
     { name = "pydantic" },
     { name = "scikit-learn" },
+    { name = "uvicorn" },
+]
+
+[package.optional-dependencies]
+embed = [
     { name = "sentencepiece" },
     { name = "torch" },
     { name = "transformers" },
-    { name = "uvicorn" },
+]
+mlx = [
+    { name = "mlx-vlm", marker = "sys_platform == 'darwin'" },
+    { name = "ocrmac", marker = "sys_platform == 'darwin'" },
+]
+tracking = [
+    { name = "mlflow" },
 ]
 
 [package.dev-dependencies]
@@ -867,18 +875,19 @@ requires-dist = [
     { name = "langgraph", specifier = ">=1.2.19" },
     { name = "langgraph-checkpoint-sqlite", specifier = ">=3.1.3" },
     { name = "lightgbm", specifier = ">=4.7.0" },
-    { name = "mlflow", specifier = ">=3.17.2" },
-    { name = "mlx-vlm", marker = "sys_platform == 'darwin'", specifier = "==0.7.12" },
+    { name = "mlflow", marker = "extra == 'tracking'", specifier = ">=3.17.2" },
+    { name = "mlx-vlm", marker = "sys_platform == 'darwin' and extra == 'mlx'", specifier = "==0.7.12" },
     { name = "numpy", specifier = ">=2.5.4" },
-    { name = "ocrmac", marker = "sys_platform == 'darwin'", specifier = ">=1.0.1" },
+    { name = "ocrmac", marker = "sys_platform == 'darwin' and extra == 'mlx'", specifier = ">=1.0.1" },
     { name = "pillow", specifier = ">=11.3" },
     { name = "pydantic", specifier = ">=2.14.2" },
     { name = "scikit-learn", specifier = ">=1.9.1" },
-    { name = "sentencepiece", specifier = ">=0.2.2" },
-    { name = "torch", specifier = ">=2.15.0" },
-    { name = "transformers", specifier = ">=5.22.1" },
+    { name = "sentencepiece", marker = "extra == 'embed'", specifier = ">=0.2.2" },
+    { name = "torch", marker = "extra == 'embed'", specifier = ">=2.15.0" },
+    { name = "transformers", marker = "extra == 'embed'", specifier = ">=5.22.1" },
     { name = "uvicorn", specifier = ">=0.54.0" },
 ]
+provides-extras = ["embed", "mlx", "tracking"]
 
 [package.metadata.requires-dev]
 dev = [
