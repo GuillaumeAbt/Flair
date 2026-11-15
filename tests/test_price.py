@@ -2,24 +2,11 @@ from datetime import datetime
 
 import numpy as np
 
+from flair.features.table import CATEGORICAL, NUMERIC, Data, dedupe_reposts, size_rank
 from flair.ingest import store
 from flair.ingest.population import Candidate
-from flair.pricing.price import (
-    CATEGORICAL,
-    NUMERIC,
-    Data,
-    Encoder,
-    comparables,
-    conformal_margin,
-    deal_score,
-    dedupe_reposts,
-    favourites_at,
-    knn_by_brand,
-    knn_price,
-    past_only,
-    sale_speed,
-    size_rank,
-)
+from flair.pricing.model import Encoder, comparables, conformal_margin, deal_score, knn_by_brand, knn_price, past_only
+from flair.pricing.targets import favourites_at, sale_speed
 
 
 def cand(i: int, t: int, price: int, desc: str = "", title: str = "Veste Barbour") -> Candidate:

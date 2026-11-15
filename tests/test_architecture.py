@@ -97,3 +97,21 @@ def test_no_import_goes_up_a_layer():
 
 def test_no_import_cycles():
     assert sorted(map(sorted, cycles(imports(modules())))) == sorted(map(sorted, KNOWN_CYCLES))
+
+
+def external_imports(path: Path) -> set[str]:
+    found = set()
+    for node in ast.walk(ast.parse(path.read_text())):
+        if isinstance(node, ast.Import):
+            found |= {a.name.split(".")[0] for a in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            found.add(node.module.split(".")[0])
+    return found
+
+
+def test_torch_and_lightgbm_stay_on_their_own_side():
+    # torch (SigLIP) and LightGBM each ship their own OpenMP and cannot share a process.
+    for path in (SRC / "pricing").glob("*.py"):
+        assert not external_imports(path) & {"torch", "transformers"}, path.name
+    for path in (SRC / "features").glob("*.py"):
+        assert not external_imports(path) & {"lightgbm", "mlflow"}, path.name

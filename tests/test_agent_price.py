@@ -2,8 +2,9 @@ import numpy as np
 import pytest
 
 from flair.agent.agent_price import check, chercher_annonces
+from flair.features.table import CATEGORICAL, NUMERIC
 from flair.pricing.by_model import by_model
-from flair.pricing.price import CATEGORICAL, NUMERIC, VARIANTS, Encoder, Pricer, fit_quantiles
+from flair.pricing.model import VARIANTS, Encoder, Pricer, fit_quantiles
 from flair.schema import Material
 
 LISTING = {"listing_id": 1, "title": "Barbour Bedale wax jacket", "brand": "Barbour", "condition": "Très bon état",

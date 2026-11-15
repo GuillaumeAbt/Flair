@@ -8,7 +8,7 @@ with Gamma jackets twice as expensive).
 The rule sets the figure, the code explains it:
 - if the listing's model is known, the code searches past listings of the same brand whose title
   contains it (which the price model cannot do); from MIN_FOUND listings, their median
-  replaces that of the visual neighbours and the pass's model (`price.Pricer`) recomputes the expected price;
+  replaces that of the visual neighbours and the pass's model (`model.Pricer`) recomputes the expected price;
   the listing is no longer a deal if its score falls below the threshold;
 - the explanation shown on the review page is written in code from the same pieces (gap to the expected
   price, what pushes it up or down according to the SHAP contributions, visual neighbours, listings of the same
@@ -29,7 +29,7 @@ from typing import Any
 
 import numpy as np
 
-from flair.pricing import price as P
+from flair.pricing import model as M
 from flair.pricing.by_model import by_model, corrected, search, show
 from flair.pricing.policy import DEAL_MIN
 
@@ -43,7 +43,7 @@ LABELS = {"knn_price": "voisins visuels (médiane)", "knn_w": "voisins visuels (
           "image_price": "prix suggéré par l'image", "n_photos": "nombre de photos", "desc_len": "longueur de la description",
           "is_pro": "vendeur pro", "has_defect": "défaut avoué", "wear": "usure vue sur les photos", "size": "taille",
           "group": "marque (groupe)", "brand": "marque", "condition": "état"} | {v: k for k, v in FIELDS.items()}
-def chercher_annonces(query: str, listing: dict[str, Any], pricer: P.Pricer) -> str:
+def chercher_annonces(query: str, listing: dict[str, Any], pricer: M.Pricer) -> str:
     found = search(query, listing, pricer)
     if not found:
         return f"aucune annonce passée de {listing.get('brand') or 'cette marque'} dont le titre contient « {query} »"
@@ -54,7 +54,7 @@ def chercher_annonces(query: str, listing: dict[str, Any], pricer: P.Pricer) -> 
     return "\n".join(lines)
 
 
-def check(listing: dict[str, Any], pricer: P.Pricer) -> dict[str, Any]:
+def check(listing: dict[str, Any], pricer: M.Pricer) -> dict[str, Any]:
     """The verification, without LLM: the rule, whether the listing is still a deal, and the explanation written in code."""
     rule = by_model(listing, pricer)
     checked = {"corrections": rule["corrections"],
@@ -81,7 +81,7 @@ def factor(col: str, value: Any) -> str:
     return PHRASES.get(col, f"{LABELS.get(col, col)} ({{v}})").format(v=show(col, value).replace("_", " "))
 
 
-def explain(listing: dict[str, Any], pricer: P.Pricer, checked: dict[str, Any]) -> str:
+def explain(listing: dict[str, Any], pricer: M.Pricer, checked: dict[str, Any]) -> str:
     """The price explanation in a few plain sentences, from the computed figures alone (nothing invented):
     the gap, the neighbours in photo, what the title and the photo suggest, the other weighing factors, the
     listings of the same model, the verdict."""

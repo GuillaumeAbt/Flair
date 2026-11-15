@@ -9,7 +9,7 @@ import flair
 
 COMMANDS = {
     "agent.agent", "evaluation.agent_eval", "app.annotate", "features.embed", "evaluation.eval_sample",
-    "evaluation.evaluate", "ingest.niche_selection", "extract.ocr", "pricing.price", "app.review", "pricing.sale",
+    "evaluation.evaluate", "ingest.niche_selection", "extract.ocr", "pricing.train", "features.build", "app.review", "pricing.sale",
     "pricing.score", "evaluation.eval_vision",
 }
 HEAVY = ("torch", "lightgbm", "mlx", "mlx_vlm", "mlflow", "transformers")

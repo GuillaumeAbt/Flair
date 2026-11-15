@@ -19,8 +19,8 @@ from flair.config import Paths
 COMMANDS: dict[str, tuple[str, tuple[str, ...], str]] = {
     "ocr": ("flair.extract.ocr:main", (), "read the text of downloaded photos (macOS, cached)"),
     "embed": ("flair.features.embed:main", (), "encode new photos into SigLIP vectors (torch)"),
-    "features": ("flair.pricing.price:main", ("--features",), "build the price features (torch), cached"),
-    "price": ("flair.pricing.price:main", (), "fit and evaluate the price model (LightGBM, MLflow)"),
+    "features": ("flair.features.build:main", (), "build the price features (torch), cached"),
+    "price": ("flair.pricing.train:main", (), "fit and evaluate the price model (LightGBM, MLflow)"),
     "sale": ("flair.pricing.sale:main", (), "fit and evaluate the sale-speed model"),
     "score": ("flair.pricing.score:main", (), "score recent listings and pick the shortlist"),
     "agent": ("flair.agent.agent:main", (), "inspect the shortlist with the local vision model"),

@@ -42,7 +42,7 @@ def test_dispatch_puts_fixed_arguments_first(monkeypatch):
     monkeypatch.setattr(cli, "call", lambda target, prog, args: seen.append((target, prog, args)) or 0)
     assert cli.main(["features", "--db", "x.sqlite"]) == 0
     assert cli.main(["eval", "vision", "--test"]) == 0
-    assert seen == [("flair.pricing.price:main", "flair features", ["--features", "--db", "x.sqlite"]),
+    assert seen == [("flair.features.build:main", "flair features", ["--db", "x.sqlite"]),
                     ("flair.evaluation.eval_vision:main", "flair eval vision", ["--test"])]
 
 
@@ -97,3 +97,5 @@ def test_a_command_never_loads_the_other_side_of_the_torch_lightgbm_split():
     assert loaded_after("score", "torch", "mlx") == []
     assert loaded_after("embed", "lightgbm", "mlx") == []
     assert loaded_after("features", "lightgbm") == []
+    assert loaded_after("price", "torch", "mlx") == []
+    assert loaded_after("sale", "torch", "mlx") == []

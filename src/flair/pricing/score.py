@@ -33,9 +33,10 @@ import numpy as np
 
 from flair import decisions
 from flair.config import Paths
+from flair.features import table as T
 from flair.ingest import store
-from flair.pricing import price as P
-from flair.pricing import sale
+from flair.pricing import model as M
+from flair.pricing import sale, targets
 from flair.pricing.by_model import by_model
 from flair.pricing.policy import DEAL_MIN, GONE, RECHECK_MIN, SHORTLIST, WATCH_H
 
@@ -50,7 +51,7 @@ def nearest(Xq: np.ndarray, bq: list[str | None], Xr: np.ndarray, br: list[str |
     too rare), without near-duplicates: the evidence shown to the human and to the agent."""
     bq_, br_ = np.array(bq, dtype=object), np.array(br, dtype=object)
     out: list[list[tuple[int, float]]] = [[] for _ in range(len(Xq))]
-    groups = [(bq_ == b, np.where(br_ == b)[0]) for b in set(bq) - {None} if (br_ == b).sum() >= P.MIN_KNN_BRAND]
+    groups = [(bq_ == b, np.where(br_ == b)[0]) for b in set(bq) - {None} if (br_ == b).sum() >= M.MIN_KNN_BRAND]
     covered = np.zeros(len(Xq), bool)
     for q, _ in groups:
         covered |= q
@@ -58,7 +59,7 @@ def nearest(Xq: np.ndarray, bq: list[str | None], Xr: np.ndarray, br: list[str |
     for q, ref in groups:
         for i in np.where(q)[0]:
             sim = Xr[ref] @ Xq[i]
-            sim[sim > P.SAME_ITEM] = -np.inf
+            sim[sim > M.SAME_ITEM] = -np.inf
             top = np.argsort(-sim)[:k]
             out[i] = [(int(ref[j]), float(sim[j])) for j in top if np.isfinite(sim[j])]
     return out
@@ -81,35 +82,35 @@ def latest_states(conn: sqlite3.Connection) -> dict[int, str]:
     return states
 
 
-def score(data: P.Data, conn: sqlite3.Connection, now: float,
-          hours: float = WINDOW_H) -> tuple[list[dict[str, Any]], P.Pricer | None]:
+def score(data: T.Data, conn: sqlite3.Connection, now: float,
+          hours: float = WINDOW_H) -> tuple[list[dict[str, Any]], M.Pricer | None]:
     """Scored listings, and the pass's price model (for the price agent)."""
     cutoff = now - hours * 3600
     ref, query = data.take(data.t < cutoff), data.take((data.t >= cutoff) & (data.t <= now))
     if not len(query.y):
         return [], None
-    drop = P.VARIANTS["complet"]
+    drop = M.VARIANTS["complet"]
 
     # Calibration margin: model fitted without the last days of the reference, calibrated on them.
     fit, cal = ref.take(ref.t < cutoff - CAL_DAYS * 86400), ref.take(ref.t >= cutoff - CAL_DAYS * 86400)
-    P.add_derived(fit, cal)
-    margin = P.run(fit, cal, cal, drop)["margin"]
+    M.add_derived(fit, cal)
+    margin = M.run(fit, cal, cal, drop)["margin"]
 
     # Final model on the whole reference.
-    P.add_derived(ref, query)
-    res = P.run(ref, query, query, drop)
+    M.add_derived(ref, query)
+    res = M.run(ref, query, query, drop)
     pred = res["valid"]
     low = pred[0.1] - margin
-    deal = P.deal_score(query.y, low, pred[0.5])
+    deal = M.deal_score(query.y, low, pred[0.5])
 
     # Sale speed: rank among the reference listings (raw probabilities are poorly calibrated).
     p50_ref = sale.honest_p50(ref, query, query)["train"]
-    model = sale.SaleModel(sale.samples(ref, p50_ref, P.sale_speed(conn)), "1d")
+    model = sale.SaleModel(sale.samples(ref, p50_ref, targets.sale_speed(conn)), "1d")
     known = ~np.isnan(p50_ref)
     reference = np.sort(model([r for r, k in zip(sale.features(ref, p50_ref), known) if k]))
     rank = np.searchsorted(reference, model(sale.features(query, pred[0.5]))) / len(reference)
     # Sale probabilities (discrete-time survival), displayed next to the rank.
-    p_sold = sale.SurvivalModel(sale.samples(ref, p50_ref, P.sale_speed(conn)))(sale.features(query, pred[0.5]))
+    p_sold = sale.SurvivalModel(sale.samples(ref, p50_ref, targets.sale_speed(conn)))(sale.features(query, pred[0.5]))
 
     neighbours = nearest(query.X, [r["brand"] for r in query.rows], ref.X, [r["brand"] for r in ref.rows])
     states = latest_states(conn)
@@ -126,7 +127,7 @@ def score(data: P.Data, conn: sqlite3.Connection, now: float,
             "neighbours": [{"listing_id": int(ref.ids[j]), "price": round(float(np.exp(ref.y[j])), 2),
                             "sim": round(s, 3)} for j, s in neighbours[k]],
         })
-    pricer = P.Pricer(res["enc"], res["models"], margin, {int(i): r for i, r in zip(query.ids, query.rows)},
+    pricer = M.Pricer(res["enc"], res["models"], margin, {int(i): r for i, r in zip(query.ids, query.rows)},
                       tuple((r["brand"], r["title"], r["condition"], round(float(np.exp(y)), 2))
                             for r, y in zip(ref.rows, ref.y)))
     # Search by model: past listings of the same model replace the visual neighbours when there are
@@ -157,7 +158,7 @@ def main(argv: list[str] | None = None) -> None:
     agent = decisions.connect(args.agent_db or Paths(args.db).agent_db)
     now = args.now.timestamp() if args.now else time.time()
     t0 = time.monotonic()
-    rows, pricer = score(P.Data(**pickle.loads(cache.read_bytes())), conn, now, args.hours)
+    rows, pricer = score(T.Data(**pickle.loads(cache.read_bytes())), conn, now, args.hours)
     if pricer:
         Paths(args.db).pricer.write_bytes(pickle.dumps(pricer))
     reviewed = {r[0] for r in agent.execute("SELECT listing_id FROM reviews")}

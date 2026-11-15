@@ -18,7 +18,7 @@ annonces ──► extraction ──► photos ──► prix attendu ──► 
    multilingues sur le titre, la description et le texte des étiquettes (OCR Apple Vision).
 2. **Photos** (`embed.py`, `vision.py`) : un encodeur d'images gelé (SigLIP 2) donne un vecteur par annonce. Des
    têtes légères en tirent le type de vêtement, la capuche et un score d'usure visible.
-3. **Prix attendu** (`price.py`) : LightGBM en quantiles, avec trois prix tirés d'autres annonces (voisins visuels,
+3. **Prix attendu** (`pricing/model.py`) : LightGBM en quantiles, avec trois prix tirés d'autres annonces (voisins visuels,
    titre, image) calculés sur le seul passé. Les intervalles sont calibrés (CQR) ; le suivi passe par MLflow.
 4. **Vitesse de vente** (`sale.py`) : probabilité qu'une veste parte en un ou deux jours, selon son prix relatif.
 5. **Score et shortlist** (`score.py`) : écart au prix attendu rapporté à l'incertitude, croisé avec la vitesse de
@@ -89,8 +89,8 @@ Les modèles (SigLIP, Qwen3-VL) sont téléchargés au premier lancement.
 src/flair/
   ingest/      source, base SQLite, collecteur, population d'annonces
   extract/     règles, lexique, OCR, étiquettes faibles (étage 1)
-  features/    encodeur d'images (torch) et têtes de vision (étage 2)
-  pricing/     prix attendu (LightGBM), vitesse de vente, score, shortlist (étages 3 et 4)
+  features/    encodeur d'images (torch), têtes de vision, table des variables (étage 2)
+  pricing/     modèle de prix (LightGBM), cibles de vente, entraînement, score, shortlist (étages 3 et 4)
   agent/       agent d'inspection (LangGraph, VLM local), vérification du prix
   app/         pages de revue et d'annotation
   evaluation/  jeux d'évaluation et métriques

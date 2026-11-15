@@ -5,7 +5,7 @@ from flair.pricing.score import nearest, pick_shortlist
 
 
 def test_nearest_stays_within_brand_and_skips_same_photos(monkeypatch):
-    monkeypatch.setattr("flair.pricing.price.MIN_KNN_BRAND", 2)
+    monkeypatch.setattr("flair.pricing.model.MIN_KNN_BRAND", 2)
     Xr = np.array([[1.0, 0.0], [0.8, 0.6], [0.6, 0.8], [0.0, 1.0]])
     q = np.array([[1.0, 0.0]])
     out = nearest(q, ["barbour"], Xr, ["barbour", "barbour", "sandro", "barbour"], k=2)

@@ -29,10 +29,12 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss, roc_auc_score
 
 from flair.config import Paths
-from flair.pricing import price as P
+from flair.features import table as T
+from flair.pricing import model as M
+from flair.pricing import targets, tracking
 
 EXPERIMENT = "sale_v1"
-# Horizon → outcomes of price.SALE_SPEED counted as "sold before".
+# Horizon → outcomes of targets.SALE_SPEED counted as "sold before".
 HORIZONS = {"1d": ("sold_30min", "sold_3h", "sold_7h", "sold_1d"),
             "2d": ("sold_30min", "sold_3h", "sold_7h", "sold_1d", "sold_2d")}
 CAT = ("brand", "garment_type", "material", "group")
@@ -45,31 +47,31 @@ CURVE_GRID = (-0.4, -0.2, 0.0, 0.2, 0.4)  # displayed relative price
 MIN_CURVE, N_BOOT = 120, 300
 
 
-def honest_p50(train: P.Data, valid: P.Data, test: P.Data) -> dict[str, np.ndarray]:
+def honest_p50(train: T.Data, valid: T.Data, test: T.Data) -> dict[str, np.ndarray]:
     """Predicted median that the model did not see in training. Train: day by day from the previous
     days; validation and test: model fitted on the whole train set. First day without features: NaN."""
-    drop = P.VARIANTS["complet"]
+    drop = M.VARIANTS["complet"]
 
-    def fit(ref: P.Data):
+    def fit(ref: T.Data):
         keep = ~np.isnan([r["knn_price"] for r in ref.rows])
         if not keep.any():
             return None
         rows = [r for r, k in zip(ref.rows, keep) if k]
-        enc = P.Encoder(rows, drop)
-        return enc, P.fit_quantiles(enc(rows), ref.y[keep], len(enc.cat), quantiles=(0.5,))[0.5]
+        enc = M.Encoder(rows, drop)
+        return enc, M.fit_quantiles(enc(rows), ref.y[keep], len(enc.cat), quantiles=(0.5,))[0.5]
 
-    def derive(ref: P.Data, query: P.Data) -> np.ndarray:
+    def derive(ref: T.Data, query: T.Data) -> np.ndarray:
         model = fit(ref)
         return np.full((len(query.y), 1), np.nan) if model is None else model[1].predict(model[0](query.rows))[:, None]
 
     model = fit(train)
     assert model is not None, "train sans variables"
     enc, m = model
-    return {"train": P.past_only(train, derive, 1)[:, 0], "valid": m.predict(enc(valid.rows)),
+    return {"train": M.past_only(train, derive, 1)[:, 0], "valid": m.predict(enc(valid.rows)),
             "test": m.predict(enc(test.rows))}
 
 
-def features(d: P.Data, p50: np.ndarray, speed: dict[int, str] | None = None) -> list[dict[str, Any]]:
+def features(d: T.Data, p50: np.ndarray, speed: dict[int, str] | None = None) -> list[dict[str, Any]]:
     """Sale-model features for each listing of `d` (known outcome or None)."""
     out = []
     for i, y, t, r, m in zip(d.ids, d.y, d.t, d.rows, p50):
@@ -79,7 +81,7 @@ def features(d: P.Data, p50: np.ndarray, speed: dict[int, str] | None = None) ->
     return out
 
 
-def samples(d: P.Data, p50: np.ndarray, speed: dict[int, str]) -> list[dict[str, Any]]:
+def samples(d: T.Data, p50: np.ndarray, speed: dict[int, str]) -> list[dict[str, Any]]:
     """Listings tracked for sale with a predicted median: features + outcome."""
     return [r for r, m in zip(features(d, p50, speed), p50) if r["speed"] and not np.isnan(m)]
 
@@ -88,7 +90,7 @@ def sold_by(rows: list[dict[str, Any]], horizon: str) -> np.ndarray:
     return np.array([r["speed"] in HORIZONS[horizon] for r in rows], dtype=int)
 
 
-# Discrete-time survival: revisits split time into intervals; an outcome of price.SALE_SPEED says
+# Discrete-time survival: revisits split time into intervals; an outcome of targets.SALE_SPEED says
 # in which interval the jacket left (len(INTERVALS): unsold at 2 days). Recent revisits at 3 h are
 # folded into the 30 min - 7 h interval.
 INTERVALS = ("30min", "7h", "1d", "2d")
@@ -114,7 +116,7 @@ class SurvivalModel:
         import lightgbm as lgb  # never in the same process as torch
 
         pp, y = person_period(rows)
-        self.enc = P.Encoder(pp, set(), cat=CAT, num=NUM + ("interval",))
+        self.enc = M.Encoder(pp, set(), cat=CAT, num=NUM + ("interval",))
         F = self.enc(pp)
         self.models = [lgb.LGBMClassifier(random_state=s, verbose=-1, **LGB_PARAMS)
                        .fit(F, y, categorical_feature=list(range(len(self.enc.cat)))) for s in range(SEEDS)]
@@ -132,7 +134,7 @@ class SaleModel:
     def __init__(self, rows: list[dict[str, Any]], horizon: str):
         import lightgbm as lgb  # never in the same process as torch
 
-        self.enc = P.Encoder(rows, set(), cat=CAT, num=NUM)
+        self.enc = M.Encoder(rows, set(), cat=CAT, num=NUM)
         F, y = self.enc(rows), sold_by(rows, horizon)
         self.models = [lgb.LGBMClassifier(random_state=s, verbose=-1, **LGB_PARAMS)
                        .fit(F, y, categorical_feature=list(range(len(self.enc.cat)))) for s in range(SEEDS)]
@@ -174,10 +176,10 @@ def main(argv: list[str] | None = None) -> None:
     cache = Paths(args.db).features_cache
     if not cache.exists():
         raise SystemExit(f"{cache} absent : lancer d'abord flair features")
-    train, valid, test = P.split(P.Data(**pickle.loads(cache.read_bytes())))
-    P.add_derived(train, valid, test)
+    train, valid, test = T.split(T.Data(**pickle.loads(cache.read_bytes())))
+    M.add_derived(train, valid, test)
     p50 = honest_p50(train, valid, test)
-    speed = P.sale_speed(sqlite3.connect(f"file:{args.db}?mode=ro", uri=True))
+    speed = targets.sale_speed(sqlite3.connect(f"file:{args.db}?mode=ro", uri=True))
     data = {name: samples(d, p50[name], speed) for name, d in (("train", train), ("valid", valid), ("test", test))}
     lines: list[str] = []
     metrics: dict[str, float] = {}
@@ -227,9 +229,9 @@ def main(argv: list[str] | None = None) -> None:
         say(f"  {b:<18} {m.sum():>5} {cells}  {c['price_50']:>+5.0%} [{c['price_50_ci'][0]:+.0%};{c['price_50_ci'][1]:+.0%}]")
 
     if not args.no_track:
-        mlflow = P.experiment(args.mlflow or Paths(args.db).mlflow_uri, EXPERIMENT)
+        mlflow = tracking.experiment(args.mlflow or Paths(args.db).mlflow_uri, EXPERIMENT)
         with mlflow.start_run(run_name="test" if args.test else "validation"):
-            mlflow.log_params({"split": "/".join(P.SPLIT), "seeds": SEEDS, **{f"n_{k}": len(v) for k, v in data.items()},
+            mlflow.log_params({"split": "/".join(T.SPLIT), "seeds": SEEDS, **{f"n_{k}": len(v) for k, v in data.items()},
                                **LGB_PARAMS})
             mlflow.log_metrics(metrics)
             mlflow.log_text("\n".join(lines), "report.txt")

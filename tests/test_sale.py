@@ -1,6 +1,6 @@
 import numpy as np
 
-from flair.pricing.price import Data
+from flair.features.table import Data
 from flair.pricing.sale import CAT, NUM, SurvivalModel, brand_curve, person_period, samples, sold_by
 
 
