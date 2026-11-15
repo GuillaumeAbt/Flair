@@ -138,7 +138,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--port", type=int, default=8766)
     args = ap.parse_args(argv)
     agent_db = args.agent_db or Paths(args.db).agent_db
-    from flair.agent.agent import resume_with_review  # the review resumes the agent's graph when the agent has run
+    from flair.agent.graph import resume_with_review  # the review resumes the agent's graph when the agent has run
 
     app = create_app(args.db, agent_db, args.images or Paths(args.db).images,
                      on_review=lambda lid, r: resume_with_review(agent_db, lid, r.decision, r.reason, r.note))

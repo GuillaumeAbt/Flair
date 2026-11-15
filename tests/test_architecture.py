@@ -14,9 +14,7 @@ LAYERS = ["", "ingest", "extract", "features", "pricing", "agent", "app", "evalu
 RANK = {name: i for i, name in enumerate(LAYERS)}
 
 KNOWN_VIOLATIONS: set[tuple[str, str]] = set()
-KNOWN_CYCLES: list[frozenset[str]] = [
-    frozenset({"agent", "agent_loop"}),
-]
+KNOWN_CYCLES: list[frozenset[str]] = []
 
 
 def modules() -> dict[str, str]:
@@ -115,3 +113,8 @@ def test_torch_and_lightgbm_stay_on_their_own_side():
         assert not external_imports(path) & {"torch", "transformers"}, path.name
     for path in (SRC / "features").glob("*.py"):
         assert not external_imports(path) & {"lightgbm", "mlflow"}, path.name
+
+
+def test_the_verdict_code_calls_no_model():
+    # "The model reads, the code decides": decide.py stays free of any model, HTTP or image library.
+    assert not external_imports(SRC / "agent" / "decide.py") & {"httpx", "mlx", "mlx_vlm", "PIL", "langgraph", "torch"}

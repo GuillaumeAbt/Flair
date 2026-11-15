@@ -28,7 +28,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from flair.agent.agent import MODEL, ask, defect_alert
+from flair.agent.decide import defect_alert
+from flair.agent.llm import MODEL, ask
 from flair.config import Paths
 from flair.extract.rules import brand_key, sleeveless
 
@@ -126,7 +127,7 @@ def evaluate(sample: Path, images_dir: Path, model: str = MODEL, with_hints: boo
     items = _jsonl(sample)[:limit]
     run = ask
     if loop:
-        from flair.agent.agent_loop import investigate as run
+        from flair.agent.loop import investigate as run
     out_path = EVAL_DIR / (f"{sample.stem}.{model.replace(':', '_')}.{'hints' if with_hints else 'nohints'}"
                            f"{'.loop' if loop else ''}{'.' + tag if tag else ''}.jsonl")
     done = {r["listing_id"]: r for r in _jsonl(out_path)} if out_path.exists() else {}
@@ -163,7 +164,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--model", default=MODEL)
     ap.add_argument("--no-hints", action="store_true", help="sans les indices lexique + OCR (ablation)")
     ap.add_argument("--limit", type=int, default=None)
-    ap.add_argument("--loop", action="store_true", help="agent à outils (agent_loop) au lieu de l'appel unique")
+    ap.add_argument("--loop", action="store_true", help="agent à outils (loop) au lieu de l'appel unique")
     ap.add_argument("--tag", default=None, help="suffixe du fichier de sortie (variante du code à comparer)")
     args = ap.parse_args(argv)
     if args.build:

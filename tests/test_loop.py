@@ -4,8 +4,8 @@ import json
 
 from PIL import Image
 
-from flair.agent import agent_loop
-from flair.agent.agent_loop import MAX_STEPS, contact_sheet, crop, investigate
+from flair.agent import loop
+from flair.agent.loop import MAX_STEPS, contact_sheet, crop, investigate
 
 LISTING = {"title": "Veste Barbour Bedale", "brand": "Barbour", "condition": "Très bon état", "price": 40.0,
            "description": "Très bon état."}
@@ -37,7 +37,7 @@ def scripted(monkeypatch, replies):
     def fake(messages, model, tools=None, fmt=None):
         seen.append({"messages": list(messages), "tools": tools, "fmt": fmt})
         return replies.pop(0)
-    monkeypatch.setattr(agent_loop, "chat", fake)
+    monkeypatch.setattr(loop, "chat", fake)
     return seen
 
 

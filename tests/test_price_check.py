@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from flair.agent.agent_price import check, chercher_annonces
+from flair.agent.price_check import check, chercher_annonces
 from flair.features.table import CATEGORICAL, NUMERIC
 from flair.pricing.by_model import by_model
 from flair.pricing.model import VARIANTS, Encoder, Pricer, fit_quantiles

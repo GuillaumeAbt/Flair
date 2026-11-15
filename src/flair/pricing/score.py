@@ -3,7 +3,7 @@
 For each listing published in the window (24 h by default): expected price and
 calibrated lower bound (stage 3), deal score, sale-speed rank
 (stage 3 bis), visual neighbours of the same brand; near the threshold, the expected price is
-recomputed with past listings of the same model (`agent_price.by_model`). Listings still buyable
+recomputed with past listings of the same model (`by_model.by_model`). Listings still buyable
 above the deal threshold are ranked by priority (deal × speed);
 the first SHORTLIST, without human review, feed the agent and the review
 page.

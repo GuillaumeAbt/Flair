@@ -23,8 +23,8 @@ annonces ──► extraction ──► photos ──► prix attendu ──► 
 4. **Vitesse de vente** (`sale.py`) : probabilité qu'une veste parte en un ou deux jours, selon son prix relatif.
 5. **Score et shortlist** (`score.py`) : écart au prix attendu rapporté à l'incertitude, croisé avec la vitesse de
    vente ; 50 annonces par passage.
-6. **Agent** (`agent.py`, `agent_price.py`) : un graphe LangGraph fait inspecter photos et description par
-   Qwen3-VL 8B (MLX). Le modèle répond à des questions de faits (marque lue sur l'étiquette, manches, défauts) ; le
+6. **Agent** (`agent/graph.py`, `agent/decide.py`, `agent/price_check.py`) : un graphe LangGraph fait inspecter
+   photos et description par Qwen3-VL 8B (MLX). Le modèle répond à des questions de faits (marque lue sur l'étiquette, manches, défauts) ; le
    verdict et l'explication du prix sont calculés en code, pour rester vérifiables.
 7. **Revue humaine** (`review.py`) : page de validation avec photos, voisins et avis de l'agent. Chaque décision
    est conservée pour mesurer l'agent sur ce que je juge réellement bon.

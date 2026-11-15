@@ -8,7 +8,7 @@ import sys
 import flair
 
 COMMANDS = {
-    "agent.agent", "evaluation.agent_eval", "app.annotate", "features.embed", "evaluation.eval_sample",
+    "agent.shortlist", "evaluation.agent_eval", "app.annotate", "features.embed", "evaluation.eval_sample",
     "evaluation.evaluate", "ingest.niche_selection", "extract.ocr", "pricing.train", "features.build", "app.review", "pricing.sale",
     "pricing.score", "evaluation.eval_vision",
 }

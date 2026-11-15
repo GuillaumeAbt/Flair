@@ -5,7 +5,7 @@ a single image). It then asks for what it wants to see up close: a whole photo o
 zoomed zone (Ollama scales every image down to ~1,050 tokens whatever its size: a quarter of a photo
 costs as much as the whole photo, i.e. 4 times more detail). Label text arrives through
 the hints (OCR of all photos, in code). It concludes when it knows enough, after at most `MAX_STEPS` tools, filling in
-the same sheet as the single call (`agent.Checks`); the verdict is still computed in code.
+the same sheet as the single call (`Checks`); the verdict is still computed in code.
 
 Why: the single call mostly misses defects visible only on a photo (details too small)
 and labels beyond the 3rd photo; sending 8 photos by default finds nothing more and
@@ -27,7 +27,10 @@ import httpx
 from PIL import Image
 from pydantic import Field
 
-from flair.agent import agent
+from flair.agent import llm, pictures, prompts
+from flair.agent.checks import Checks, Found
+from flair.agent.decide import decide
+from flair.extract.rules import imitates
 
 MAX_STEPS = 6
 NUM_CTX = 16384  # contact sheet + 6 images at ~1,050 tokens each, plus the text
@@ -45,7 +48,7 @@ TOOLS = [
             "zone": {"type": "string", "enum": list(ZONES), "description": "partie à agrandir ; « entière » par défaut"}}}}},
 ]
 
-SYSTEM = agent.SYSTEM + """
+SYSTEM = prompts.SYSTEM + """
 
 Tu vois d'abord une planche contact : toutes les photos en vignettes, numérotées. `voir_photo` en
 montre une en grand, entière ou une zone agrandie. Regarde de près ce qui t'est utile pour répondre,
@@ -53,11 +56,11 @@ pas forcément tout ; quand tu en sais assez, réponds sans outil. Pour un défa
 donne le numéro de cette photo : les vignettes seules sont trop petites pour l'affirmer."""
 
 
-class SeenFound(agent.Found):
+class SeenFound(Found):
     photo: int | None = Field(default=None, description="numéro de la photo où tu le vois (source photo)")
 
 
-class LoopChecks(agent.Checks):
+class LoopChecks(Checks):
     defects: list[SeenFound]
 
 
@@ -102,7 +105,7 @@ def chat(messages: list[dict[str, Any]], model: str, tools: list | None = None,
         payload["tools"] = tools
     if fmt:
         payload["format"] = fmt
-    r = httpx.post(agent.OLLAMA, json=payload, timeout=agent.TIMEOUT_S)
+    r = httpx.post(llm.OLLAMA, json=payload, timeout=llm.TIMEOUT_S)
     r.raise_for_status()
     return r.json()
 
@@ -119,12 +122,12 @@ def run_tool(name: str, args: dict[str, Any], photos: list[Path], viewed: set[in
     return {"role": "tool", "tool_name": name, "content": f"erreur : outil inconnu {name}"}
 
 
-def investigate(listing: dict[str, Any], photos: list[Path], model: str = agent.MODEL,
+def investigate(listing: dict[str, Any], photos: list[Path], model: str = llm.MODEL,
                 with_hints: bool = True) -> dict[str, Any]:
-    """Tools loop → final sheet; same output as `agent.ask`, plus the tool trace."""
-    tips = agent.hints(listing, agent.ocr_text(photos)) if with_hints else []
+    """Tools loop → final sheet; same output as `llm.ask`, plus the tool trace."""
+    tips = prompts.hints(listing, pictures.ocr_text(photos)) if with_hints else []
     photos = photos[:SHEET_COLS * 3]
-    first: dict[str, Any] = {"role": "user", "content": agent.prompt(listing, tips)
+    first: dict[str, Any] = {"role": "user", "content": prompts.prompt(listing, tips)
                              + f"\nL'annonce a {len(photos)} photo(s)" + (" ; voici la planche contact." if photos else ".")}
     if photos:
         first["images"] = [contact_sheet(photos)]
@@ -157,8 +160,8 @@ def investigate(listing: dict[str, Any], photos: list[Path], model: str = agent.
     kept = [d for d in c.defects if d.source != "photo" or d.photo in viewed]
     dropped = len(c.defects) - len(kept)
     c = c.model_copy(update={"defects": kept})
-    imitation = agent.imitates(listing["title"], listing.get("brand"))
-    return c.model_dump() | {"imitation": imitation, "verdict": agent.decide(c, imitation), "hints": tips,
+    imitation = imitates(listing["title"], listing.get("brand"))
+    return c.model_dump() | {"imitation": imitation, "verdict": decide(c, imitation), "hints": tips,
                              "trace": trace, "dropped": dropped,
                              "viewed": sorted(viewed),
                              "timing": {k: round(v, 1) for k, v in spent.items()} | {"steps": len(trace)}}

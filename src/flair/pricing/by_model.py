@@ -1,6 +1,6 @@
 """Price rule, without LLM: expected price recomputed with the past listings of the same model.
 
-Applied at scoring (`score.py`), before the shortlist; the price check (`agent_price.py`) redoes it to explain it.
+Applied at scoring (`score.py`), before the shortlist; the price check (`agent/price_check.py`) redoes it to explain it.
 """
 
 from __future__ import annotations

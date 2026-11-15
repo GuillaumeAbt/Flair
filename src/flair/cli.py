@@ -23,7 +23,7 @@ COMMANDS: dict[str, tuple[str, tuple[str, ...], str]] = {
     "price": ("flair.pricing.train:main", (), "fit and evaluate the price model (LightGBM, MLflow)"),
     "sale": ("flair.pricing.sale:main", (), "fit and evaluate the sale-speed model"),
     "score": ("flair.pricing.score:main", (), "score recent listings and pick the shortlist"),
-    "agent": ("flair.agent.agent:main", (), "inspect the shortlist with the local vision model"),
+    "agent": ("flair.agent.shortlist:main", (), "inspect the shortlist with the local vision model"),
     "review": ("flair.app.review:main", (), "serve the human review page"),
     "niches": ("flair.ingest.niche_selection:main", (), "niche selection report"),
 }
