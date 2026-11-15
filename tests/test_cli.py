@@ -85,19 +85,14 @@ def test_paths(capsys, monkeypatch):
     assert "somewhere/agent.sqlite" in capsys.readouterr().out
 
 
-def loaded_after(command: str, *heavy: str) -> list[str]:
+def test_no_command_loads_a_heavy_library_before_it_runs():
+    # torch (SigLIP) and LightGBM cannot share a process: a command imports its heavy library only when it runs,
+    # so parsing every command's options in one fresh process must load none of them.
     code = (
         "import sys\nfrom flair import cli\n"
-        f"try:\n    cli.main({[command, '--help']!r})\nexcept SystemExit:\n    pass\n"
-        f"print([h for h in {list(heavy)!r} if h in sys.modules])\n"
+        f"for name in {[*cli.COMMANDS, *(f'eval {t}' for t in cli.EVAL)]!r}:\n"
+        "    try:\n        cli.main([*name.split(), '--help'])\n    except SystemExit:\n        pass\n"
+        "print([h for h in ('torch', 'transformers', 'lightgbm', 'mlx', 'mlx_vlm', 'mlflow') if h in sys.modules])\n"
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
-    return eval(out.stdout.strip().splitlines()[-1])
-
-
-def test_a_command_never_loads_the_other_side_of_the_torch_lightgbm_split():
-    assert loaded_after("score", "torch", "mlx") == []
-    assert loaded_after("embed", "lightgbm", "mlx") == []
-    assert loaded_after("features", "lightgbm") == []
-    assert loaded_after("price", "torch", "mlx") == []
-    assert loaded_after("sale", "torch", "mlx") == []
+    assert out.stdout.strip().splitlines()[-1] == "[]"

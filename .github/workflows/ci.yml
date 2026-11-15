@@ -12,21 +12,33 @@ concurrency:  # a newer push cancels the run still going on the same branch
   cancel-in-progress: true
 
 jobs:
-  test:
-    # Linux is enough: the tests need neither torch, MLX nor the Apple OCR (the heavy extras are not installed).
+  lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3  # no moving major tag: pinned to an exact release
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
-      - name: Install (core dependencies only)
-        run: uv sync --locked  # Python version from .python-version
+      - name: Install ruff only (version from uv.lock)
+        run: uv sync --locked --only-dev
       - name: Lint
         run: uv run --no-sync ruff check src tests
       - name: Format
         run: uv run --no-sync ruff format --check src tests
+
+  test:
+    # Linux is enough: the tests need neither torch, MLX nor the Apple OCR (the heavy extras are not installed).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install (core dependencies only)
+        run: uv sync --locked  # Python version from .python-version
       - name: Tests (architecture rules included)
         run: uv run --no-sync pytest
