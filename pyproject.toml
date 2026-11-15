@@ -1,7 +1,7 @@
 [project]
 name = "flair"
 version = "0.1.0"
-description = "Détecteur de bonnes affaires sur des vestes d'occasion (extraction LLM + modèle de prix + agent)."
+description = "Deal detector for second-hand jackets: rule and OCR extraction, frozen image encoder, LightGBM price quantiles, local vision agent with human review."
 requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.162.0",

@@ -1,102 +1,104 @@
 # Flair
 
-Détecteur de bonnes affaires sur des vestes d'occasion (Barbour, Carhartt, Arc'teryx, Alpha Industries…) : il repère
-chaque jour, parmi des milliers d'annonces fraîches, celles dont le prix demandé est nettement sous le prix attendu,
-puis les fait inspecter par un modèle de vision local avant une validation humaine.
+Deal detector for second-hand jackets (Barbour, Carhartt, Arc'teryx, Alpha Industries…). Every day, among thousands
+of fresh listings, it finds those whose asking price is well below the expected price, has a local vision model
+inspect them, and hands them to a human for review.
 
-Tout tourne en local sur un Mac Apple Silicon : aucun LLM payant, aucune photo ne quitte la machine.
+Everything runs locally on an Apple Silicon Mac: no paid LLM, no photo leaves the machine.
 
-## Comment ça marche
+## How it works
 
 ```
-annonces ──► extraction ──► photos ──► prix attendu ──► score ──► agent ──► revue humaine
-            (règles + OCR)  (SigLIP)   (LightGBM)      (shortlist  (Qwen3-VL    (page web)
-                                                         de 50)      via MLX)
+listings ──► extraction ──► photos ──► expected price ──► score ──► agent ──► human review
+            (rules + OCR)  (SigLIP)   (LightGBM)          (shortlist (Qwen3-VL    (web page)
+                                                           of 50)     via MLX)
 ```
 
-1. **Extraction** (`rules.py`, `ocr.py`) : marque, modèle, matière, capuche, défauts avoués, lus par des règles
-   multilingues sur le titre, la description et le texte des étiquettes (OCR Apple Vision).
-2. **Photos** (`embed.py`, `vision.py`) : un encodeur d'images gelé (SigLIP 2) donne un vecteur par annonce. Des
-   têtes légères en tirent le type de vêtement, la capuche et un score d'usure visible.
-3. **Prix attendu** (`pricing/model.py`) : LightGBM en quantiles, avec trois prix tirés d'autres annonces (voisins visuels,
-   titre, image) calculés sur le seul passé. Les intervalles sont calibrés (CQR) ; le suivi passe par MLflow.
-4. **Vitesse de vente** (`sale.py`) : probabilité qu'une veste parte en un ou deux jours, selon son prix relatif.
-5. **Score et shortlist** (`score.py`) : écart au prix attendu rapporté à l'incertitude, croisé avec la vitesse de
-   vente ; 50 annonces par passage.
-6. **Agent** (`agent/graph.py`, `agent/decide.py`, `agent/price_check.py`) : un graphe LangGraph fait inspecter
-   photos et description par Qwen3-VL 8B (MLX). Le modèle répond à des questions de faits (marque lue sur l'étiquette, manches, défauts) ; le
-   verdict et l'explication du prix sont calculés en code, pour rester vérifiables.
-7. **Revue humaine** (`review.py`) : page de validation avec photos, voisins et avis de l'agent. Chaque décision
-   est conservée pour mesurer l'agent sur ce que je juge réellement bon.
+1. **Extraction** (`extract/rules.py`, `extract/ocr.py`): brand, model, material, hood and avowed defects, read by
+   multilingual rules from the title, the description and the label text (Apple Vision OCR).
+2. **Photos** (`features/embed.py`, `features/vision.py`): a frozen image encoder (SigLIP 2) gives one vector per
+   listing. Light heads derive the garment type, the hood and a visible-wear score from it.
+3. **Expected price** (`pricing/model.py`): LightGBM quantiles, with three prices drawn from other listings (visual
+   neighbours, title, image) computed on the past only. Intervals are calibrated (CQR); runs are tracked in MLflow.
+4. **Sale speed** (`pricing/sale.py`): probability that a jacket sells within one or two days, given its relative
+   price.
+5. **Score and shortlist** (`pricing/score.py`): gap to the expected price relative to the uncertainty, crossed with
+   the sale speed; 50 listings per pass.
+6. **Agent** (`agent/graph.py`, `agent/decide.py`, `agent/price_check.py`): a LangGraph graph has Qwen3-VL 8B (MLX)
+   inspect the photos and description. The model only answers factual questions (brand read on the label, sleeves,
+   defects); the verdict and the price explanation are computed in code, so they stay checkable.
+7. **Human review** (`app/review.py`): a review page with photos, neighbours and the agent's opinion. Every decision is
+   kept, to measure the agent against what I actually judge to be a deal.
 
-## Quelques résultats
+## Some results
 
-- **Prix demandé attendu** : erreur médiane de 25 % sur le test (49 % avec la médiane globale), 42 % des annonces à
-  ±20 %. Un prix demandé se prédit mal à l'unité (même veste, vendeurs différents), d'où des quantiles plutôt qu'un
-  prix ponctuel.
-- **Le marché valide le score** : parmi les annonces que le score désigne, 52 à 59 % partent en moins d'un jour,
-  contre 16 % pour les simples « moins chères que la normale ».
-- **Agent, sur 100 annonces revues par moi** : « affaire » juste à 81 %, « à écarter » juste à 100 %, aucune vraie
-  affaire écartée à tort.
-- **Vitesse** : le passage de Ollama à MLX ramène une shortlist de 100 annonces d'environ 1 h 35 à 11,5 min, à
-  qualité comparable.
+- **Expected asking price**: median error of 25% on the test set (49% for the global median), 42% of listings within
+  ±20%. An asking price is hard to predict exactly (same jacket, different sellers), hence quantiles rather than a
+  point price.
+- **The market agrees with the score**: over the reviewed passes, 16% of the 287 listings the price model found
+  cheaper than usual sold within a day; 52% of the shortlist (price × sale speed); 59% of the agent's "deals".
+- **Agent, on a fresh shortlist reviewed blind** (50 listings never used for tuning, agent opinion hidden during the
+  review): 34 of its 37 "deals" were real deals (92%). A small sample: the earlier, larger reviews gave 75 to 81%.
+- **Speed**: moving the vision model from Ollama to MLX brings a 100-listing review pass from about 1 h 35 to 11.5 min,
+  at comparable quality.
 
-Les mesures se font sur des annonces qui n'ont pas servi au réglage, avec un découpage temporel et mes revues comme
-vérité terrain.
+Measurements use listings that were not used for tuning, a temporal split, and my own reviews as ground truth.
 
-## Limites assumées
+## Known limits
 
-- Ce sont des **prix demandés**, pas des prix de vente.
-- La vitesse de vente vient de revisites échantillonnées, avec un signal de vente indirect.
-- La revue humaine reste dans la boucle : l'outil propose, il n'achète rien.
+- These are **asking prices**, not sale prices.
+- Sale speed comes from sampled revisits, with an indirect sale signal.
+- The human stays in the loop: the tool suggests, it never buys.
 
-## Respect des données et des sources
+## Data and source etiquette
 
-- Aucun identifiant ni profil de vendeur n'est collecté ni stocké.
-- La collecte est séquentielle, à fréquence raisonnable et délais aléatoires, sans compte connecté ; si la source
-  bloque, on ralentit puis on s'arrête, on ne contourne jamais.
-- Le cœur du projet ne dépend que de l'interface `Source` (`source.py`). **Le collecteur n'est pas dans ce dépôt.**
-  Sans lui, le code se lit et les tests passent, mais la chaîne complète demande une base d'annonces.
+- No seller identifier or profile is collected or stored.
+- Collection is sequential, at a reasonable pace with random delays and no logged-in account; if the source blocks,
+  it slows down and then stops, it never works around protections.
+- The core only depends on the `Source` interface (`ingest/source.py`). **The collector is not in this repository.**
+  Without it the code can be read and the tests pass, but the full pipeline needs a database of listings.
 
 ## Installation
 
-Prérequis : macOS sur Apple Silicon (MLX et Apple Vision), [uv](https://docs.astral.sh/uv/), Python 3.14 (épinglé
-dans `.python-version`) et `libomp` pour LightGBM (`brew install libomp`).
+Requirements: macOS on Apple Silicon (MLX and Apple Vision), [uv](https://docs.astral.sh/uv/), Python 3.14 (pinned in
+`.python-version`) and `libomp` for LightGBM (`brew install libomp`).
 
 ```bash
-uv sync --all-extras   # tout : torch (SigLIP), MLX et OCR Apple, MLflow
+uv sync --all-extras   # everything: torch (SigLIP), MLX and Apple OCR, MLflow
 uv run pytest
 ```
 
-Les dépendances lourdes sont des extras (`embed`, `mlx`, `tracking`) : un simple `uv sync` suffit pour lire le code
-et lancer les tests, comme le fait la CI (GitHub Actions, Linux : `ruff check`, `ruff format --check`, tests).
+The heavy dependencies are extras (`embed`, `mlx`, `tracking`): a plain `uv sync` is enough to read the code and run
+the tests, as the CI does (GitHub Actions on Linux: `ruff check`, `ruff format --check`, tests).
 
-Un passage, en processus séparés (torch et LightGBM ne cohabitent pas dans un même processus) :
+One pass, each stage in its own process (torch and LightGBM cannot share one):
 
 ```bash
-uv run flair embed     # nouvelles photos → vecteurs SigLIP
-uv run flair features  # variables du modèle de prix
-uv run flair score     # notation, shortlist
-uv run flair agent     # avis de l'agent (Qwen3-VL 8B via MLX)
-uv run flair review    # revue : http://127.0.0.1:8766
+uv run flair embed     # new photos → SigLIP vectors
+uv run flair features  # price model features
+uv run flair score     # scoring, shortlist
+uv run flair agent     # agent opinion (Qwen3-VL 8B via MLX)
+uv run flair review    # review page: http://127.0.0.1:8766
 ```
 
-`uv run flair run` enchaîne les quatre premières étapes (`--from`, `--to`, `--dry-run`), chacune dans son
-processus ; `uv run flair --help` liste toutes les commandes et `--db` (ou `FLAIR_DATA`) change le dossier de données.
+`uv run flair run` chains the first four stages (`--from`, `--to`, `--dry-run`); `uv run flair --help` lists every
+command, and `--db` (or `FLAIR_DATA`) points at another data folder. The models (SigLIP, Qwen3-VL) are downloaded on
+first use.
 
-Les modèles (SigLIP, Qwen3-VL) sont téléchargés au premier lancement.
-
-## Organisation
+## Layout
 
 ```
 src/flair/
-  ingest/      source, base SQLite, collecteur, population d'annonces
-  extract/     règles, lexique, OCR, étiquettes faibles (étage 1)
-  features/    encodeur d'images (torch), têtes de vision, table des variables (étage 2)
-  pricing/     modèle de prix (LightGBM), cibles de vente, entraînement, score, shortlist (étages 3 et 4)
-  agent/       agent d'inspection (LangGraph, VLM local), vérification du prix
-  app/         pages de revue et d'annotation
-  evaluation/  jeux d'évaluation et métriques
-  cli.py       la commande `flair` ; config.py : chemins des données (FLAIR_DATA, FLAIR_DB)
-tests/         tests unitaires, sans modèle ni réseau
+  ingest/      source interface, SQLite store, collector loop, population of listings
+  extract/     rules, lexicon, OCR, weak labels (stage 1)
+  features/    image encoder (torch), vision heads, feature table (stage 2)
+  pricing/     price model (LightGBM), sale targets, training, scoring, shortlist (stages 3 and 4)
+  agent/       inspection agent (LangGraph, local VLM), verdict in code, price check
+  app/         review and annotation pages
+  evaluation/  evaluation sets and metrics
+  cli.py       the `flair` command; config.py: data paths (FLAIR_DATA, FLAIR_DB)
+tests/         unit tests, no model and no network; architecture rules (layers, torch/LightGBM split)
 ```
+
+The prompts, the review pages and some user-facing messages are in French, the language of the listings and of the
+reviewer.
