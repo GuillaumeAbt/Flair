@@ -12,7 +12,7 @@ intervals, and the price for a 50% chance of selling within a day.
 Protocol: trained on the listings of the training period, evaluated on the
 validation set (test once, at the end). Reads the stage 3 feature cache.
 
-    uv run python -m flair.pricing.sale --db data/vinted.sqlite [--test]
+    uv run flair sale --db data/vinted.sqlite [--test]
 """
 
 from __future__ import annotations
@@ -164,16 +164,16 @@ def brand_curve(x: np.ndarray, y: np.ndarray, seed: int = 0) -> dict[str, Any]:
             "price_50": float(np.expm1(-a / b)), "price_50_ci": np.percentile(half, [5, 95])}
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--test", action="store_true", help="évaluer aussi sur le test (une fois, à la fin)")
     ap.add_argument("--mlflow", default=None, help="URI de suivi (défaut : sqlite dans le dossier de la base)")
     ap.add_argument("--no-track", action="store_true")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     cache = Paths(args.db).features_cache
     if not cache.exists():
-        raise SystemExit(f"{cache} absent : lancer d'abord python -m flair.pricing.price --features")
+        raise SystemExit(f"{cache} absent : lancer d'abord flair features")
     train, valid, test = P.split(P.Data(**pickle.loads(cache.read_bytes())))
     P.add_derived(train, valid, test)
     p50 = honest_p50(train, valid, test)
@@ -235,7 +235,3 @@ def main() -> None:
             mlflow.log_text("\n".join(lines), "report.txt")
             mlflow.log_dict(models["1d"].importance(), "importance_1d.json")
             mlflow.log_artifact(__file__, "code")
-
-
-if __name__ == "__main__":
-    main()

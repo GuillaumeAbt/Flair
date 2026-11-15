@@ -19,7 +19,7 @@ Local model, no paid LLM: Qwen3-VL 8B reads the images under MLX (`mlx_vision`),
 MLX answer is unreadable. The prompt receives hints from the earlier stages: avowed defects spotted by the lexicon,
 label text read by OCR. Question-by-question eval: `agent_eval.py`.
 
-    uv run python -m flair.agent.agent --db data/vinted.sqlite                 # inspect the shortlist
+    uv run flair agent --db data/vinted.sqlite                 # inspect the shortlist
 """
 
 from __future__ import annotations
@@ -575,7 +575,7 @@ def inspect_shortlist(db: Path, agent_db: Path, images_dir: Path, model: str = M
               f"{r['price']:>5.0f} € / {r['p50']:>4.0f} €  {listing.get('title', '')[:55]}")
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--agent-db", type=Path, default=None, help="défaut : <db>/../agent.sqlite")
@@ -584,10 +584,6 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--loop", action="store_true", help="agent à outils (agent_loop) au lieu de l'appel unique")
     ap.add_argument("--engine", choices=("mlx", "ollama"), default=ENGINE, help="moteur de l'inspection des photos")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     images = args.images or Paths(args.db).images
     inspect_shortlist(args.db, args.agent_db or Paths(args.db).agent_db, images, args.model, args.limit, args.loop, args.engine)
-
-
-if __name__ == "__main__":
-    main()

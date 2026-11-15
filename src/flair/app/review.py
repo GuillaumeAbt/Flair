@@ -8,7 +8,7 @@ the useful alert, and the agent's growing eval set.
 Tracking page (`/suivi`): is the collector running, the passes, and all the
 scored deals with the agent's opinion, the review and what the market did with them.
 
-    uv run python -m flair.app.review --db data/vinted.sqlite        # http://127.0.0.1:8766
+    uv run flair review --db data/vinted.sqlite        # http://127.0.0.1:8766
 """
 
 from __future__ import annotations
@@ -128,7 +128,7 @@ def create_app(db: Path, agent_db: Path, images_dir: Path,
     return app
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     import uvicorn
 
     ap = argparse.ArgumentParser()
@@ -136,14 +136,10 @@ def main() -> None:
     ap.add_argument("--agent-db", type=Path, default=None, help="défaut : <db>/../agent.sqlite")
     ap.add_argument("--images", type=Path, default=None, help="défaut : <db>/../images")
     ap.add_argument("--port", type=int, default=8766)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     agent_db = args.agent_db or Paths(args.db).agent_db
     from flair.agent.agent import resume_with_review  # the review resumes the agent's graph when the agent has run
 
     app = create_app(args.db, agent_db, args.images or Paths(args.db).images,
                      on_review=lambda lid, r: resume_with_review(agent_db, lid, r.decision, r.reason, r.note))
     uvicorn.run(app, host="127.0.0.1", port=args.port)
-
-
-if __name__ == "__main__":
-    main()

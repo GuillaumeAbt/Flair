@@ -3,7 +3,7 @@
 Serves stage 1: sewn-in labels become text that the rules
 read ("Made in England", model codes). A photo is read only once.
 
-    uv run python -m flair.extract.ocr --db data/vinted.sqlite --ids data/eval/dev_v1.jsonl data/eval/eval_v1.jsonl
+    uv run flair ocr --db data/vinted.sqlite --ids data/eval/dev_v1.jsonl data/eval/eval_v1.jsonl
 """
 
 from __future__ import annotations
@@ -67,19 +67,15 @@ def ids_from_jsonl(paths: list[Path]) -> list[int]:
     return [json.loads(line)["listing_id"] for p in paths for line in p.read_text().splitlines() if line.strip()]
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--images", type=Path, default=None, help="dossier images (défaut : <db>/../images)")
     ap.add_argument("--ids", type=Path, nargs="+", required=True, help="fichiers jsonl avec listing_id")
     ap.add_argument("--source", default="vinted")
     ap.add_argument("--level", choices=("accurate", "fast"), default="accurate")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     stats = run(store.connect(args.db), args.source, args.images or Paths(args.db).images,
                 ids_from_jsonl(args.ids), args.level)
     print(json.dumps(stats))
-
-
-if __name__ == "__main__":
-    main()

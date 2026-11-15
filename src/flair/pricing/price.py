@@ -21,8 +21,8 @@ Two processes: torch and LightGBM each ship their own OpenMP and do not
 coexist (segmentation fault). Features are computed and cached
 first, then the model trains.
 
-    uv run python -m flair.pricing.price --db data/vinted.sqlite --features
-    uv run python -m flair.pricing.price --db data/vinted.sqlite
+    uv run flair features --db data/vinted.sqlite
+    uv run flair price --db data/vinted.sqlite
     uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db   # tracked runs
 """
 
@@ -468,7 +468,7 @@ def track(uri: str, params: dict[str, Any], metrics: dict[str, float], variants:
                 mlflow.log_metrics(scores)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--emb", type=Path, default=None)
@@ -476,7 +476,7 @@ def main() -> None:
     ap.add_argument("--test", action="store_true", help="évaluer aussi sur le test (une fois, à la fin)")
     ap.add_argument("--mlflow", default=None, help="URI de suivi (défaut : sqlite dans le dossier de la base)")
     ap.add_argument("--no-track", action="store_true", help="ne rien enregistrer dans MLflow")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     cache = Paths(args.db).features_cache
     if args.features:
         conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
@@ -595,7 +595,3 @@ def main() -> None:
                   "features_sha256": hashlib.sha256(blob).hexdigest()[:12]} | LGB_PARAMS
         track(args.mlflow or Paths(args.db).mlflow_uri, params, metrics, dict(variants),
               "\n".join(lines), res)
-
-
-if __name__ == "__main__":
-    main()

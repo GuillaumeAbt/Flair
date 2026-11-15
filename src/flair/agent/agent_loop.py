@@ -12,7 +12,7 @@ and labels beyond the 3rd photo; sending 8 photos by default finds nothing more 
 makes the model invent defects. The tools are described without mentioning defects, so as not to push
 the model to find some; a defect "seen" on a photo it did not open is discarded.
 
-    uv run python -m flair.evaluation.agent_eval --set data/eval/agent_v1.jsonl --loop
+    uv run flair eval agent --set data/eval/agent_v1.jsonl --loop
 """
 
 from __future__ import annotations

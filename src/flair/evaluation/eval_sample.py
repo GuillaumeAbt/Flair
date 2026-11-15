@@ -12,7 +12,7 @@ draw: rank = hash(seed, id).
 The dev set is used to tune the extraction prompt; the eval set is
 never looked at meanwhile.
 
-    uv run python -m flair.evaluation.eval_sample --db data/vinted.sqlite --out data/eval
+    uv run flair eval sample --db data/vinted.sqlite --out data/eval
 """
 
 from __future__ import annotations
@@ -147,13 +147,13 @@ def summary(name: str, items: list[Candidate]) -> list[str]:
     return lines
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--out", type=Path, default=Paths.default().eval)
     ap.add_argument("--seed", default="eval-v1")
     ap.add_argument("--version", default="v1")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     eval_path = args.out / f"eval_{args.version}.jsonl"
     if eval_path.exists():
@@ -178,7 +178,3 @@ def main() -> None:
     report += summary("Éval", eval_set) + summary("Dev", dev_set)
     (args.out / f"sample_{args.version}.md").write_text("\n".join(report), encoding="utf-8")
     print("\n".join(report))
-
-
-if __name__ == "__main__":
-    main()

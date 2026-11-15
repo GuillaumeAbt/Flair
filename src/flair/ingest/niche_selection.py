@@ -10,7 +10,7 @@
      the median of comparables (brand × condition). The higher it is, the more
      mispriced listings there are to catch.
 
-    uv run python -m flair.ingest.niche_selection --db data/vinted.sqlite
+    uv run flair niches --db data/vinted.sqlite
 """
 
 from __future__ import annotations
@@ -244,14 +244,14 @@ def render(stats: list[NicheStats], keep: int, min_fresh_per_h: float, min_media
     return "\n".join(lines)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--min-fresh-per-h", type=float, default=4.0, help="≈ 100 annonces fraîches / jour")
     ap.add_argument("--min-median-price", type=float, default=40.0)
     ap.add_argument("--keep", type=int, default=3)
     ap.add_argument("--out", type=Path, default=None, help="fichier Markdown de sortie")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
     stats = compute(conn, args.min_fresh_per_h, args.min_median_price)
@@ -259,7 +259,3 @@ def main() -> None:
     print(report)
     if args.out:
         args.out.write_text(report + "\n", encoding="utf-8")
-
-
-if __name__ == "__main__":
-    main()

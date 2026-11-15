@@ -1,6 +1,6 @@
 """Stage 2 evaluation: trains the vision heads and measures them on the silver set, then (once) on the gold.
 
-    uv run python -m flair.evaluation.eval_vision --db data/vinted.sqlite
+    uv run flair eval vision --db data/vinted.sqlite
 """
 
 from __future__ import annotations
@@ -80,14 +80,14 @@ def evaluate_wear(rows: list[dict], gold: dict[int, JacketAttributes], emb: sqli
         print(f"  usure ({name}) : {auc} ({len(sub)} annonces, {sum(y)} avec défaut)")
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--emb", type=Path, default=None)
     ap.add_argument("--text-weight", type=float, default=0.5, help="poids des étiquettes « text » du type")
     ap.add_argument("--C", type=float, default=1.0)
     ap.add_argument("--test", action="store_true", help="évaluer aussi sur le gold (une fois, à la fin)")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
     emb = embed.connect(args.emb or Paths(args.db).embeddings)
     paths = Paths(args.db)
@@ -110,7 +110,3 @@ def main() -> None:
         gold = load_truths(paths.eval / "eval_v1.annotations.jsonl")
         evaluate_split("test (gold humain)", eval_rows, gold, emb, heads, THRESHOLDS)
         evaluate_wear(eval_rows, gold, emb, wear)
-
-
-if __name__ == "__main__":
-    main()

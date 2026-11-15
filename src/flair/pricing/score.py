@@ -14,9 +14,9 @@ learned on the last two days of that reference, then the model refitted
 on the whole reference.
 
 Three processes (torch and LightGBM do not coexist):
-    uv run python -m flair.features.embed --db data/vinted.sqlite             # new photos → vectors
-    uv run python -m flair.pricing.price --db data/vinted.sqlite --features  # features
-    uv run python -m flair.pricing.score --db data/vinted.sqlite             # scoring, shortlist
+    uv run flair embed    # new photos → vectors
+    uv run flair features # features
+    uv run flair score    # scoring, shortlist
 """
 
 from __future__ import annotations
@@ -143,16 +143,16 @@ def score(data: P.Data, conn: sqlite3.Connection, now: float,
     return rows, pricer
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--agent-db", type=Path, default=None, help="défaut : <db>/../agent.sqlite")
     ap.add_argument("--hours", type=float, default=WINDOW_H)
     ap.add_argument("--now", type=datetime.fromisoformat, default=None, help="rejouer un passage passé")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     cache = Paths(args.db).features_cache
     if not cache.exists():
-        raise SystemExit(f"{cache} absent : lancer d'abord python -m flair.pricing.price --features")
+        raise SystemExit(f"{cache} absent : lancer d'abord flair features")
     conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
     agent = decisions.connect(args.agent_db or Paths(args.db).agent_db)
     now = args.now.timestamp() if args.now else time.time()
@@ -171,7 +171,3 @@ def main() -> None:
     for r in sorted((r for r in rows if r["shortlisted"]), key=lambda r: -r["priority"])[:10]:
         print(f"  {r['price']:>6.0f} € (attendu {r['p50']:>4.0f} €, score {r['deal_score']:.1f}, "
               f"plus rapide que {r['sale_rank']:.0%})  {r['brand'] or '?':<16} {r['title'][:55]}")
-
-
-if __name__ == "__main__":
-    main()

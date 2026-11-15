@@ -71,12 +71,15 @@ uv run pytest
 Un passage, en processus séparés (torch et LightGBM ne cohabitent pas dans un même processus) :
 
 ```bash
-uv run python -m flair.features.embed --db data/vinted.sqlite            # nouvelles photos → vecteurs SigLIP
-uv run python -m flair.pricing.price  --db data/vinted.sqlite --features # variables
-uv run python -m flair.pricing.score  --db data/vinted.sqlite            # notation, shortlist
-uv run python -m flair.agent.agent    --db data/vinted.sqlite            # avis de l'agent (Qwen3-VL 8B via MLX)
-uv run python -m flair.app.review     --db data/vinted.sqlite            # revue : http://127.0.0.1:8766
+uv run flair embed     # nouvelles photos → vecteurs SigLIP
+uv run flair features  # variables du modèle de prix
+uv run flair score     # notation, shortlist
+uv run flair agent     # avis de l'agent (Qwen3-VL 8B via MLX)
+uv run flair review    # revue : http://127.0.0.1:8766
 ```
+
+`uv run flair run` enchaîne les quatre premières étapes (`--from`, `--to`, `--dry-run`), chacune dans son
+processus ; `uv run flair --help` liste toutes les commandes et `--db` (ou `FLAIR_DATA`) change le dossier de données.
 
 Les modèles (SigLIP, Qwen3-VL) sont téléchargés au premier lancement.
 
@@ -91,6 +94,6 @@ src/flair/
   agent/       agent d'inspection (LangGraph, VLM local), vérification du prix
   app/         pages de revue et d'annotation
   evaluation/  jeux d'évaluation et métriques
-  config.py    chemins des données (FLAIR_DATA, FLAIR_DB)
+  cli.py       la commande `flair` ; config.py : chemins des données (FLAIR_DATA, FLAIR_DB)
 tests/         tests unitaires, sans modèle ni réseau
 ```

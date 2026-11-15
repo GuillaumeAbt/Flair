@@ -6,7 +6,7 @@ Each record is validated by `JacketAttributes` then written to a
 jsonl (one line per listing, in sample order); work resumes where
 it stopped.
 
-    uv run python -m flair.app.annotate --sample data/eval/eval_v1.jsonl
+    uv run flair eval annotate --sample data/eval/eval_v1.jsonl
 """
 
 from __future__ import annotations
@@ -150,7 +150,7 @@ def create_app(sample: Path, out: Path, images_dir: Path) -> FastAPI:
     return app
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     import uvicorn
 
     ap = argparse.ArgumentParser()
@@ -158,10 +158,6 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=None, help="défaut : <sample>.annotations.jsonl")
     ap.add_argument("--images", type=Path, default=Paths.default().images)
     ap.add_argument("--port", type=int, default=8765)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     out = args.out or args.sample.with_suffix(".annotations.jsonl")
     uvicorn.run(create_app(args.sample, out, args.images), host="127.0.0.1", port=args.port)
-
-
-if __name__ == "__main__":
-    main()

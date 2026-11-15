@@ -9,7 +9,7 @@ For each field, over the non-excluded listings:
 Precision is also broken down by source (vinted, text, OCR). The ablation
 reruns the rules without the OCR text: the difference measures what OCR contributes.
 
-    uv run python -m flair.evaluation.evaluate --db data/vinted.sqlite --sample data/eval/eval_v1.jsonl
+    uv run flair eval fields --db data/vinted.sqlite --sample data/eval/eval_v1.jsonl
 """
 
 from __future__ import annotations
@@ -170,14 +170,14 @@ def run(rows: list[dict[str, Any]], truths: dict[int, JacketAttributes],
             [truths[r["listing_id"]] for r in rows])
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--sample", type=Path, required=True)
     ap.add_argument("--annotations", type=Path, default=None, help="défaut : <sample>.annotations.jsonl")
     ap.add_argument("--source", default="vinted")
     ap.add_argument("--errors", action="store_true", help="liste les erreurs vérifiables")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     conn = store.connect(args.db)
     rows = [json.loads(line) for line in args.sample.read_text().split("\n") if line.strip()]
     truths = load_truths(args.annotations or args.sample.with_suffix(".annotations.jsonl"))
@@ -198,14 +198,14 @@ def main() -> None:
             print(f"  {c.listing_id}  {c.field:<16} extrait={pred!s:<22} humain={truth!s:<22} ({c.source})")
 
 
-def extract_sample() -> None:
+def extract_sample(argv: list[str] | None = None) -> None:
     """Rule-based extraction of a jsonl sample, with coverage per field (no ground truth needed)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--sample", type=Path, required=True)
     ap.add_argument("--source", default="vinted")
     ap.add_argument("--out", type=Path, default=None, help="défaut : <sample>.rules.jsonl")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     conn = store.connect(args.db)
     rows = [json.loads(line) for line in args.sample.read_text().split("\n") if line.strip()]
     out = args.out or args.sample.with_suffix(".rules.jsonl")
@@ -223,7 +223,3 @@ def extract_sample() -> None:
         total = sum(by_source.values())
         detail = ", ".join(f"{s} {n}" for s, n in sorted(by_source.items()))
         print(f"  {name:<18} {total / len(rows):>4.0%}  {detail}")
-
-
-if __name__ == "__main__":
-    main()

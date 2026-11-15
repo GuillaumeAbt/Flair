@@ -5,7 +5,7 @@ Each photo becomes a normalized vector, computed once and stored
 by the mean of its photos. The vectors feed the stage 2 classification
 heads and the visual kNN of the price model.
 
-    uv run python -m flair.features.embed --db data/vinted.sqlite --model siglip2
+    uv run flair embed --db data/vinted.sqlite --model siglip2
 """
 
 from __future__ import annotations
@@ -175,7 +175,7 @@ def listing_vectors(emb: sqlite3.Connection, source: str, model: str, listing_id
     return ids, mat / np.linalg.norm(mat, axis=1, keepdims=True)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--emb", type=Path, default=None, help="défaut : <db>/../embeddings.sqlite")
@@ -184,14 +184,10 @@ def main() -> None:
     ap.add_argument("--ids", type=Path, nargs="*", help="jsonl avec listing_id (défaut : toutes les annonces)")
     ap.add_argument("--source", default="vinted")
     ap.add_argument("--batch", type=int, default=64)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     ids = ([json.loads(line)["listing_id"] for p in args.ids for line in p.read_text().split("\n") if line.strip()]
            if args.ids else None)
     stats = run(store.connect(args.db), connect(args.emb or Paths(args.db).embeddings),
                 HFEncoder(args.model), args.images or Paths(args.db).images, args.source, ids, args.batch)
     print(json.dumps(stats))
-
-
-if __name__ == "__main__":
-    main()

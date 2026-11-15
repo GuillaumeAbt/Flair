@@ -13,8 +13,8 @@ Sets share one format (one listing per line, `gold` field: `sleeves`, `off_brand
   visible only on photos are not labelled there. Expected price and neighbours are given
   to the agent, as in production.
 
-    uv run python -m flair.evaluation.agent_eval --build
-    uv run python -m flair.evaluation.agent_eval --set data/eval/agent_v1.jsonl [--no-hints] [--loop]
+    uv run flair eval agent --build
+    uv run flair eval agent --set data/eval/agent_v1.jsonl [--no-hints] [--loop]
 """
 
 from __future__ import annotations
@@ -154,7 +154,7 @@ def evaluate(sample: Path, images_dir: Path, model: str = MODEL, with_hints: boo
     return stats
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--images", type=Path, default=None, help="défaut : <db>/../images")
@@ -165,13 +165,9 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--loop", action="store_true", help="agent à outils (agent_loop) au lieu de l'appel unique")
     ap.add_argument("--tag", default=None, help="suffixe du fichier de sortie (variante du code à comparer)")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     if args.build:
         build(args.db)
     if args.set:
         evaluate(args.set, args.images or Paths(args.db).images, args.model, not args.no_hints, args.limit, args.loop,
                  args.tag)
-
-
-if __name__ == "__main__":
-    main()
