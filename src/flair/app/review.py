@@ -30,8 +30,15 @@ from flair import decisions
 from flair.config import Paths
 from flair.ingest import store
 
-REASONS = {"off_brand": "Hors marque / contrefaçon", "defect": "Défaut", "not_a_jacket": "Pas une veste à manches",
-           "womens": "Veste femme", "price": "Prix pas si intéressant", "gone": "Déjà partie", "other": "Autre"}
+REASONS = {
+    "off_brand": "Hors marque / contrefaçon",
+    "defect": "Défaut",
+    "not_a_jacket": "Pas une veste à manches",
+    "womens": "Veste femme",
+    "price": "Prix pas si intéressant",
+    "gone": "Déjà partie",
+    "other": "Autre",
+}
 TRACK_H = 48  # histogram of new listings, by hour
 
 
@@ -41,8 +48,9 @@ class Review(BaseModel):
     note: str | None = None
 
 
-def create_app(db: Path, agent_db: Path, images_dir: Path,
-               on_review: Callable[[int, Review], None] | None = None) -> FastAPI:
+def create_app(
+    db: Path, agent_db: Path, images_dir: Path, on_review: Callable[[int, Review], None] | None = None
+) -> FastAPI:
     agent = decisions.connect(agent_db)
     app = FastAPI(title="Validation des affaires")
     app.mount("/images", StaticFiles(directory=images_dir), name="images")
@@ -69,9 +77,12 @@ def create_app(db: Path, agent_db: Path, images_dir: Path,
             item["market"] = market.get(r["listing_id"])  # collector revisits: sold, and how fast
             if item["market"]:
                 item["state"] = item["market"]["state"]
-            item["neighbours"] = [n | {k: info.get(n["listing_id"], {}).get(k) for k in ("url", "title")}
-                                  | {"photo": (info.get(n["listing_id"], {}).get("photos") or [None])[0]}
-                                  for n in json.loads(r["neighbours"])]
+            item["neighbours"] = [
+                n
+                | {k: info.get(n["listing_id"], {}).get(k) for k in ("url", "title")}
+                | {"photo": (info.get(n["listing_id"], {}).get("photos") or [None])[0]}
+                for n in json.loads(r["neighbours"])
+            ]
             out.append(item)
         out.sort(key=lambda it: it["state"] in ("sold", "reserved", "gone"))  # still buyable first
         return {"items": out, "reasons": REASONS}
@@ -85,27 +96,55 @@ def create_app(db: Path, agent_db: Path, images_dir: Path,
         """All scored deals (score ≥ 1), with agent opinion, review and what became of them on the market."""
         conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
         now = int(time.time())
-        hours = dict(conn.execute("SELECT (? - first_seen_at) / 3600, count(*) FROM listings WHERE source = 'vinted' "
-                                  "AND first_seen_at > ? GROUP BY 1", (now, now - TRACK_H * 3600)))
-        collector = {"now": now, "last_seen": conn.execute("SELECT max(last_seen_at) FROM listings").fetchone()[0],
-                     "per_hour": [hours.get(h, 0) for h in range(TRACK_H)]}  # [0]: the hour that has just elapsed
-        rows = [dict(r) for r in agent.execute(
-            """SELECT c.listing_id, c.scored_at, c.first_seen_at, c.brand, c.title, c.price, c.p50, c.deal_score,
+        hours = dict(
+            conn.execute(
+                "SELECT (? - first_seen_at) / 3600, count(*) FROM listings WHERE source = 'vinted' "
+                "AND first_seen_at > ? GROUP BY 1",
+                (now, now - TRACK_H * 3600),
+            )
+        )
+        collector = {
+            "now": now,
+            "last_seen": conn.execute("SELECT max(last_seen_at) FROM listings").fetchone()[0],
+            "per_hour": [hours.get(h, 0) for h in range(TRACK_H)],
+        }  # [0]: the hour that has just elapsed
+        rows = [
+            dict(r)
+            for r in agent.execute(
+                """SELECT c.listing_id, c.scored_at, c.first_seen_at, c.brand, c.title, c.price, c.p50, c.deal_score,
                       c.p_sold_1d, c.shortlisted, v.verdict AS agent, r.decision, r.reason, r.note
                FROM candidates c LEFT JOIN verdicts v USING (listing_id) LEFT JOIN reviews r USING (listing_id)
-               WHERE c.deal_score >= 1""")]
+               WHERE c.deal_score >= 1"""
+            )
+        ]
         ids = [r["listing_id"] for r in rows]
         market = store.outcomes(conn, "vinted", ids)
-        urls = dict(conn.execute(f"SELECT id, url FROM listings WHERE source = 'vinted' AND id IN "
-                                 f"({','.join('?' * len(ids))})", ids)) if ids else {}
+        urls = (
+            dict(
+                conn.execute(
+                    f"SELECT id, url FROM listings WHERE source = 'vinted' AND id IN ({','.join('?' * len(ids))})", ids
+                )
+            )
+            if ids
+            else {}
+        )
         for r in rows:
             a = json.loads(r.pop("agent")) if r["agent"] else None
             m = market.get(r["listing_id"], {})
-            r |= {"verdict": a and a.get("verdict"), "url": urls.get(r["listing_id"]),
-                  "checked": bool(m), "state": m.get("state", "active"), "sold_within_h": m.get("sold_within_h")}
-        passes = [{"scored_at": t, "scored": n, "deals": d, "shortlisted": k} for t, n, d, k in agent.execute(
-            "SELECT scored_at, count(*), sum(deal_score >= 1), sum(shortlisted) FROM candidates GROUP BY scored_at "
-            "ORDER BY scored_at DESC")]
+            r |= {
+                "verdict": a and a.get("verdict"),
+                "url": urls.get(r["listing_id"]),
+                "checked": bool(m),
+                "state": m.get("state", "active"),
+                "sold_within_h": m.get("sold_within_h"),
+            }
+        passes = [
+            {"scored_at": t, "scored": n, "deals": d, "shortlisted": k}
+            for t, n, d, k in agent.execute(
+                "SELECT scored_at, count(*), sum(deal_score >= 1), sum(shortlisted) FROM candidates GROUP BY scored_at "
+                "ORDER BY scored_at DESC"
+            )
+        ]
         return {"collector": collector, "passes": passes, "rows": rows, "reasons": REASONS}
 
     @app.post("/api/reviews/{listing_id}")
@@ -140,6 +179,10 @@ def main(argv: list[str] | None = None) -> None:
     agent_db = args.agent_db or Paths(args.db).agent_db
     from flair.agent.graph import resume_with_review  # the review resumes the agent's graph when the agent has run
 
-    app = create_app(args.db, agent_db, args.images or Paths(args.db).images,
-                     on_review=lambda lid, r: resume_with_review(agent_db, lid, r.decision, r.reason, r.note))
+    app = create_app(
+        args.db,
+        agent_db,
+        args.images or Paths(args.db).images,
+        on_review=lambda lid, r: resume_with_review(agent_db, lid, r.decision, r.reason, r.note),
+    )
     uvicorn.run(app, host="127.0.0.1", port=args.port)

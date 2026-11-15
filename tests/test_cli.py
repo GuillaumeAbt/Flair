@@ -42,8 +42,10 @@ def test_dispatch_puts_fixed_arguments_first(monkeypatch):
     monkeypatch.setattr(cli, "call", lambda target, prog, args: seen.append((target, prog, args)) or 0)
     assert cli.main(["features", "--db", "x.sqlite"]) == 0
     assert cli.main(["eval", "vision", "--test"]) == 0
-    assert seen == [("flair.features.build:main", "flair features", ["--db", "x.sqlite"]),
-                    ("flair.evaluation.eval_vision:main", "flair eval vision", ["--test"])]
+    assert seen == [
+        ("flair.features.build:main", "flair features", ["--db", "x.sqlite"]),
+        ("flair.evaluation.eval_vision:main", "flair eval vision", ["--test"]),
+    ]
 
 
 def fake_run(monkeypatch, fail_on=None):

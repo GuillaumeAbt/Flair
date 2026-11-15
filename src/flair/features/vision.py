@@ -44,8 +44,11 @@ class Head:
 
 
 HOOD_PROMPTS = (
-    ("this is a photo of a hooded jacket", "this is a photo of a jacket with a hood",
-     "this is a photo of a parka with a hood"),
+    (
+        "this is a photo of a hooded jacket",
+        "this is a photo of a jacket with a hood",
+        "this is a photo of a parka with a hood",
+    ),
     ("this is a photo of a jacket with a collar and no hood", "this is a photo of a jacket without a hood"),
 )
 
@@ -67,6 +70,7 @@ def train_wear(X: np.ndarray, conditions: list[str | None], C: float = 1.0) -> L
 class ZeroShot:
     """Binary field without training: is the listing closer to the positive descriptions
     than to the negative ones (SigLIP image-text similarity)? Natural threshold 0, not tuned."""
+
     field: str
     pos: np.ndarray
     neg: np.ndarray
@@ -83,25 +87,54 @@ THRESHOLDS = {"garment_type": 0.4, "material": 0.0, "hooded": 0.0}
 # (the mean of the photos is pulled by label close-ups), argmax without threshold. Checked
 # on explicit titles: ~99% of jackets kept, ~92% of vests rejected.
 SCOPE_PROMPTS = {
-    "jacket": ("a jacket with long sleeves", "a coat", "a parka", "a leather jacket", "a bomber jacket",
-               "a waxed cotton jacket", "a fleece jacket", "a quilted jacket", "a denim jacket", "a work jacket",
-               "a puffer jacket", "a rain jacket"),
-    "gilet": ("a sleeveless vest", "a sleeveless gilet", "a sleeveless puffer vest", "a sleeveless quilted gilet",
-              "a body warmer without sleeves", "a sleeveless fleece vest"),
+    "jacket": (
+        "a jacket with long sleeves",
+        "a coat",
+        "a parka",
+        "a leather jacket",
+        "a bomber jacket",
+        "a waxed cotton jacket",
+        "a fleece jacket",
+        "a quilted jacket",
+        "a denim jacket",
+        "a work jacket",
+        "a puffer jacket",
+        "a rain jacket",
+    ),
+    "gilet": (
+        "a sleeveless vest",
+        "a sleeveless gilet",
+        "a sleeveless puffer vest",
+        "a sleeveless quilted gilet",
+        "a body warmer without sleeves",
+        "a sleeveless fleece vest",
+    ),
     # Unambiguous objects only: "chemise" or "pull" attract overshirts.
-    "other": ("a pin badge", "an enamel pin", "a detachable hood", "a pair of trousers", "a bag", "a cap",
-              "a pair of shoes", "a lot of several clothes"),
+    "other": (
+        "a pin badge",
+        "an enamel pin",
+        "a detachable hood",
+        "a pair of trousers",
+        "a bag",
+        "a cap",
+        "a pair of shoes",
+        "a lot of several clothes",
+    ),
 }
 
 
 def in_scope(cover: np.ndarray, encoder: embed.Encoder) -> np.ndarray:
     """True if the cover photo looks more like a sleeved jacket than like a vest or another object."""
-    scores = [(cover @ encoder.encode_text(tuple(f"this is a photo of {p}" for p in prompts)).T).max(1)
-              for prompts in SCOPE_PROMPTS.values()]
+    scores = [
+        (cover @ encoder.encode_text(tuple(f"this is a photo of {p}" for p in prompts)).T).max(1)
+        for prompts in SCOPE_PROMPTS.values()
+    ]
     return np.stack(scores, 1).argmax(1) == 0
 
 
-def fit_heads(X: np.ndarray, labels: list[dict], text_weight: float = 0.5, C: float = 1.0) -> dict[str, Head | ZeroShot]:
+def fit_heads(
+    X: np.ndarray, labels: list[dict], text_weight: float = 0.5, C: float = 1.0
+) -> dict[str, Head | ZeroShot]:
     """Type and material heads on the weak labels, hood in zero-shot."""
     vias = {"garment_type": {"model": 1.0, "text": text_weight}, "material": {"vinted": 1.0, "text": 1.0}}
     heads: dict[str, Head | ZeroShot] = {}
@@ -120,12 +153,18 @@ def fit_heads(X: np.ndarray, labels: list[dict], text_weight: float = 0.5, C: fl
 def to_text(r: Any) -> ListingText:
     """Listing of the jsonl set (dict) or of the population (`Candidate`)."""
     d = r if isinstance(r, dict) else vars(r)
-    return ListingText(d["listing_id"], d.get("brand"), d["title"], d.get("description") or "",
-                       (d.get("attributes") or {}).get("material"))
+    return ListingText(
+        d["listing_id"],
+        d.get("brand"),
+        d["title"],
+        d.get("description") or "",
+        (d.get("attributes") or {}).get("material"),
+    )
 
 
-def train_head(field: str, X: np.ndarray, labels: list[tuple[Any, str]], via_weight: dict[str, float],
-               C: float = 1.0) -> Head | None:
+def train_head(
+    field: str, X: np.ndarray, labels: list[tuple[Any, str]], via_weight: dict[str, float], C: float = 1.0
+) -> Head | None:
     keep = [i for i, (_, via) in enumerate(labels) if via_weight.get(via, 0) > 0]
     counts: dict[Any, int] = {}
     for i in keep:
@@ -141,8 +180,7 @@ def train_head(field: str, X: np.ndarray, labels: list[tuple[Any, str]], via_wei
     return Head(field, model, classes)
 
 
-def fuse(field: str, rule: JacketAttributes, via: str | None,
-         pred: Any, conf: float, threshold: float) -> Any:
+def fuse(field: str, rule: JacketAttributes, via: str | None, pred: Any, conf: float, threshold: float) -> Any:
     value = getattr(rule, field)
     if field == "garment_type":
         # Type implied by the model: reliable (94-100%). Type read in the text: less than vision.

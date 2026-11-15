@@ -7,31 +7,60 @@ from flair.pricing.by_model import by_model
 from flair.pricing.model import VARIANTS, Encoder, Pricer, fit_quantiles
 from flair.schema import Material
 
-LISTING = {"listing_id": 1, "title": "Barbour Bedale wax jacket", "brand": "Barbour", "condition": "Très bon état",
-           "size": "M", "price": 40.0, "description": "Veste en nylon, pas cirée. Modèle Ashby.",
-           "neighbours": [{"listing_id": 7, "title": "Barbour Bedale", "condition": "Bon état", "price": 150.0, "sim": 0.9},
-                          {"listing_id": 8, "title": "Veste cirée sans marque", "condition": "Bon état", "price": 30.0, "sim": 0.9}]}
+LISTING = {
+    "listing_id": 1,
+    "title": "Barbour Bedale wax jacket",
+    "brand": "Barbour",
+    "condition": "Très bon état",
+    "size": "M",
+    "price": 40.0,
+    "description": "Veste en nylon, pas cirée. Modèle Ashby.",
+    "neighbours": [
+        {"listing_id": 7, "title": "Barbour Bedale", "condition": "Bon état", "price": 150.0, "sim": 0.9},
+        {"listing_id": 8, "title": "Veste cirée sans marque", "condition": "Bon état", "price": 30.0, "sim": 0.9},
+    ],
+}
 
 
 def row(line: str, material: Material, knn: float) -> dict:
-    return dict.fromkeys(CATEGORICAL + NUMERIC) | {"brand": "barbour", "group": "barbour", "model_line": line,
-                                                   "material": material, "condition": 2, "size": 2.0,
-                                                   "knn_price": knn, "knn_w": knn, "knn_sim": 0.9,
-                                                   "text_price": knn, "image_price": knn}
+    return dict.fromkeys(CATEGORICAL + NUMERIC) | {
+        "brand": "barbour",
+        "group": "barbour",
+        "model_line": line,
+        "material": material,
+        "condition": 2,
+        "size": 2.0,
+        "knn_price": knn,
+        "knn_w": knn,
+        "knn_sim": 0.9,
+        "text_price": knn,
+        "image_price": knn,
+    }
 
 
 @pytest.fixture(scope="module")
 def pricer() -> Pricer:
     # Toy prices: the visual neighbours decide (price = their median); an Ashby sells for 35-40 €.
-    rows = [row(line, Material.WAXED_COTTON, np.log(p)) for line in ("bedale", "ashby") for p in (35, 80, 150)
-            for _ in range(40)]
+    rows = [
+        row(line, Material.WAXED_COTTON, np.log(p))
+        for line in ("bedale", "ashby")
+        for p in (35, 80, 150)
+        for _ in range(40)
+    ]
     y = np.array([r["knn_price"] for r in rows]) + np.tile([0.1, -0.1], len(rows) // 2)
     enc = Encoder(rows, VARIANTS["complet"])
     models = fit_quantiles(enc(rows), y, len(enc.cat))
     catalogue = tuple(("barbour", f"Barbour Ashby veste {k}", 2, 35.0 + k) for k in range(6)) + (
-        ("barbour", "Barbour Bedale", 2, 150.0), ("belstaff", "Belstaff Ashby?", 2, 400.0))
-    return Pricer(enc, models, 0.3, {1: row("bedale", Material.WAXED_COTTON, np.log(150)),
-                                        2: row("ashby", Material.WAXED_COTTON, np.log(150))}, catalogue)
+        ("barbour", "Barbour Bedale", 2, 150.0),
+        ("belstaff", "Belstaff Ashby?", 2, 400.0),
+    )
+    return Pricer(
+        enc,
+        models,
+        0.3,
+        {1: row("bedale", Material.WAXED_COTTON, np.log(150)), 2: row("ashby", Material.WAXED_COTTON, np.log(150))},
+        catalogue,
+    )
 
 
 def test_search_finds_the_same_model_of_the_same_brand(pricer):

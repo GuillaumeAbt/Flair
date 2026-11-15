@@ -42,10 +42,14 @@ def label_crop(path: Path, boxes: list[tuple[str, tuple[float, float, float, flo
     with Image.open(path) as im:
         im = im.convert("RGB")
     w, h = im.size
-    x0 = min(b[0] for _, b in boxes); x1 = max(b[0] + b[2] for _, b in boxes)
-    y0 = min(1 - b[1] - b[3] for _, b in boxes); y1 = max(1 - b[1] for _, b in boxes)
+    x0 = min(b[0] for _, b in boxes)
+    x1 = max(b[0] + b[2] for _, b in boxes)
+    y0 = min(1 - b[1] - b[3] for _, b in boxes)
+    y1 = max(1 - b[1] for _, b in boxes)
     mx, my = max(0.1, (x1 - x0) * 0.5), max(0.1, (y1 - y0) * 0.5)
-    return im.crop((int(max(0, x0 - mx) * w), int(max(0, y0 - my) * h), int(min(1, x1 + mx) * w), int(min(1, y1 + my) * h)))
+    return im.crop(
+        (int(max(0, x0 - mx) * w), int(max(0, y0 - my) * h), int(min(1, x1 + mx) * w), int(min(1, y1 + my) * h))
+    )
 
 
 def run(conn, source: str, images_dir: Path, listing_ids: list[int], level: str = "accurate") -> dict[str, float]:
@@ -59,8 +63,12 @@ def run(conn, source: str, images_dir: Path, listing_ids: list[int], level: str 
         if i % 100 == 0:
             log.info("%d/%d photos", i, len(todo))
     elapsed = time.monotonic() - t0
-    return {"photos": len(todo), "with_text": with_text, "seconds": round(elapsed, 1),
-            "s_per_photo": round(elapsed / len(todo), 3) if todo else 0.0}
+    return {
+        "photos": len(todo),
+        "with_text": with_text,
+        "seconds": round(elapsed, 1),
+        "s_per_photo": round(elapsed / len(todo), 3) if todo else 0.0,
+    }
 
 
 def ids_from_jsonl(paths: list[Path]) -> list[int]:
@@ -76,6 +84,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--level", choices=("accurate", "fast"), default="accurate")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    stats = run(store.connect(args.db), args.source, args.images or Paths(args.db).images,
-                ids_from_jsonl(args.ids), args.level)
+    stats = run(
+        store.connect(args.db), args.source, args.images or Paths(args.db).images, ids_from_jsonl(args.ids), args.level
+    )
     print(json.dumps(stats))

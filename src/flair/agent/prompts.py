@@ -14,9 +14,17 @@ from flair.text import normalize
 
 DESC_CHARS = 1500
 OCR_CHARS = 300
-DEFECT_FR = {Defect.HOLE: "trou", Defect.STAIN: "tache", Defect.TEAR: "déchirure", Defect.WEAR: "usure",
-             Defect.FADING: "décoloration", Defect.NEEDS_REWAX: "cire à refaire", Defect.BROKEN_ZIP: "fermeture cassée",
-             Defect.MISSING_BUTTON: "bouton manquant", Defect.OTHER: "défaut"}
+DEFECT_FR = {
+    Defect.HOLE: "trou",
+    Defect.STAIN: "tache",
+    Defect.TEAR: "déchirure",
+    Defect.WEAR: "usure",
+    Defect.FADING: "décoloration",
+    Defect.NEEDS_REWAX: "cire à refaire",
+    Defect.BROKEN_ZIP: "fermeture cassée",
+    Defect.MISSING_BUTTON: "bouton manquant",
+    Defect.OTHER: "défaut",
+}
 
 SYSTEM = f"""Tu inspectes une annonce Vinted de veste d'occasion, repérée parce que son prix est bas par rapport
 à des vestes semblables. Le prix est déjà jugé ailleurs : ton rôle est de vérifier que l'annonce est bien ce
@@ -61,8 +69,9 @@ def hints(listing: dict[str, Any], ocr: str) -> list[str]:
     out = []
     text = normalize(f"{listing.get('title') or ''} . {listing.get('description') or ''}")
     if mentions := defect_mentions(text, context=20):
-        out.append("défauts avoués dans le texte : "
-                   + " ; ".join(f"{DEFECT_FR[d]} (« {snip} »)" for d, snip in mentions[:4]))
+        out.append(
+            "défauts avoués dans le texte : " + " ; ".join(f"{DEFECT_FR[d]} (« {snip} »)" for d, snip in mentions[:4])
+        )
     if ocr:
         out.append(f"texte lu sur les photos : {ocr[:OCR_CHARS]}")
     return out
@@ -71,18 +80,24 @@ def hints(listing: dict[str, Any], ocr: str) -> list[str]:
 def prompt(listing: dict[str, Any], tips: list[str] | None = None, prices: bool = True) -> str:
     """`prices=False`: no price and no neighbouring jackets. The price is judged by the price model, so under MLX the
     inspection leaves it out, which keeps the prompt short."""
-    lines = [f"Annonce : {listing['title']}",
-             f"Marque déclarée : {listing.get('brand') or '?'} · état déclaré : {listing.get('condition') or '?'}"
-             f" · taille : {listing.get('size') or '?'}"]
+    lines = [
+        f"Annonce : {listing['title']}",
+        f"Marque déclarée : {listing.get('brand') or '?'} · état déclaré : {listing.get('condition') or '?'}"
+        f" · taille : {listing.get('size') or '?'}",
+    ]
     if prices:
         lines.append(f"Prix : {listing['price']:.0f} €")
     if prices and listing.get("p50"):
-        lines[-1] += (f" ; prix habituel pour une veste semblable : {listing['p50']:.0f} €"
-                      f" (bas de fourchette {listing['low']:.0f} €)")
+        lines[-1] += (
+            f" ; prix habituel pour une veste semblable : {listing['p50']:.0f} €"
+            f" (bas de fourchette {listing['low']:.0f} €)"
+        )
     if prices and listing.get("neighbours"):
         lines.append("Vestes visuellement proches de la même marque :")
-        lines += [f"- {n.get('title') or '?'} ({n.get('condition') or '?'}) : {n['price']:.0f} €"
-                  for n in listing["neighbours"]]
+        lines += [
+            f"- {n.get('title') or '?'} ({n.get('condition') or '?'}) : {n['price']:.0f} €"
+            for n in listing["neighbours"]
+        ]
     lines.append(f"Description : {(listing.get('description') or '(vide)')[:DESC_CHARS]}")
     if tips:
         lines.append("Indices automatiques (à vérifier, ils peuvent se tromper) :")
@@ -98,8 +113,13 @@ def summary(c: Checks) -> str:
         parts.append("Pas une veste à manches.")
     if c.off_brand:
         parts.append("Pas de la marque annoncée.")
-    parts.append("Défauts : " + " ; ".join(f"{DEFECT_FR[d.kind]}{f' ({d.where})' if d.where else ''}, « {d.evidence} »"
-                                            for d in c.defects) + "." if c.defects else "Aucun défaut relevé.")
+    parts.append(
+        "Défauts : "
+        + " ; ".join(f"{DEFECT_FR[d.kind]}{f' ({d.where})' if d.where else ''}, « {d.evidence} »" for d in c.defects)
+        + "."
+        if c.defects
+        else "Aucun défaut relevé."
+    )
     if c.reworked:
         parts.append("Retouchée.")
     return " ".join(parts)
@@ -120,7 +140,9 @@ def _schema_without_explanation() -> dict[str, Any]:
 def json_rule(schema: dict[str, Any], note: str = "sans autre champ") -> str:
     """Under MLX there is no constrained output: the full schema, field definitions included, goes in the instructions
     (cached, so free). With only the list of keys, MLX would reject real brands."""
-    return f"\nRéponds uniquement par un objet JSON conforme à ce schéma, {note} :\n" + json.dumps(schema, ensure_ascii=False)
+    return f"\nRéponds uniquement par un objet JSON conforme à ce schéma, {note} :\n" + json.dumps(
+        schema, ensure_ascii=False
+    )
 
 
 MLX_RULE = json_rule(_schema_without_explanation(), "sans autre champ ni explication")

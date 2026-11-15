@@ -25,10 +25,26 @@ def test_shortlist_keeps_buyable_unreviewed_deals_by_priority():
 
 def test_store_round_trip_and_review_snapshots_agent_verdict(tmp_path):
     conn = decisions.connect(tmp_path / "a.sqlite")
-    base = {"scored_at": 0, "first_seen_at": 0, "brand": "barbour", "title": "t", "price": 50.0, "p50": 100.0,
-            "low": 60.0, "deal_score": 1.2, "sale_rank": 0.8, "state": "active", "neighbours": []}
-    decisions.save_candidates(conn, [base | {"listing_id": 1, "priority": 0.9, "shortlisted": 1},
-                                       base | {"listing_id": 2, "priority": 0.5, "shortlisted": 1}])
+    base = {
+        "scored_at": 0,
+        "first_seen_at": 0,
+        "brand": "barbour",
+        "title": "t",
+        "price": 50.0,
+        "p50": 100.0,
+        "low": 60.0,
+        "deal_score": 1.2,
+        "sale_rank": 0.8,
+        "state": "active",
+        "neighbours": [],
+    }
+    decisions.save_candidates(
+        conn,
+        [
+            base | {"listing_id": 1, "priority": 0.9, "shortlisted": 1},
+            base | {"listing_id": 2, "priority": 0.5, "shortlisted": 1},
+        ],
+    )
     decisions.save_verdict(conn, 1, "m", {"verdict": "affaire"}, 12.0)
     decisions.save_review(conn, 1, "valid", note="ok")
     assert [r["listing_id"] for r in decisions.shortlist(conn)] == [2]  # reviewed: leaves the queue
@@ -41,6 +57,7 @@ def test_store_round_trip_and_review_snapshots_agent_verdict(tmp_path):
 def test_old_databases_gain_the_sale_probability_columns(tmp_path):
     import re
     import sqlite3
+
     path = tmp_path / "old.sqlite"
     old = re.sub(r"NOT NULL,( +-- JSON[^\n]*)\n +p_sold_7h[^\n]*\n +p_sold_1d[^\n]*", r"NOT NULL \1", decisions.SCHEMA)
     assert "p_sold_7h" not in old

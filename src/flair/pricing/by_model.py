@@ -15,7 +15,9 @@ from flair.pricing import model as M
 from flair.text import normalize
 
 UNKNOWN = "inconnu"
-SEARCH = "recherche"  # correction: the model searched for; the median of the listings found replaces the visual neighbours
+SEARCH = (
+    "recherche"  # correction: the model searched for; the median of the listings found replaces the visual neighbours
+)
 MIN_FOUND = 5
 CONDITIONS = {v: k for k, v in T.CONDITION.items()}
 
@@ -43,8 +45,9 @@ def search(query: str, listing: dict[str, Any], pricer: M.Pricer) -> list[tuple[
     return [c for c in pricer.catalogue if c[0] == brand and pattern.match(normalize(c[1]))]
 
 
-def corrected(row: dict[str, Any], corrections: dict[str, str], pricer: M.Pricer,
-              listing: dict[str, Any]) -> dict[str, Any]:
+def corrected(
+    row: dict[str, Any], corrections: dict[str, str], pricer: M.Pricer, listing: dict[str, Any]
+) -> dict[str, Any]:
     out = dict(row)
     if query := corrections.get(SEARCH):
         out["knn_price"] = out["knn_w"] = float(np.median(np.log([c[3] for c in search(query, listing, pricer)])))
@@ -65,6 +68,10 @@ def by_model(listing: dict[str, Any], pricer: M.Pricer) -> dict[str, Any]:
     query = model_line.replace("_", " ") if model_line != UNKNOWN else None  # "beta_lt" → "Beta LT" in titles
     found = len(search(query, listing, pricer)) if query else 0
     corrections = {SEARCH: query} if query and found >= MIN_FOUND else {}
-    return {"query": query, "found": found, "corrections": corrections,
-            "before": quote(row, listing["price"], pricer),
-            "after": quote(corrected(row, corrections, pricer, listing), listing["price"], pricer)}
+    return {
+        "query": query,
+        "found": found,
+        "corrections": corrections,
+        "before": quote(row, listing["price"], pricer),
+        "after": quote(corrected(row, corrections, pricer, listing), listing["price"], pricer),
+    }

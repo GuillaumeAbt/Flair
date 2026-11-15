@@ -41,14 +41,43 @@ def defect_alert(v: dict[str, Any]) -> bool:
     return found or not v["condition_matches"]
 
 
-NO_BRAND = {"", "vide", "aucune", "aucun", "illisible", "inconnue", "inconnu", "none", "n/a", "unknown"}  # the model writes "vide" ("empty")
+NO_BRAND = {
+    "",
+    "vide",
+    "aucune",
+    "aucun",
+    "illisible",
+    "inconnue",
+    "inconnu",
+    "none",
+    "n/a",
+    "unknown",
+}  # the model writes "vide" ("empty")
 BRAND_CLOSE = 0.75  # a real brand misread ("sandio PARIS", "ARC TERYK") scores ≥ 0.83; a different brand ≤ 0.48
 
 
 # Brands of fabric, insulation or zip, read on a composition label: not the garment's brand
 # (e.g. "Luxury Fabric MOON" on a Barbour, "Thermore" on a Barracuta).
-COMPONENTS = ("moon", "thermore", "primaloft", "thinsulate", "polartec", "gore-tex", "goretex", "sympatex", "cordura",
-              "ykk", "riri", "lampo", "dupont", "teflon", "coolmax", "loro piana", "vitale barberis", "halley stevensons")
+COMPONENTS = (
+    "moon",
+    "thermore",
+    "primaloft",
+    "thinsulate",
+    "polartec",
+    "gore-tex",
+    "goretex",
+    "sympatex",
+    "cordura",
+    "ykk",
+    "riri",
+    "lampo",
+    "dupont",
+    "teflon",
+    "coolmax",
+    "loro piana",
+    "vitale barberis",
+    "halley stevensons",
+)
 
 
 def _letters(x: str | None) -> str:
@@ -73,7 +102,10 @@ def same_brand(seen: str | None, declared: str | None) -> bool:
         return False
     if s in d or d in s:
         return True
-    return max(SequenceMatcher(None, s[i:i + len(d)], d).ratio() for i in range(max(1, len(s) - len(d) + 1))) >= BRAND_CLOSE
+    return (
+        max(SequenceMatcher(None, s[i : i + len(d)], d).ratio() for i in range(max(1, len(s) - len(d) + 1)))
+        >= BRAND_CLOSE
+    )
 
 
 def other_brand(seen: str | None, declared: str | None) -> bool:
@@ -82,17 +114,20 @@ def other_brand(seen: str | None, declared: str | None) -> bool:
     if not read_brand(seen) or "|" in (seen or ""):  # copied OCR fragments ("MA | R. ESTAN"), not a brand read
         return False
     key = brand_key(declared)
-    if key and _first(lx.MODEL_LINES[key], normalize(seen or "")):  # a model of the brand ("Liddesdale") is not another brand
+    if key and _first(
+        lx.MODEL_LINES[key], normalize(seen or "")
+    ):  # a model of the brand ("Liddesdale") is not another brand
         return False
     s, d = (re.sub(r"[^a-z0-9]", "", normalize(x or "")) for x in (seen, declared))
     if not s or not d or s in d or d in s:
         return False
-    close = max(SequenceMatcher(None, s[i:i + len(d)], d).ratio() for i in range(max(1, len(s) - len(d) + 1)))
+    close = max(SequenceMatcher(None, s[i : i + len(d)], d).ratio() for i in range(max(1, len(s) - len(d) + 1)))
     return close < BRAND_CLOSE and (brand_key(seen) is None or brand_key(seen) != brand_key(declared))
 
 
-def decide(c: Checks, imitation: bool = False, mismatch: bool = False, same: bool = False
-           ) -> Literal["affaire", "douteuse", "a_ecarter"]:
+def decide(
+    c: Checks, imitation: bool = False, mismatch: bool = False, same: bool = False
+) -> Literal["affaire", "douteuse", "a_ecarter"]:
     """Verdict in code: the candidate already has a low price (stage 3); the agent says whether it is what it claims to be.
     `imitation`: the title says "style" of the brand (`rules.imitates`), which the model often misses;
     `mismatch`: the brand read differs from the declared brand (`other_brand`); `same`: it is the declared brand
@@ -113,7 +148,20 @@ def without_photos(listing: dict[str, Any], read: list[Found]) -> dict[str, Any]
     if not imitation and not defects:
         return None
     why = "le titre imite la marque" if imitation else "défaut avoué dans l'annonce"
-    c = Checks(brand_seen="", jacket_with_sleeves=True, off_brand=False, womens=False, defects=read, reworked=False,
-               condition_matches=True, explanation=f"Photos non regardées : {why}.")
-    return c.model_dump() | {"imitation": imitation, "brand_mismatch": False, "verdict": decide(c, imitation),
-                             "photos_seen": False, "hints": []}
+    c = Checks(
+        brand_seen="",
+        jacket_with_sleeves=True,
+        off_brand=False,
+        womens=False,
+        defects=read,
+        reworked=False,
+        condition_matches=True,
+        explanation=f"Photos non regardées : {why}.",
+    )
+    return c.model_dump() | {
+        "imitation": imitation,
+        "brand_mismatch": False,
+        "verdict": decide(c, imitation),
+        "photos_seen": False,
+        "hints": [],
+    }

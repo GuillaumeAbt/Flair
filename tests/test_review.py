@@ -8,18 +8,41 @@ from flair.ingest import store
 def setup(tmp_path):
     conn = store.connect(tmp_path / "v.sqlite")
     for lid, title in ((1, "Barbour Bedale"), (2, "Barbour Beaufort")):
-        conn.execute("INSERT INTO listings (source, id, niche, title, brand, size, condition, currency, url, is_pro, "
-                     "first_seen_at, first_seen_promoted, fresh, last_seen_at) VALUES ('vinted', ?, 'barbour', ?, "
-                     "'Barbour', 'M', 'Très bon état', 'EUR', ?, 0, 0, 0, 1, 0)",
-                     (lid, title, f"https://www.vinted.fr/items/{lid}"))
-        conn.execute("INSERT INTO item_details VALUES ('vinted', ?, 0, 'active', 'cirée cette année', '{}', 0, 1)", (lid,))
-        conn.execute("INSERT INTO item_photos VALUES ('vinted', ?, 0, 'u', ?, 10, NULL)", (lid, f"vinted/{lid}/00.avif"))
+        conn.execute(
+            "INSERT INTO listings (source, id, niche, title, brand, size, condition, currency, url, is_pro, "
+            "first_seen_at, first_seen_promoted, fresh, last_seen_at) VALUES ('vinted', ?, 'barbour', ?, "
+            "'Barbour', 'M', 'Très bon état', 'EUR', ?, 0, 0, 0, 1, 0)",
+            (lid, title, f"https://www.vinted.fr/items/{lid}"),
+        )
+        conn.execute(
+            "INSERT INTO item_details VALUES ('vinted', ?, 0, 'active', 'cirée cette année', '{}', 0, 1)", (lid,)
+        )
+        conn.execute(
+            "INSERT INTO item_photos VALUES ('vinted', ?, 0, 'u', ?, 10, NULL)", (lid, f"vinted/{lid}/00.avif")
+        )
     conn.commit()
     agent = decisions.connect(tmp_path / "a.sqlite")
-    decisions.save_candidates(agent, [{
-        "listing_id": 1, "scored_at": 0, "first_seen_at": 0, "brand": "barbour", "title": "barbour Barbour Bedale",
-        "price": 40.0, "p50": 120.0, "low": 70.0, "deal_score": 2.0, "sale_rank": 0.9, "priority": 1.8,
-        "state": "active", "shortlisted": 1, "neighbours": [{"listing_id": 2, "price": 110.0, "sim": 0.93}]}])
+    decisions.save_candidates(
+        agent,
+        [
+            {
+                "listing_id": 1,
+                "scored_at": 0,
+                "first_seen_at": 0,
+                "brand": "barbour",
+                "title": "barbour Barbour Bedale",
+                "price": 40.0,
+                "p50": 120.0,
+                "low": 70.0,
+                "deal_score": 2.0,
+                "sale_rank": 0.9,
+                "priority": 1.8,
+                "state": "active",
+                "shortlisted": 1,
+                "neighbours": [{"listing_id": 2, "price": 110.0, "sim": 0.93}],
+            }
+        ],
+    )
     (tmp_path / "img").mkdir()
     return TestClient(create_app(tmp_path / "v.sqlite", tmp_path / "a.sqlite", tmp_path / "img"))
 

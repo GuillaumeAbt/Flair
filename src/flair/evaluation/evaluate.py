@@ -105,8 +105,9 @@ def errors(pairs: Iterable[tuple[Extraction, JacketAttributes]]) -> list[Case]:
     return out
 
 
-def ocr_changes(with_ocr: list[Extraction], without: list[Extraction],
-                truths: list[JacketAttributes]) -> Counter[tuple[str, str]]:
+def ocr_changes(
+    with_ocr: list[Extraction], without: list[Extraction], truths: list[JacketAttributes]
+) -> Counter[tuple[str, str]]:
     """Fields that OCR changes, classified: gained (correct), lost (wrong), unverifiable."""
     out: Counter[tuple[str, str]] = Counter()
     for a, b, t in zip(with_ocr, without, truths, strict=True):
@@ -137,8 +138,10 @@ def table(scores: dict[str, FieldScore], baseline: dict[str, FieldScore] | None 
         lines[1] += "---|"
     for name, s in scores.items():
         sources = sorted({src for src, _ in s.by_source})
-        detail = ", ".join(f"{src} {s.by_source[(src, True)]}/{s.by_source[(src, True)] + s.by_source[(src, False)]}"
-                           for src in sources)
+        detail = ", ".join(
+            f"{src} {s.by_source[(src, True)]}/{s.by_source[(src, True)] + s.by_source[(src, False)]}"
+            for src in sources
+        )
         prec = pct(s.precision) + (f" ({s.too_generic} trop génériques)" if s.too_generic else "")
         row = f"| {name} | {pct(s.coverage)} | {prec} | {pct(s.recall)} | {s.checked} | {detail} |"
         if baseline:
@@ -158,16 +161,26 @@ def load_truths(path: Path) -> dict[int, JacketAttributes]:
     return out
 
 
-def run(rows: list[dict[str, Any]], truths: dict[int, JacketAttributes],
-        ocr: Callable[[int], str]) -> tuple[list[Extraction], list[Extraction], list[JacketAttributes]]:
+def run(
+    rows: list[dict[str, Any]], truths: dict[int, JacketAttributes], ocr: Callable[[int], str]
+) -> tuple[list[Extraction], list[Extraction], list[JacketAttributes]]:
     rows = [r for r in rows if r["listing_id"] in truths]
 
     def text(r: dict[str, Any], with_ocr: bool) -> ListingText:
-        return ListingText(r["listing_id"], r.get("brand"), r["title"], r.get("description") or "",
-                           (r.get("attributes") or {}).get("material"), ocr(r["listing_id"]) if with_ocr else "")
+        return ListingText(
+            r["listing_id"],
+            r.get("brand"),
+            r["title"],
+            r.get("description") or "",
+            (r.get("attributes") or {}).get("material"),
+            ocr(r["listing_id"]) if with_ocr else "",
+        )
 
-    return ([extract(text(r, True)) for r in rows], [extract(text(r, False)) for r in rows],
-            [truths[r["listing_id"]] for r in rows])
+    return (
+        [extract(text(r, True)) for r in rows],
+        [extract(text(r, False)) for r in rows],
+        [truths[r["listing_id"]] for r in rows],
+    )
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -212,9 +225,16 @@ def extract_sample(argv: list[str] | None = None) -> None:
     filled: Counter[tuple[str, str]] = Counter()
     with out.open("w") as f:
         for r in rows:
-            e = extract(ListingText(r["listing_id"], r.get("brand"), r["title"], r.get("description") or "",
-                                    (r.get("attributes") or {}).get("material"),
-                                    store.ocr_text(conn, args.source, r["listing_id"])))
+            e = extract(
+                ListingText(
+                    r["listing_id"],
+                    r.get("brand"),
+                    r["title"],
+                    r.get("description") or "",
+                    (r.get("attributes") or {}).get("material"),
+                    store.ocr_text(conn, args.source, r["listing_id"]),
+                )
+            )
             f.write(e.model_dump_json() + "\n")
             filled.update((k, s.value) for k, s in e.sources.items())
     print(f"{len(rows)} annonces → {out}")

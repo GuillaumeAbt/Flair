@@ -4,8 +4,16 @@ from flair.agent.checks import Checks
 from flair.agent.decide import decide
 from flair.agent.graph import build, resume_with_review, thread
 
-CHECKS = Checks(brand_seen="", jacket_with_sleeves=True, off_brand=True, womens=False, defects=[], reworked=False,
-                condition_matches=True, explanation="« Style Barbour » : pas la marque.")
+CHECKS = Checks(
+    brand_seen="",
+    jacket_with_sleeves=True,
+    off_brand=True,
+    womens=False,
+    defects=[],
+    reworked=False,
+    condition_matches=True,
+    explanation="« Style Barbour » : pas la marque.",
+)
 VERDICT = CHECKS.model_dump() | {"verdict": decide(CHECKS)}
 
 
@@ -25,6 +33,7 @@ def test_graph_waits_for_human_review_then_records_it(tmp_path, monkeypatch):
 def test_model_failure_keeps_the_thread_reviewable(tmp_path, monkeypatch):
     def broken(*_, **__):
         raise TimeoutError("ollama")
+
     monkeypatch.setattr(llm, "ask", broken)
     db = tmp_path / "agent.sqlite"
     state = build(db).invoke({"listing_id": 8, "listing": {"title": "t", "price": 20.0}, "photos": []}, thread(8))

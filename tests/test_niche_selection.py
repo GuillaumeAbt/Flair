@@ -9,9 +9,21 @@ T0 = 1_000_000
 
 
 def mk(id_, price, brand="Carhartt", cond="Très bon état"):
-    return Listing(id=id_, title="v", brand=brand, size="M", condition=cond, price=Decimal(price),
-                   total_price=None, currency="EUR", favourites=0, is_promoted=False, is_pro=False,
-                   photo_url=None, url="u")
+    return Listing(
+        id=id_,
+        title="v",
+        brand=brand,
+        size="M",
+        condition=cond,
+        price=Decimal(price),
+        total_price=None,
+        currency="EUR",
+        favourites=0,
+        is_promoted=False,
+        is_pro=False,
+        photo_url=None,
+        url="u",
+    )
 
 
 def crawl(conn, niche, t, listings):

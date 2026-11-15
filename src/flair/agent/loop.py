@@ -36,24 +36,46 @@ MAX_STEPS = 6
 NUM_CTX = 16384  # contact sheet + 6 images at ~1,050 tokens each, plus the text
 SHEET_COLS, SHEET_CELL = 4, 260  # 12 photos max on the sheet: 1,040 × 780 px
 # Fractions (left, top, right, bottom) of the photo; the quarters overlap so as not to cut a detail.
-ZONES = {"entière": (0, 0, 1, 1), "haut gauche": (0, 0, .6, .6), "haut droite": (.4, 0, 1, .6),
-         "bas gauche": (0, .4, .6, 1), "bas droite": (.4, .4, 1, 1), "centre": (.2, .2, .8, .8)}
+ZONES = {
+    "entière": (0, 0, 1, 1),
+    "haut gauche": (0, 0, 0.6, 0.6),
+    "haut droite": (0.4, 0, 1, 0.6),
+    "bas gauche": (0, 0.4, 0.6, 1),
+    "bas droite": (0.4, 0.4, 1, 1),
+    "centre": (0.2, 0.2, 0.8, 0.8),
+}
 
 TOOLS = [
-    {"type": "function", "function": {
-        "name": "voir_photo",
-        "description": "Montre une photo de l'annonce, entière ou une zone agrandie pour lire un détail.",
-        "parameters": {"type": "object", "required": ["n"], "properties": {
-            "n": {"type": "integer", "description": "numéro de la photo, à partir de 1"},
-            "zone": {"type": "string", "enum": list(ZONES), "description": "partie à agrandir ; « entière » par défaut"}}}}},
+    {
+        "type": "function",
+        "function": {
+            "name": "voir_photo",
+            "description": "Montre une photo de l'annonce, entière ou une zone agrandie pour lire un détail.",
+            "parameters": {
+                "type": "object",
+                "required": ["n"],
+                "properties": {
+                    "n": {"type": "integer", "description": "numéro de la photo, à partir de 1"},
+                    "zone": {
+                        "type": "string",
+                        "enum": list(ZONES),
+                        "description": "partie à agrandir ; « entière » par défaut",
+                    },
+                },
+            },
+        },
+    },
 ]
 
-SYSTEM = prompts.SYSTEM + """
+SYSTEM = (
+    prompts.SYSTEM
+    + """
 
 Tu vois d'abord une planche contact : toutes les photos en vignettes, numérotées. `voir_photo` en
 montre une en grand, entière ou une zone agrandie. Regarde de près ce qui t'est utile pour répondre,
 pas forcément tout ; quand tu en sais assez, réponds sans outil. Pour un défaut vu sur une photo,
 donne le numéro de cette photo : les vignettes seules sont trop petites pour l'affirmer."""
+)
 
 
 class SeenFound(Found):
@@ -96,11 +118,16 @@ def contact_sheet(photos: list[Path], cols: int = SHEET_COLS, cell: int = SHEET_
     return base64.b64encode(out.getvalue()).decode()
 
 
-def chat(messages: list[dict[str, Any]], model: str, tools: list | None = None,
-         fmt: dict | None = None) -> dict[str, Any]:
+def chat(
+    messages: list[dict[str, Any]], model: str, tools: list | None = None, fmt: dict | None = None
+) -> dict[str, Any]:
     """An Ollama call; Ollama keeps the already-read start of the conversation in cache."""
-    payload: dict[str, Any] = {"model": model, "stream": False, "messages": messages,
-                               "options": {"temperature": 0, "num_ctx": NUM_CTX}}
+    payload: dict[str, Any] = {
+        "model": model,
+        "stream": False,
+        "messages": messages,
+        "options": {"temperature": 0, "num_ctx": NUM_CTX},
+    }
     if tools:
         payload["tools"] = tools
     if fmt:
@@ -118,17 +145,27 @@ def run_tool(name: str, args: dict[str, Any], photos: list[Path], viewed: set[in
         zone = str(args.get("zone") or "entière")
         zone = zone if zone in ZONES else "entière"
         viewed.add(n)
-        return {"role": "tool", "tool_name": name, "content": f"photo {n}, {zone}", "images": [crop(photos[n - 1], zone)]}
+        return {
+            "role": "tool",
+            "tool_name": name,
+            "content": f"photo {n}, {zone}",
+            "images": [crop(photos[n - 1], zone)],
+        }
     return {"role": "tool", "tool_name": name, "content": f"erreur : outil inconnu {name}"}
 
 
-def investigate(listing: dict[str, Any], photos: list[Path], model: str = llm.MODEL,
-                with_hints: bool = True) -> dict[str, Any]:
+def investigate(
+    listing: dict[str, Any], photos: list[Path], model: str = llm.MODEL, with_hints: bool = True
+) -> dict[str, Any]:
     """Tools loop → final sheet; same output as `llm.ask`, plus the tool trace."""
     tips = prompts.hints(listing, pictures.ocr_text(photos)) if with_hints else []
-    photos = photos[:SHEET_COLS * 3]
-    first: dict[str, Any] = {"role": "user", "content": prompts.prompt(listing, tips)
-                             + f"\nL'annonce a {len(photos)} photo(s)" + (" ; voici la planche contact." if photos else ".")}
+    photos = photos[: SHEET_COLS * 3]
+    first: dict[str, Any] = {
+        "role": "user",
+        "content": prompts.prompt(listing, tips)
+        + f"\nL'annonce a {len(photos)} photo(s)"
+        + (" ; voici la planche contact." if photos else "."),
+    }
     if photos:
         first["images"] = [contact_sheet(photos)]
     messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM}, first]
@@ -145,7 +182,7 @@ def investigate(listing: dict[str, Any], photos: list[Path], model: str = llm.MO
     while len(trace) < MAX_STEPS:
         msg = call(tools=TOOLS)["message"]
         messages.append(msg)
-        calls = (msg.get("tool_calls") or [])[:MAX_STEPS - len(trace)]
+        calls = (msg.get("tool_calls") or [])[: MAX_STEPS - len(trace)]
         if not calls:
             break
         for c in calls:
@@ -161,7 +198,12 @@ def investigate(listing: dict[str, Any], photos: list[Path], model: str = llm.MO
     dropped = len(c.defects) - len(kept)
     c = c.model_copy(update={"defects": kept})
     imitation = imitates(listing["title"], listing.get("brand"))
-    return c.model_dump() | {"imitation": imitation, "verdict": decide(c, imitation), "hints": tips,
-                             "trace": trace, "dropped": dropped,
-                             "viewed": sorted(viewed),
-                             "timing": {k: round(v, 1) for k, v in spent.items()} | {"steps": len(trace)}}
+    return c.model_dump() | {
+        "imitation": imitation,
+        "verdict": decide(c, imitation),
+        "hints": tips,
+        "trace": trace,
+        "dropped": dropped,
+        "viewed": sorted(viewed),
+        "timing": {k: round(v, 1) for k, v in spent.items()} | {"steps": len(trace)},
+    }

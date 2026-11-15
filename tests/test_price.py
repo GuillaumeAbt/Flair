@@ -50,8 +50,9 @@ def row(brand, model, cond=2):
 def test_comparables_back_off_to_wider_cells():
     rows = [row("barbour", "bedale")] * 10 + [row("barbour", "other")] * 10
     train = Data(np.arange(20), np.zeros(20), np.r_[np.full(10, 5.0), np.full(10, 3.0)], rows, np.zeros((20, 2)))
-    query = Data(np.arange(2), np.zeros(2), np.zeros(2), [row("barbour", "bedale"), row("barbour", "rare")],
-                 np.zeros((2, 2)))
+    query = Data(
+        np.arange(2), np.zeros(2), np.zeros(2), [row("barbour", "bedale"), row("barbour", "rare")], np.zeros((2, 2))
+    )
     assert comparables(train, query).tolist() == [5.0, 4.0]  # full cell, then fall back on the brand
 
 
@@ -87,29 +88,57 @@ def test_favourites_read_at_one_hour_without_promoted_listings(tmp_path):
     conn = store.connect(tmp_path / "v.sqlite")
     conn.execute("INSERT INTO crawls (id, source, niche, started_at) VALUES (1, 'vinted', 'n', 0)")
     for lid, promoted in ((1, 0), (2, 0), (3, 1)):
-        conn.execute("INSERT INTO listings (source, id, niche, title, currency, url, is_pro, first_seen_at, "
-                     "first_seen_promoted, fresh, last_seen_at) VALUES ('vinted', ?, 'n', 't', 'EUR', '', 0, 0, ?, 1, 0)",
-                     (lid, promoted))
-    sightings = [(1, 0, 0), (1, 3000, 4), (1, 5000, 9),  # 50 min: 4 favourites; after 1 h, ignored
-                 (2, 0, 0), (2, 600, 2),  # last seen at 10 min: too early
-                 (3, 3000, 7)]  # promoted
-    conn.executemany("INSERT INTO sightings (source, listing_id, crawl_id, seen_at, position, price_cents, "
-                     "favourites, is_promoted) VALUES ('vinted', ?, 1, ?, 0, 1000, ?, 0)", sightings)
+        conn.execute(
+            "INSERT INTO listings (source, id, niche, title, currency, url, is_pro, first_seen_at, "
+            "first_seen_promoted, fresh, last_seen_at) VALUES ('vinted', ?, 'n', 't', 'EUR', '', 0, 0, ?, 1, 0)",
+            (lid, promoted),
+        )
+    sightings = [
+        (1, 0, 0),
+        (1, 3000, 4),
+        (1, 5000, 9),  # 50 min: 4 favourites; after 1 h, ignored
+        (2, 0, 0),
+        (2, 600, 2),  # last seen at 10 min: too early
+        (3, 3000, 7),
+    ]  # promoted
+    conn.executemany(
+        "INSERT INTO sightings (source, listing_id, crawl_id, seen_at, position, price_cents, "
+        "favourites, is_promoted) VALUES ('vinted', ?, 1, ?, 0, 1000, ?, 0)",
+        sightings,
+    )
     assert favourites_at(conn) == {1: 4}
 
 
 def test_sale_speed_takes_the_first_sold_horizon(tmp_path):
     conn = store.connect(tmp_path / "v.sqlite")
     h = 3600
-    checks = [(1, 0, "active"), (1, 6, "sold"), (1, 24, "sold"), (1, 48, "sold"),  # sold between 30 min and 7 h
-              (2, 0, "active"), (2, 48, "active"),  # unsold
-              (3, 0, "active"), (3, 6, "gone"), (3, 48, "gone"),  # gone without a signal: ignored
-              (4, 24, "reserved"), (4, 48, "reserved")]
-    conn.executemany("INSERT INTO liquidity_checks (source, listing_id, horizon_h, due_at, checked_at, state) "
-                     "VALUES ('vinted', ?, ?, ?, ?, ?)", [(i, hz, hz * h, hz * h, st) for i, hz, st in checks])
+    checks = [
+        (1, 0, "active"),
+        (1, 6, "sold"),
+        (1, 24, "sold"),
+        (1, 48, "sold"),  # sold between 30 min and 7 h
+        (2, 0, "active"),
+        (2, 48, "active"),  # unsold
+        (3, 0, "active"),
+        (3, 6, "gone"),
+        (3, 48, "gone"),  # gone without a signal: ignored
+        (4, 24, "reserved"),
+        (4, 48, "reserved"),
+    ]
+    conn.executemany(
+        "INSERT INTO liquidity_checks (source, listing_id, horizon_h, due_at, checked_at, state) "
+        "VALUES ('vinted', ?, ?, ?, ?, ?)",
+        [(i, hz, hz * h, hz * h, st) for i, hz, st in checks],
+    )
     # Recent listing sold fast: the 48 h horizon has not elapsed yet, no label (otherwise bias towards "sold").
-    conn.executemany("INSERT INTO liquidity_checks (source, listing_id, horizon_h, due_at, checked_at, state) "
-                     "VALUES ('vinted', 5, ?, ?, ?, 'sold')", [(6, 70 * h, 70 * h), (48, 112 * h, 70 * h)])
-    conn.execute("INSERT INTO liquidity_checks (source, listing_id, horizon_h, due_at, checked_at, state) "
-                 "VALUES ('vinted', 6, 0, 0, ?, 'active')", (100 * h,))  # last revisit: t = 100 h
+    conn.executemany(
+        "INSERT INTO liquidity_checks (source, listing_id, horizon_h, due_at, checked_at, state) "
+        "VALUES ('vinted', 5, ?, ?, ?, 'sold')",
+        [(6, 70 * h, 70 * h), (48, 112 * h, 70 * h)],
+    )
+    conn.execute(
+        "INSERT INTO liquidity_checks (source, listing_id, horizon_h, due_at, checked_at, state) "
+        "VALUES ('vinted', 6, 0, 0, ?, 'active')",
+        (100 * h,),
+    )  # last revisit: t = 100 h
     assert sale_speed(conn) == {1: "sold_7h", 2: "unsold_2d", 4: "sold_1d"}

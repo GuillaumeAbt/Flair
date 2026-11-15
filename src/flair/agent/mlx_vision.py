@@ -112,7 +112,7 @@ class Inspector:
 
         bias = np.frombuffer(matcher.compute_logit_bias(), dtype=np.uint8)
         allowed = np.zeros(logits.shape[-1], dtype=bool)
-        allowed[:len(bias)] = bias > 0
+        allowed[: len(bias)] = bias > 0
         return self.mx.where(self.mx.array(allowed), logits, -self.mx.inf)
 
     def __call__(self, user: str, images: list[Image.Image]) -> tuple[str, dict[str, Any]]:
@@ -126,11 +126,16 @@ class Inspector:
         prompt = self._prompt(user, len(images))
         assert prompt.startswith(self.prefix)
         t0 = time.monotonic()
-        inputs = prepare_inputs(self.processor, images=images or None, prompts=prompt[len(self.prefix):],
-                                image_token_index=getattr(self.model.config, "image_token_index", None))
+        inputs = prepare_inputs(
+            self.processor,
+            images=images or None,
+            prompts=prompt[len(self.prefix) :],
+            image_token_index=getattr(self.model.config, "image_token_index", None),
+        )
         suffix = inputs["input_ids"]
         position_ids, rope_deltas = self.lm.get_rope_index(
-            mx.concatenate([mx.array([self.prefix_ids]), suffix], axis=1), inputs.get("image_grid_thw"), None, None)
+            mx.concatenate([mx.array([self.prefix_ids]), suffix], axis=1), inputs.get("image_grid_thw"), None, None
+        )
         extra = {k: v for k, v in inputs.items() if k not in ("input_ids", "pixel_values", "attention_mask")}
         emb = self.model.get_input_embeddings(suffix, inputs.get("pixel_values"), **extra)
         kw = {k: v for k, v in emb.to_dict().items() if k != "inputs_embeds" and v is not None}
@@ -160,5 +165,9 @@ class Inspector:
                 break
             logits = self.lm(mx.array([feed]), cache=self.cache).logits[:, -1, :]
             passes += 1
-        return self.tok.decode(tokens), {"prompt_tokens": int(suffix.shape[1]), "output_tokens": len(tokens),
-                                         "passes": passes, "seconds": round(time.monotonic() - t0, 1)}
+        return self.tok.decode(tokens), {
+            "prompt_tokens": int(suffix.shape[1]),
+            "output_tokens": len(tokens),
+            "passes": passes,
+            "seconds": round(time.monotonic() - t0, 1),
+        }

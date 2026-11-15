@@ -34,7 +34,9 @@ def weak(item: ListingText) -> dict[str, Label]:
     return out
 
 
-def precision_by_via(items: list[ListingText], gold: dict[int, JacketAttributes]) -> dict[tuple[str, str], tuple[int, int]]:
+def precision_by_via(
+    items: list[ListingText], gold: dict[int, JacketAttributes]
+) -> dict[tuple[str, str], tuple[int, int]]:
     """(field, route) → (correct, verifiable) over the annotated listings."""
     out: dict[tuple[str, str], tuple[int, int]] = {}
     for it in items:

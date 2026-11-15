@@ -10,10 +10,12 @@ from flair.schema import Defect
 
 
 class Found(BaseModel):
-    kind: Defect = Field(description="hole = trou ; stain = tache ; tear = accroc, déchirure, couture défaite ; "
-                                     "wear = usure ou frottement ; fading = décoloration ; needs_rewax = cire à refaire ; "
-                                     "broken_zip = fermeture ou pression cassée ; missing_button = bouton manquant ; "
-                                     "other = abrasion, pièce manquante, « défaut » avoué sans précision")
+    kind: Defect = Field(
+        description="hole = trou ; stain = tache ; tear = accroc, déchirure, couture défaite ; "
+        "wear = usure ou frottement ; fading = décoloration ; needs_rewax = cire à refaire ; "
+        "broken_zip = fermeture ou pression cassée ; missing_button = bouton manquant ; "
+        "other = abrasion, pièce manquante, « défaut » avoué sans précision"
+    )
     where: str = Field(description="endroit sur la veste (col, manche gauche, doublure…) ; vide s'il n'est pas connu")
     source: Literal["texte", "photo"]
     evidence: str = Field(description="citation exacte du texte, ou ce que tu vois sur la photo")
@@ -21,6 +23,7 @@ class Found(BaseModel):
 
 class Checks(BaseModel):
     """What the model answers: facts, no verdict."""
+
     # Before the booleans: otherwise the model rules on `off_brand`, then names the other brand in the explanation
     # (e.g. Pull & Bear, Benchmark, Wellington of Bilmore).
     brand_seen: str = Field(description="marque lue sur l'étiquette ou un logo, telle quelle ; vide si illisible")

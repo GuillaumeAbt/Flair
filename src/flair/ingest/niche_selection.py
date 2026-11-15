@@ -28,9 +28,9 @@ from pathlib import Path
 
 from flair.config import Paths
 
-MAX_GAP_S = 1800          # like the collector: beyond this, the interval does not count
-ON_TIME_S = 3600          # +6 h revisit kept if done ≤ 1 h after the due time
-MIN_COMPARABLES = 5       # otherwise fall back on the brand median, then the niche's
+MAX_GAP_S = 1800  # like the collector: beyond this, the interval does not count
+ON_TIME_S = 3600  # +6 h revisit kept if done ≤ 1 h after the due time
+MIN_COMPARABLES = 5  # otherwise fall back on the brand median, then the niche's
 
 
 def group_of(niche: str) -> str:
@@ -41,13 +41,13 @@ def group_of(niche: str) -> str:
 class NicheStats:
     group: str
     fresh: int
-    coverage_h: float          # hours of effective collection (mean over the sub-queries)
+    coverage_h: float  # hours of effective collection (mean over the sub-queries)
     fresh_per_h: float
     median_price: float
-    tracked_6h: int            # usable +6 h observations
-    gone_6h: int               # of which gone (sold + deleted)
-    sold_6h: int               # of which sold
-    dispersion: float          # robust MAD of log-price residuals
+    tracked_6h: int  # usable +6 h observations
+    gone_6h: int  # of which gone (sold + deleted)
+    sold_6h: int  # of which sold
+    dispersion: float  # robust MAD of log-price residuals
     passes_volume: bool = False
     passes_price: bool = False
     score: float = 0.0
@@ -147,8 +147,7 @@ def compute(conn: sqlite3.Connection, min_fresh_per_h: float, min_median_price: 
     prices = fresh_prices(conn)
     liq = liquidity_6h(conn)
 
-    by_group: dict[str, dict] = defaultdict(lambda: {"fresh": 0, "rate": 0.0, "cov": [], "rows": [],
-                                                     "liq": [0, 0, 0]})
+    by_group: dict[str, dict] = defaultdict(lambda: {"fresh": 0, "rate": 0.0, "cov": [], "rows": [], "liq": [0, 0, 0]})
     fresh_by_niche: dict[str, int] = defaultdict(int)
     for niche, _, brand, cond, price in prices:
         fresh_by_niche[niche] += 1
@@ -174,7 +173,9 @@ def compute(conn: sqlite3.Connection, min_fresh_per_h: float, min_median_price: 
             coverage_h=statistics.mean(g["cov"]) if g["cov"] else 0.0,
             fresh_per_h=g["rate"],
             median_price=statistics.median(p for _, _, p in rows) if rows else float("nan"),
-            tracked_6h=g["liq"][0], gone_6h=g["liq"][1], sold_6h=g["liq"][2],
+            tracked_6h=g["liq"][0],
+            gone_6h=g["liq"][1],
+            sold_6h=g["liq"][2],
             dispersion=residual_dispersion(rows),
         )
         s.passes_volume = s.fresh_per_h >= min_fresh_per_h
@@ -186,8 +187,9 @@ def compute(conn: sqlite3.Connection, min_fresh_per_h: float, min_median_price: 
     return sorted(stats, key=lambda s: (s.score, s.fresh_per_h), reverse=True)
 
 
-def bootstrap_top(stats: list[NicheStats], rows_by_group: dict[str, list], keep: int = 3,
-                  n_boot: int = 200, seed: int = 0) -> None:
+def bootstrap_top(
+    stats: list[NicheStats], rows_by_group: dict[str, list], keep: int = 3, n_boot: int = 200, seed: int = 0
+) -> None:
     """Resamples the +6 h outcomes and prices of each eligible niche, recomputes the
     score and counts how often it is in the top `keep`."""
     rng = random.Random(seed)
@@ -224,8 +226,17 @@ def render(stats: list[NicheStats], keep: int, min_fresh_per_h: float, min_media
         eligible = s.passes_volume and s.passes_price and s.tracked_6h > 0
         if eligible:
             rank += 1
-        status = ("✅ retenue" if eligible and rank <= keep else "éligible" if eligible else
-                  "❌ volume" if not s.passes_volume else "❌ prix" if not s.passes_price else "❌ pas de suivi")
+        status = (
+            "✅ retenue"
+            if eligible and rank <= keep
+            else "éligible"
+            if eligible
+            else "❌ volume"
+            if not s.passes_volume
+            else "❌ prix"
+            if not s.passes_price
+            else "❌ pas de suivi"
+        )
         lo, hi = s.liquidity_ci
         sold = s.sold_6h / s.tracked_6h if s.tracked_6h else float("nan")
         lines.append(

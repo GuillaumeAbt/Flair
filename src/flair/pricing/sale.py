@@ -35,12 +35,23 @@ from flair.pricing import targets, tracking
 
 EXPERIMENT = "sale_v1"
 # Horizon → outcomes of targets.SALE_SPEED counted as "sold before".
-HORIZONS = {"1d": ("sold_30min", "sold_3h", "sold_7h", "sold_1d"),
-            "2d": ("sold_30min", "sold_3h", "sold_7h", "sold_1d", "sold_2d")}
+HORIZONS = {
+    "1d": ("sold_30min", "sold_3h", "sold_7h", "sold_1d"),
+    "2d": ("sold_30min", "sold_3h", "sold_7h", "sold_1d", "sold_2d"),
+}
 CAT = ("brand", "garment_type", "material", "group")
 NUM = ("rel_price", "p50", "condition", "size", "knn_sim", "wear", "n_photos", "desc_len", "is_pro", "hour", "dow")
-LGB_PARAMS = {"n_estimators": 300, "learning_rate": 0.02, "num_leaves": 7, "min_child_samples": 40, "subsample": 0.8,
-              "subsample_freq": 1, "colsample_bytree": 0.8, "cat_smooth": 20, "reg_lambda": 5.0}
+LGB_PARAMS = {
+    "n_estimators": 300,
+    "learning_rate": 0.02,
+    "num_leaves": 7,
+    "min_child_samples": 40,
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.8,
+    "cat_smooth": 20,
+    "reg_lambda": 5.0,
+}
 SEEDS = 5  # mean of 5 seeds: ~1,400 training examples, a single model is unstable
 CURVE_BRANDS = ("carhartt", "barbour", "alpha industries", "belstaff", "arc'teryx", "sandro")
 CURVE_GRID = (-0.4, -0.2, 0.0, 0.2, 0.4)  # displayed relative price
@@ -67,8 +78,11 @@ def honest_p50(train: T.Data, valid: T.Data, test: T.Data) -> dict[str, np.ndarr
     model = fit(train)
     assert model is not None, "train sans variables"
     enc, m = model
-    return {"train": M.past_only(train, derive, 1)[:, 0], "valid": m.predict(enc(valid.rows)),
-            "test": m.predict(enc(test.rows))}
+    return {
+        "train": M.past_only(train, derive, 1)[:, 0],
+        "valid": m.predict(enc(valid.rows)),
+        "test": m.predict(enc(test.rows)),
+    }
 
 
 def features(d: T.Data, p50: np.ndarray, speed: dict[int, str] | None = None) -> list[dict[str, Any]]:
@@ -76,8 +90,16 @@ def features(d: T.Data, p50: np.ndarray, speed: dict[int, str] | None = None) ->
     out = []
     for i, y, t, r, m in zip(d.ids, d.y, d.t, d.rows, p50):
         dt = datetime.fromtimestamp(int(t))
-        out.append(r | {"rel_price": float(y - m), "p50": float(m), "hour": float(dt.hour),
-                        "dow": float(dt.weekday()), "speed": (speed or {}).get(int(i))})
+        out.append(
+            r
+            | {
+                "rel_price": float(y - m),
+                "p50": float(m),
+                "hour": float(dt.hour),
+                "dow": float(dt.weekday()),
+                "speed": (speed or {}).get(int(i)),
+            }
+        )
     return out
 
 
@@ -118,13 +140,24 @@ class SurvivalModel:
         pp, y = person_period(rows)
         self.enc = M.Encoder(pp, set(), cat=CAT, num=NUM + ("interval",))
         F = self.enc(pp)
-        self.models = [lgb.LGBMClassifier(random_state=s, verbose=-1, **LGB_PARAMS)
-                       .fit(F, y, categorical_feature=list(range(len(self.enc.cat)))) for s in range(SEEDS)]
+        self.models = [
+            lgb.LGBMClassifier(random_state=s, verbose=-1, **LGB_PARAMS).fit(
+                F, y, categorical_feature=list(range(len(self.enc.cat)))
+            )
+            for s in range(SEEDS)
+        ]
 
     def __call__(self, rows: list[dict[str, Any]]) -> np.ndarray:
         """(n, len(INTERVALS)): P(sold before each horizon)."""
-        hazard = np.array([np.mean([m.predict_proba(self.enc([r | {"interval": float(j)} for r in rows]))[:, 1]
-                                    for m in self.models], axis=0) for j in range(len(INTERVALS))]).T
+        hazard = np.array(
+            [
+                np.mean(
+                    [m.predict_proba(self.enc([r | {"interval": float(j)} for r in rows]))[:, 1] for m in self.models],
+                    axis=0,
+                )
+                for j in range(len(INTERVALS))
+            ]
+        ).T
         return 1 - np.cumprod(1 - hazard, axis=1)
 
 
@@ -136,8 +169,12 @@ class SaleModel:
 
         self.enc = M.Encoder(rows, set(), cat=CAT, num=NUM)
         F, y = self.enc(rows), sold_by(rows, horizon)
-        self.models = [lgb.LGBMClassifier(random_state=s, verbose=-1, **LGB_PARAMS)
-                       .fit(F, y, categorical_feature=list(range(len(self.enc.cat)))) for s in range(SEEDS)]
+        self.models = [
+            lgb.LGBMClassifier(random_state=s, verbose=-1, **LGB_PARAMS).fit(
+                F, y, categorical_feature=list(range(len(self.enc.cat)))
+            )
+            for s in range(SEEDS)
+        ]
 
     def __call__(self, rows: list[dict[str, Any]]) -> np.ndarray:
         F = self.enc(rows)
@@ -162,8 +199,12 @@ def brand_curve(x: np.ndarray, y: np.ndarray, seed: int = 0) -> dict[str, Any]:
     boots = np.array([logistic(x[k], y[k]) for k in (rng.integers(0, len(x), len(x)) for _ in range(N_BOOT))])
     proba = 1 / (1 + np.exp(-(boots[:, :1] + boots[:, 1:] * grid)))
     half = np.expm1(-boots[:, 0] / boots[:, 1])
-    return {"proba": 1 / (1 + np.exp(-(a + b * grid))), "proba_ci": np.percentile(proba, [5, 95], axis=0),
-            "price_50": float(np.expm1(-a / b)), "price_50_ci": np.percentile(half, [5, 95])}
+    return {
+        "proba": 1 / (1 + np.exp(-(a + b * grid))),
+        "proba_ci": np.percentile(proba, [5, 95], axis=0),
+        "price_50": float(np.expm1(-a / b)),
+        "price_50_ci": np.percentile(half, [5, 95]),
+    }
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -197,9 +238,11 @@ def main(argv: list[str] | None = None) -> None:
         rel_only = LogisticRegression().fit(np.array([[r["rel_price"]] for r in data["train"]]), y_tr)
         for name in evals:
             rows, y = data[name], sold_by(data[name], h)
-            preds = {"base_rate": np.full(len(y), y_tr.mean()),
-                     "rel_price": rel_only.predict_proba(np.array([[r["rel_price"]] for r in rows]))[:, 1],
-                     "model": model(rows)}
+            preds = {
+                "base_rate": np.full(len(y), y_tr.mean()),
+                "rel_price": rel_only.predict_proba(np.array([[r["rel_price"]] for r in rows]))[:, 1],
+                "model": model(rows),
+            }
             say(f"\n== {name} : vendue avant {h} ({y.mean():.0%} des annonces, n={len(y)}) ==")
             for k, p in preds.items():
                 auc = roc_auc_score(y, p) if k != "base_rate" else 0.5
@@ -207,11 +250,18 @@ def main(argv: list[str] | None = None) -> None:
                 say(f"  {k:<10} AUC {auc:.3f}  Brier {brier_score_loss(y, p):.4f}")
             p = preds["model"]
             bins = np.digitize(p, [0.2, 0.35, 0.5, 0.65])
-            say("  calibration (prédit → observé) : " + " | ".join(
-                f"{p[bins == k].mean():.0%} → {y[bins == k].mean():.0%} (n={np.sum(bins == k)})"
-                for k in range(5) if np.any(bins == k)))
-    say("\nimportance (gain, 1 jour) : " + ", ".join(f"{n} {v:.0%}" for n, v in
-                                                     sorted(models["1d"].importance().items(), key=lambda x: -x[1])[:8]))
+            say(
+                "  calibration (prédit → observé) : "
+                + " | ".join(
+                    f"{p[bins == k].mean():.0%} → {y[bins == k].mean():.0%} (n={np.sum(bins == k)})"
+                    for k in range(5)
+                    if np.any(bins == k)
+                )
+            )
+    say(
+        "\nimportance (gain, 1 jour) : "
+        + ", ".join(f"{n} {v:.0%}" for n, v in sorted(models["1d"].importance().items(), key=lambda x: -x[1])[:8])
+    )
 
     # Descriptive curves over all tracked listings (for display, not for selection).
     rows = [r for v in data.values() for r in v]
@@ -226,13 +276,21 @@ def main(argv: list[str] | None = None) -> None:
         slug = "all" if b == "(toutes)" else b.replace(" ", "_").replace("'", "")
         metrics[f"curve/{slug}/price_50"] = c["price_50"]
         cells = " ".join(f"{p:>4.0%} [{lo:.0%}-{hi:.0%}]".rjust(15) for p, lo, hi in zip(c["proba"], *c["proba_ci"]))
-        say(f"  {b:<18} {m.sum():>5} {cells}  {c['price_50']:>+5.0%} [{c['price_50_ci'][0]:+.0%};{c['price_50_ci'][1]:+.0%}]")
+        say(
+            f"  {b:<18} {m.sum():>5} {cells}  {c['price_50']:>+5.0%} [{c['price_50_ci'][0]:+.0%};{c['price_50_ci'][1]:+.0%}]"
+        )
 
     if not args.no_track:
         mlflow = tracking.experiment(args.mlflow or Paths(args.db).mlflow_uri, EXPERIMENT)
         with mlflow.start_run(run_name="test" if args.test else "validation"):
-            mlflow.log_params({"split": "/".join(T.SPLIT), "seeds": SEEDS, **{f"n_{k}": len(v) for k, v in data.items()},
-                               **LGB_PARAMS})
+            mlflow.log_params(
+                {
+                    "split": "/".join(T.SPLIT),
+                    "seeds": SEEDS,
+                    **{f"n_{k}": len(v) for k, v in data.items()},
+                    **LGB_PARAMS,
+                }
+            )
             mlflow.log_metrics(metrics)
             mlflow.log_text("\n".join(lines), "report.txt")
             mlflow.log_dict(models["1d"].importance(), "importance_1d.json")

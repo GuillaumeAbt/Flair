@@ -48,8 +48,24 @@ CREATE TABLE IF NOT EXISTS reviews (
     agent      TEXT                   -- verdict de l'agent au moment de la revue (JSON), s'il y en avait un
 );
 """
-CANDIDATE_COLS = ("listing_id", "scored_at", "first_seen_at", "brand", "title", "price", "p50", "low", "deal_score",
-                  "sale_rank", "priority", "state", "shortlisted", "neighbours", "p_sold_7h", "p_sold_1d")
+CANDIDATE_COLS = (
+    "listing_id",
+    "scored_at",
+    "first_seen_at",
+    "brand",
+    "title",
+    "price",
+    "p50",
+    "low",
+    "deal_score",
+    "sale_rank",
+    "priority",
+    "state",
+    "shortlisted",
+    "neighbours",
+    "p_sold_7h",
+    "p_sold_1d",
+)
 ADDED_COLS = ("p_sold_7h", "p_sold_1d")  # migrations: columns missing from older databases
 
 
@@ -68,9 +84,11 @@ def save_candidates(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> Non
     """Replaces the scoring of the listings passed as argument; the shortlist is recomputed at each pass."""
     with conn:
         conn.execute("UPDATE candidates SET shortlisted = 0")
-        conn.executemany(f"INSERT OR REPLACE INTO candidates ({', '.join(CANDIDATE_COLS)}) "
-                         f"VALUES ({', '.join('?' * len(CANDIDATE_COLS))})",
-                         [tuple(json.dumps(r[c]) if c == "neighbours" else r.get(c) for c in CANDIDATE_COLS) for r in rows])
+        conn.executemany(
+            f"INSERT OR REPLACE INTO candidates ({', '.join(CANDIDATE_COLS)}) "
+            f"VALUES ({', '.join('?' * len(CANDIDATE_COLS))})",
+            [tuple(json.dumps(r[c]) if c == "neighbours" else r.get(c) for c in CANDIDATE_COLS) for r in rows],
+        )
 
 
 def shortlist(conn: sqlite3.Connection, reviewed: bool = False) -> list[sqlite3.Row]:
@@ -78,15 +96,24 @@ def shortlist(conn: sqlite3.Connection, reviewed: bool = False) -> list[sqlite3.
     return conn.execute(
         f"""SELECT c.*, v.verdict AS agent, r.decision FROM candidates c
             LEFT JOIN verdicts v USING (listing_id) LEFT JOIN reviews r USING (listing_id)
-            WHERE c.shortlisted = 1 {'' if reviewed else 'AND r.decision IS NULL'}
-            ORDER BY c.priority DESC""").fetchall()
+            WHERE c.shortlisted = 1 {"" if reviewed else "AND r.decision IS NULL"}
+            ORDER BY c.priority DESC"""
+    ).fetchall()
 
 
-def save_verdict(conn: sqlite3.Connection, listing_id: int, model: str, verdict: dict[str, Any] | None,
-                 seconds: float | None, error: str | None = None) -> None:
+def save_verdict(
+    conn: sqlite3.Connection,
+    listing_id: int,
+    model: str,
+    verdict: dict[str, Any] | None,
+    seconds: float | None,
+    error: str | None = None,
+) -> None:
     with conn:
-        conn.execute("INSERT OR REPLACE INTO verdicts VALUES (?, ?, ?, ?, ?, ?)",
-                     (listing_id, model, int(time.time()), seconds, json.dumps(verdict, ensure_ascii=False), error))
+        conn.execute(
+            "INSERT OR REPLACE INTO verdicts VALUES (?, ?, ?, ?, ?, ?)",
+            (listing_id, model, int(time.time()), seconds, json.dumps(verdict, ensure_ascii=False), error),
+        )
 
 
 def verdict(conn: sqlite3.Connection, listing_id: int) -> dict[str, Any] | None:
@@ -94,15 +121,24 @@ def verdict(conn: sqlite3.Connection, listing_id: int) -> dict[str, Any] | None:
     return json.loads(row[0]) if row else None
 
 
-def save_review(conn: sqlite3.Connection, listing_id: int, decision: str, reason: str | None = None,
-                note: str | None = None) -> None:
+def save_review(
+    conn: sqlite3.Connection, listing_id: int, decision: str, reason: str | None = None, note: str | None = None
+) -> None:
     if decision not in ("valid", "reject"):
         raise ValueError(decision)
     agent = verdict(conn, listing_id)
     with conn:
-        conn.execute("INSERT OR REPLACE INTO reviews VALUES (?, ?, ?, ?, ?, ?)",
-                     (listing_id, int(time.time()), decision, reason, note,
-                      json.dumps(agent, ensure_ascii=False) if agent else None))
+        conn.execute(
+            "INSERT OR REPLACE INTO reviews VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                listing_id,
+                int(time.time()),
+                decision,
+                reason,
+                note,
+                json.dumps(agent, ensure_ascii=False) if agent else None,
+            ),
+        )
 
 
 def delete_review(conn: sqlite3.Connection, listing_id: int) -> bool:

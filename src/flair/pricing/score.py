@@ -45,8 +45,9 @@ CAL_DAYS = 2  # last days of the reference: margin calibration (CQR)
 N_NEIGHBOURS = 5
 
 
-def nearest(Xq: np.ndarray, bq: list[str | None], Xr: np.ndarray, br: list[str | None],
-            k: int = N_NEIGHBOURS) -> list[list[tuple[int, float]]]:
+def nearest(
+    Xq: np.ndarray, bq: list[str | None], Xr: np.ndarray, br: list[str | None], k: int = N_NEIGHBOURS
+) -> list[list[tuple[int, float]]]:
     """Indices and similarities of the k visual neighbours of the same brand (the whole reference if the brand is
     too rare), without near-duplicates: the evidence shown to the human and to the agent."""
     bq_, br_ = np.array(bq, dtype=object), np.array(br, dtype=object)
@@ -67,8 +68,9 @@ def nearest(Xq: np.ndarray, bq: list[str | None], Xr: np.ndarray, br: list[str |
 
 def pick_shortlist(rows: list[dict[str, Any]], reviewed: set[int], k: int = SHORTLIST) -> None:
     """Flags the k highest-priority listings among the deals still buyable and not yet reviewed."""
-    eligible = [r for r in rows if r["deal_score"] >= DEAL_MIN and r["state"] not in GONE
-                and r["listing_id"] not in reviewed]
+    eligible = [
+        r for r in rows if r["deal_score"] >= DEAL_MIN and r["state"] not in GONE and r["listing_id"] not in reviewed
+    ]
     keep = {r["listing_id"] for r in sorted(eligible, key=lambda r: -r["priority"])[:k]}
     for r in rows:
         r["shortlisted"] = int(r["listing_id"] in keep)
@@ -76,14 +78,17 @@ def pick_shortlist(rows: list[dict[str, Any]], reviewed: set[int], k: int = SHOR
 
 def latest_states(conn: sqlite3.Connection) -> dict[int, str]:
     states = {}
-    for lid, state in conn.execute("SELECT listing_id, state FROM liquidity_checks WHERE source = 'vinted' "
-                                   "AND checked_at IS NOT NULL ORDER BY checked_at"):
+    for lid, state in conn.execute(
+        "SELECT listing_id, state FROM liquidity_checks WHERE source = 'vinted' "
+        "AND checked_at IS NOT NULL ORDER BY checked_at"
+    ):
         states[lid] = state
     return states
 
 
-def score(data: T.Data, conn: sqlite3.Connection, now: float,
-          hours: float = WINDOW_H) -> tuple[list[dict[str, Any]], M.Pricer | None]:
+def score(
+    data: T.Data, conn: sqlite3.Connection, now: float, hours: float = WINDOW_H
+) -> tuple[list[dict[str, Any]], M.Pricer | None]:
     """Scored listings, and the pass's price model (for the price agent)."""
     cutoff = now - hours * 3600
     ref, query = data.take(data.t < cutoff), data.take((data.t >= cutoff) & (data.t <= now))
@@ -117,19 +122,35 @@ def score(data: T.Data, conn: sqlite3.Connection, now: float,
     titles = dict(conn.execute("SELECT id, title FROM listings WHERE source = 'vinted'"))
     rows = []
     for k, (i, t, y, r) in enumerate(zip(query.ids, query.t, query.y, query.rows)):
-        rows.append({
-            "listing_id": int(i), "scored_at": int(now), "first_seen_at": int(t), "brand": r["brand"],
-            "title": titles.get(int(i), r["title"]).strip(), "price": round(float(np.exp(y)), 2),
-            "p50": round(float(np.exp(pred[0.5][k])), 2), "low": round(float(np.exp(low[k])), 2),
-            "deal_score": float(deal[k]), "sale_rank": float(rank[k]),
-            "p_sold_7h": float(p_sold[k, sale.INTERVALS.index("7h")]), "p_sold_1d": float(p_sold[k, sale.INTERVALS.index("1d")]),
-            "priority": float(max(deal[k], 0) * rank[k]), "state": states.get(int(i), "active"),
-            "neighbours": [{"listing_id": int(ref.ids[j]), "price": round(float(np.exp(ref.y[j])), 2),
-                            "sim": round(s, 3)} for j, s in neighbours[k]],
-        })
-    pricer = M.Pricer(res["enc"], res["models"], margin, {int(i): r for i, r in zip(query.ids, query.rows)},
-                      tuple((r["brand"], r["title"], r["condition"], round(float(np.exp(y)), 2))
-                            for r, y in zip(ref.rows, ref.y)))
+        rows.append(
+            {
+                "listing_id": int(i),
+                "scored_at": int(now),
+                "first_seen_at": int(t),
+                "brand": r["brand"],
+                "title": titles.get(int(i), r["title"]).strip(),
+                "price": round(float(np.exp(y)), 2),
+                "p50": round(float(np.exp(pred[0.5][k])), 2),
+                "low": round(float(np.exp(low[k])), 2),
+                "deal_score": float(deal[k]),
+                "sale_rank": float(rank[k]),
+                "p_sold_7h": float(p_sold[k, sale.INTERVALS.index("7h")]),
+                "p_sold_1d": float(p_sold[k, sale.INTERVALS.index("1d")]),
+                "priority": float(max(deal[k], 0) * rank[k]),
+                "state": states.get(int(i), "active"),
+                "neighbours": [
+                    {"listing_id": int(ref.ids[j]), "price": round(float(np.exp(ref.y[j])), 2), "sim": round(s, 3)}
+                    for j, s in neighbours[k]
+                ],
+            }
+        )
+    pricer = M.Pricer(
+        res["enc"],
+        res["models"],
+        margin,
+        {int(i): r for i, r in zip(query.ids, query.rows)},
+        tuple((r["brand"], r["title"], r["condition"], round(float(np.exp(y)), 2)) for r, y in zip(ref.rows, ref.y)),
+    )
     # Search by model: past listings of the same model replace the visual neighbours when there are
     # enough. Its effect is on the ranking, not on the threshold: it hardly ever drops a deal under
     # DEAL_MIN. Hence its place here, before the shortlist.
@@ -139,8 +160,12 @@ def score(data: T.Data, conn: sqlite3.Connection, now: float,
             rule = by_model(r, pricer)
             if rule["corrections"]:
                 a = rule["after"]
-                r |= {"p50": round(a["p50"], 2), "low": round(a["low"], 2), "deal_score": a["deal_score"],
-                      "priority": max(a["deal_score"], 0) * r["sale_rank"]}
+                r |= {
+                    "p50": round(a["p50"], 2),
+                    "low": round(a["low"], 2),
+                    "deal_score": a["deal_score"],
+                    "priority": max(a["deal_score"], 0) * r["sale_rank"],
+                }
     return rows, pricer
 
 
@@ -167,8 +192,12 @@ def main(argv: list[str] | None = None) -> None:
     with store.connect(args.db) as w:  # the collector revisits the shortlist (validation by the market)
         store.schedule_watch(w, "vinted", [r["listing_id"] for r in rows if r["shortlisted"]], WATCH_H)
     deals = [r for r in rows if r["deal_score"] >= DEAL_MIN]
-    print(f"{len(rows)} annonces notées en {time.monotonic() - t0:.0f} s ; {len(deals)} affaires, dont "
-          f"{sum(r['state'] in GONE for r in deals)} déjà parties ; {sum(r['shortlisted'] for r in rows)} en shortlist")
+    print(
+        f"{len(rows)} annonces notées en {time.monotonic() - t0:.0f} s ; {len(deals)} affaires, dont "
+        f"{sum(r['state'] in GONE for r in deals)} déjà parties ; {sum(r['shortlisted'] for r in rows)} en shortlist"
+    )
     for r in sorted((r for r in rows if r["shortlisted"]), key=lambda r: -r["priority"])[:10]:
-        print(f"  {r['price']:>6.0f} € (attendu {r['p50']:>4.0f} €, score {r['deal_score']:.1f}, "
-              f"plus rapide que {r['sale_rank']:.0%})  {r['brand'] or '?':<16} {r['title'][:55]}")
+        print(
+            f"  {r['price']:>6.0f} € (attendu {r['p50']:>4.0f} €, score {r['deal_score']:.1f}, "
+            f"plus rapide que {r['sale_rank']:.0%})  {r['brand'] or '?':<16} {r['title'][:55]}"
+        )

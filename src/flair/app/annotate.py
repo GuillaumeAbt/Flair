@@ -40,31 +40,79 @@ from flair.schema import (
 
 LABELS: dict[str, dict[str, str]] = {
     "garment_type": {
-        "jacket": "Veste (sans type précis)", "coat": "Manteau (sans type précis)", "bomber": "Bomber",
-        "parka": "Parka", "field_jacket": "Field jacket", "harrington": "Harrington", "quilted": "Matelassée",
-        "puffer": "Doudoune", "fleece": "Polaire", "hardshell": "Hardshell", "softshell": "Softshell",
-        "windbreaker": "Coupe-vent / anorak", "gilet": "Gilet sans manches", "overshirt": "Surchemise",
-        "chore": "Chore / veste de travail", "trench": "Trench", "peacoat": "Caban", "biker": "Biker / moto",
-        "denim_jacket": "Veste en jean", "varsity": "Varsity / teddy",
+        "jacket": "Veste (sans type précis)",
+        "coat": "Manteau (sans type précis)",
+        "bomber": "Bomber",
+        "parka": "Parka",
+        "field_jacket": "Field jacket",
+        "harrington": "Harrington",
+        "quilted": "Matelassée",
+        "puffer": "Doudoune",
+        "fleece": "Polaire",
+        "hardshell": "Hardshell",
+        "softshell": "Softshell",
+        "windbreaker": "Coupe-vent / anorak",
+        "gilet": "Gilet sans manches",
+        "overshirt": "Surchemise",
+        "chore": "Chore / veste de travail",
+        "trench": "Trench",
+        "peacoat": "Caban",
+        "biker": "Biker / moto",
+        "denim_jacket": "Veste en jean",
+        "varsity": "Varsity / teddy",
     },
     "material": {
-        "waxed_cotton": "Coton ciré", "cotton_canvas": "Toile de coton (canvas, duck)", "cotton": "Coton",
-        "denim": "Denim", "corduroy": "Velours côtelé", "wool": "Laine", "leather": "Cuir", "suede": "Daim",
-        "down": "Duvet", "fleece": "Polaire", "technical_shell": "Membrane technique (Gore-Tex…)",
+        "waxed_cotton": "Coton ciré",
+        "cotton_canvas": "Toile de coton (canvas, duck)",
+        "cotton": "Coton",
+        "denim": "Denim",
+        "corduroy": "Velours côtelé",
+        "wool": "Laine",
+        "leather": "Cuir",
+        "suede": "Daim",
+        "down": "Duvet",
+        "fleece": "Polaire",
+        "technical_shell": "Membrane technique (Gore-Tex…)",
         "synthetic": "Synthétique (polyester, nylon)",
     },
     "era": {e.value: e.value for e in Era},
-    "made_in": {"uk": "Royaume-Uni", "usa": "États-Unis", "italy": "Italie", "other_europe": "Autre Europe",
-                "asia": "Asie", "other": "Autre"},
-    "lining": {"pile": "Polaire / sherpa (synthétique)", "quilted": "Matelassée / thermique",
-               "blanket": "Couverture", "shearling": "Peau lainée (vrai mouton)", "unlined": "Non doublée"},
-    "defects": {"hole": "Trou", "stain": "Tache", "tear": "Déchirure / accroc", "wear": "Usure marquée",
-                "fading": "Décoloration", "needs_rewax": "À recirer", "broken_zip": "Fermeture cassée",
-                "missing_button": "Bouton manquant", "other": "Autre défaut"},
+    "made_in": {
+        "uk": "Royaume-Uni",
+        "usa": "États-Unis",
+        "italy": "Italie",
+        "other_europe": "Autre Europe",
+        "asia": "Asie",
+        "other": "Autre",
+    },
+    "lining": {
+        "pile": "Polaire / sherpa (synthétique)",
+        "quilted": "Matelassée / thermique",
+        "blanket": "Couverture",
+        "shearling": "Peau lainée (vrai mouton)",
+        "unlined": "Non doublée",
+    },
+    "defects": {
+        "hole": "Trou",
+        "stain": "Tache",
+        "tear": "Déchirure / accroc",
+        "wear": "Usure marquée",
+        "fading": "Décoloration",
+        "needs_rewax": "À recirer",
+        "broken_zip": "Fermeture cassée",
+        "missing_button": "Bouton manquant",
+        "other": "Autre défaut",
+    },
     "seller_motivation": {"urgent": "Urgent", "negotiable": "Négociable", "firm": "Prix ferme"},
 }
-ENUMS = {"garment_type": GarmentType, "material": Material, "era": Era, "made_in": MadeIn,
-         "lining": Lining, "defects": Defect, "seller_motivation": Motivation}
+ENUMS = {
+    "garment_type": GarmentType,
+    "material": Material,
+    "era": Era,
+    "made_in": MadeIn,
+    "lining": Lining,
+    "defects": Defect,
+    "seller_motivation": Motivation,
+}
 assert all(set(LABELS[k]) == {e.value for e in enum} for k, enum in ENUMS.items()), "libellés incomplets"
 
 
@@ -91,19 +139,27 @@ class Store:
 
     def reload(self) -> None:
         if self.out.exists():
-            self.done = {(rec := json.loads(line))["listing_id"]: rec
-                         for line in self.out.read_text().split("\n") if line.strip()}
+            self.done = {
+                (rec := json.loads(line))["listing_id"]: rec
+                for line in self.out.read_text().split("\n")
+                if line.strip()
+            }
 
     def save(self, listing_id: int, ann: Annotation) -> dict[str, Any]:
         if listing_id not in self.order:
             raise KeyError(listing_id)
-        rec = {"listing_id": listing_id, "schema_version": SCHEMA_VERSION, "annotated_at": int(time.time()),
-               **json.loads(ann.model_dump_json())}
+        rec = {
+            "listing_id": listing_id,
+            "schema_version": SCHEMA_VERSION,
+            "annotated_at": int(time.time()),
+            **json.loads(ann.model_dump_json()),
+        }
         self.reload()
         self.done[listing_id] = rec
         tmp = self.out.with_suffix(".tmp")
-        tmp.write_text("".join(json.dumps(self.done[i], ensure_ascii=False) + "\n"
-                               for i in self.order if i in self.done))
+        tmp.write_text(
+            "".join(json.dumps(self.done[i], ensure_ascii=False) + "\n" for i in self.order if i in self.done)
+        )
         tmp.replace(self.out)
         return rec
 
@@ -127,13 +183,28 @@ def create_app(sample: Path, out: Path, images_dir: Path) -> FastAPI:
         out = []
         for it in store.items:
             key = brand_key(it.get("brand"))
-            out.append({
-                **{k: it.get(k) for k in ("listing_id", "niche", "brand", "condition", "size", "title",
-                                          "description", "price_cents", "url", "photos")},
-                "attributes": {k: v for k, v in (it.get("attributes") or {}).items() if k != "upload_date"},
-                "models": list(lexicon.MODEL_LINES.get(key, {})) if key else [],
-                "annotation": store.done.get(it["listing_id"]),
-            })
+            out.append(
+                {
+                    **{
+                        k: it.get(k)
+                        for k in (
+                            "listing_id",
+                            "niche",
+                            "brand",
+                            "condition",
+                            "size",
+                            "title",
+                            "description",
+                            "price_cents",
+                            "url",
+                            "photos",
+                        )
+                    },
+                    "attributes": {k: v for k, v in (it.get("attributes") or {}).items() if k != "upload_date"},
+                    "models": list(lexicon.MODEL_LINES.get(key, {})) if key else [],
+                    "annotation": store.done.get(it["listing_id"]),
+                }
+            )
         return out
 
     @app.post("/api/annotations/{listing_id}")

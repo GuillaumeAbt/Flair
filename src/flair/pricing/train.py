@@ -71,12 +71,22 @@ from flair.pricing.tracking import experiment
 EXPERIMENT = "price_v1"
 
 RIVALS = ("score du modèle", "kNN + état", "comparables", "prix bas")  # competitors' labels
-DEAL_BUCKETS = ((-np.inf, 0, "au-dessus du médian", "above_median"), (0, 0.5, "0-0,5", "0-0.5"),
-                (0.5, 1, "0,5-1", "0.5-1"), (1, np.inf, "≥ 1 : affaire", "deal"))
+DEAL_BUCKETS = (
+    (-np.inf, 0, "au-dessus du médian", "above_median"),
+    (0, 0.5, "0-0,5", "0-0.5"),
+    (0.5, 1, "0,5-1", "0.5-1"),
+    (1, np.inf, "≥ 1 : affaire", "deal"),
+)
 
 
-def track(uri: str, params: dict[str, Any], metrics: dict[str, float], variants: dict[str, dict[str, float]],
-          report: str, res: dict[str, Any]) -> None:
+def track(
+    uri: str,
+    params: dict[str, Any],
+    metrics: dict[str, float],
+    variants: dict[str, dict[str, float]],
+    report: str,
+    res: dict[str, Any],
+) -> None:
     """One MLflow run per launch, one child run per variant (same keys: comparable in the UI)."""
     import tempfile
 
@@ -125,8 +135,11 @@ def main(argv: list[str] | None = None) -> None:
     titles = {"valid": "validation", "test": "test"}
 
     for name, d in evals:
-        baselines = {"global_median": np.full(len(d.y), np.median(train.y)), "comparables": comparables(train, d),
-                     "visual_knn": np.array([r["knn_price"] for r in d.rows])}
+        baselines = {
+            "global_median": np.full(len(d.y), np.median(train.y)),
+            "comparables": comparables(train, d),
+            "visual_knn": np.array([r["knn_price"] for r in d.rows]),
+        }
         say(f"\n== {titles[name]} : références ==")
         for (key, pred), label in zip(baselines.items(), ("médiane globale", "comparables (repli)", "voisins visuels")):
             say(f"  {label:<21} {point_metrics(d.y, pred)}")
@@ -138,8 +151,10 @@ def main(argv: list[str] | None = None) -> None:
         say(f"\n== {titles[name]} : LightGBM quantile ==")
         for variant, res in results.items():
             p = res[name]
-            say(f"  {variant:<21} {point_metrics(d.y, p[0.5])}  pinball "
-                + " / ".join(f"{pinball(d.y, p[q], q):.3f}" for q in QUANTILES))
+            say(
+                f"  {variant:<21} {point_metrics(d.y, p[0.5])}  pinball "
+                + " / ".join(f"{pinball(d.y, p[q], q):.3f}" for q in QUANTILES)
+            )
             variants[variant] |= {f"{name}/{k}": v for k, v in point_scores(d.y, p[0.5]).items()}
             variants[variant] |= {f"{name}/pinball_q{round(q * 100):02d}": pinball(d.y, p[q], q) for q in QUANTILES}
         res = results["complet"]
@@ -147,10 +162,16 @@ def main(argv: list[str] | None = None) -> None:
         raw = np.mean((d.y >= p[0.1]) & (d.y <= p[0.9]))
         cal = np.mean((d.y >= p[0.1] - m) & (d.y <= p[0.9] + m))
         width = np.median(np.exp(p[0.9] - p[0.1] + 2 * m))
-        say(f"  intervalle 80 % : couverture brute {raw:.0%}, après CQR {cal:.0%} "
-            f"(marge {m:+.3f} en log, rapport haut/bas médian {width:.1f})")
-        metrics |= variants["complet"] | {f"{name}/coverage_raw": float(raw), f"{name}/coverage_cqr": float(cal),
-                                          f"{name}/interval_ratio": float(width), "cqr_margin": m}
+        say(
+            f"  intervalle 80 % : couverture brute {raw:.0%}, après CQR {cal:.0%} "
+            f"(marge {m:+.3f} en log, rapport haut/bas médian {width:.1f})"
+        )
+        metrics |= variants["complet"] | {
+            f"{name}/coverage_raw": float(raw),
+            f"{name}/coverage_cqr": float(cal),
+            f"{name}/interval_ratio": float(width),
+            "cqr_margin": m,
+        }
 
     conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
     res = results["complet"]
@@ -171,12 +192,15 @@ def main(argv: list[str] | None = None) -> None:
         sold = sold_within(conn, 48)
         keep = np.array([i in sold for i in d.ids])
         y48 = [sold[i] for i in d.ids[keep]]
-        rivals = {"model": score, "knn_condition": knn_condition(train, d) - d.y,
-                  "comparables": comparables(train, d) - d.y, "low_price": -d.y}
+        rivals = {
+            "model": score,
+            "knn_condition": knn_condition(train, d) - d.y,
+            "comparables": comparables(train, d) - d.y,
+            "low_price": -d.y,
+        }
         aucs = {k: float(roc_auc_score(y48, v[keep])) for k, v in rivals.items()}
         metrics |= {f"{name}/auc_sold48h/{k}": v for k, v in aucs.items()}
-        say("  AUC « vendue à 48 h » : " + ", ".join(f"{k} {v:.2f}" for k, v in
-                                                     zip(RIVALS, aucs.values())))
+        say("  AUC « vendue à 48 h » : " + ", ".join(f"{k} {v:.2f}" for k, v in zip(RIVALS, aucs.values())))
 
         # Dense validation: favourites at 1 h, known for ~60% of listings (sales: ~10%).
         fav = favourites_at(conn)
@@ -185,7 +209,9 @@ def main(argv: list[str] | None = None) -> None:
         sold_known = keep & known
         hot = f1 >= np.percentile(f1[known], 75)
         say(f"\n== {titles[name]} : score d'affaire contre favoris à {FAV_AGE_H} h (n={known.sum()}) ==")
-        say(f"  les favoris prédisent la vente : AUC « vendue à 48 h » {roc_auc_score(np.array([sold[i] for i in d.ids[sold_known]]), f1[sold_known]):.2f}")
+        say(
+            f"  les favoris prédisent la vente : AUC « vendue à 48 h » {roc_auc_score(np.array([sold[i] for i in d.ids[sold_known]]), f1[sold_known]):.2f}"
+        )
         cells = []
         for lo, hi, label, slug in DEAL_BUCKETS:
             m = known & (score >= lo) & (score < hi)
@@ -194,8 +220,7 @@ def main(argv: list[str] | None = None) -> None:
         say(f"  part « recherchée » (≥ {np.percentile(f1[known], 75):.0f} favoris) : " + " | ".join(cells))
         aucs = {k: float(roc_auc_score(hot[known], v[known])) for k, v in rivals.items()}
         metrics |= {f"{name}/auc_hot/{k}": v for k, v in aucs.items()}
-        say("  AUC « recherchée » : " + ", ".join(f"{k} {v:.2f}" for k, v in
-                                                zip(RIVALS, aucs.values())))
+        say("  AUC « recherchée » : " + ", ".join(f"{k} {v:.2f}" for k, v in zip(RIVALS, aucs.values())))
 
         # Sale discount: displayed price of sold listings, relative to the predicted median price.
         speed = sale_speed(conn)
@@ -209,13 +234,27 @@ def main(argv: list[str] | None = None) -> None:
         say("  prix affiché / médiane prédite, selon la vitesse de vente : " + " | ".join(cells))
 
     gain = res["models"][0.5].booster_.feature_importance("gain")
-    say("\nimportance (gain, P50) : " + ", ".join(f"{n} {g / gain.sum():.0%}" for n, g in
-                                                 sorted(zip(res["enc"].names, gain), key=lambda x: -x[1])[:12]))
+    say(
+        "\nimportance (gain, P50) : "
+        + ", ".join(
+            f"{n} {g / gain.sum():.0%}" for n, g in sorted(zip(res["enc"].names, gain), key=lambda x: -x[1])[:12]
+        )
+    )
     if not args.no_track:
-        params = {"split": "/".join(SPLIT), "price_range": "-".join(map(str, PRICE_RANGE)), "alpha": ALPHA,
-                  "k_neighbours": K_NEIGHBOURS, "same_item": SAME_ITEM, "knn_temperature": KNN_TEMPERATURE,
-                  "text_alpha": TEXT_ALPHA, "image_alpha": IMAGE_ALPHA, "min_cell": MIN_CELL, "min_brand": MIN_BRAND,
-                  "n_train": len(train.y), "n_valid": len(valid.y), "n_test": len(test.y),
-                  "features_sha256": hashlib.sha256(blob).hexdigest()[:12]} | LGB_PARAMS
-        track(args.mlflow or Paths(args.db).mlflow_uri, params, metrics, dict(variants),
-              "\n".join(lines), res)
+        params = {
+            "split": "/".join(SPLIT),
+            "price_range": "-".join(map(str, PRICE_RANGE)),
+            "alpha": ALPHA,
+            "k_neighbours": K_NEIGHBOURS,
+            "same_item": SAME_ITEM,
+            "knn_temperature": KNN_TEMPERATURE,
+            "text_alpha": TEXT_ALPHA,
+            "image_alpha": IMAGE_ALPHA,
+            "min_cell": MIN_CELL,
+            "min_brand": MIN_BRAND,
+            "n_train": len(train.y),
+            "n_valid": len(valid.y),
+            "n_test": len(test.y),
+            "features_sha256": hashlib.sha256(blob).hexdigest()[:12],
+        } | LGB_PARAMS
+        track(args.mlflow or Paths(args.db).mlflow_uri, params, metrics, dict(variants), "\n".join(lines), res)

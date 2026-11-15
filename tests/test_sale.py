@@ -36,8 +36,10 @@ def test_survival_probabilities_grow_with_the_horizon_and_with_the_discount():
     rows = []
     for _ in range(1500):
         rel = rng.uniform(-0.5, 0.5)
-        speed = rng.choice(["sold_30min", "sold_7h", "sold_1d", "sold_2d", "unsold_2d"],
-                           p=[0.15, 0.3, 0.2, 0.1, 0.25] if rel < 0 else [0.02, 0.08, 0.1, 0.1, 0.7])
+        speed = rng.choice(
+            ["sold_30min", "sold_7h", "sold_1d", "sold_2d", "unsold_2d"],
+            p=[0.15, 0.3, 0.2, 0.1, 0.25] if rel < 0 else [0.02, 0.08, 0.1, 0.1, 0.7],
+        )
         rows.append(dict.fromkeys(CAT, "x") | dict.fromkeys(NUM, 0.0) | {"rel_price": rel, "speed": str(speed)})
     p = SurvivalModel(rows)([rows[0] | {"rel_price": -0.3}, rows[0] | {"rel_price": 0.3}])
     assert np.all(np.diff(p, axis=1) >= 0)  # sold before 7 h ⇒ sold before 1 d

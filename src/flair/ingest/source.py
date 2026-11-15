@@ -38,8 +38,8 @@ class ItemState(StrEnum):
     ACTIVE = "active"
     RESERVED = "reserved"  # transaction in progress, not terminal
     SOLD = "sold"
-    GONE = "gone"          # deleted / hidden (404, 410)
-    UNKNOWN = "unknown"    # unexpected response, not to be interpreted
+    GONE = "gone"  # deleted / hidden (404, 410)
+    UNKNOWN = "unknown"  # unexpected response, not to be interpreted
 
     @property
     def terminal(self) -> bool:
@@ -51,8 +51,8 @@ class ItemDetails:
     """Content of the listing page entered by the seller (never their identity)."""
 
     description: str | None
-    attributes: dict[str, str]   # structured fields: colour, material, size…
-    age_s: int | None            # estimated age of the listing at the time of the visit
+    attributes: dict[str, str]  # structured fields: colour, material, size…
+    age_s: int | None  # estimated age of the listing at the time of the visit
     photo_urls: tuple[str, ...]  # in display order, the main one first
 
 

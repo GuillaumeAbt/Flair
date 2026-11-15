@@ -13,7 +13,10 @@ def test_metrics_per_question_skip_unlabelled_and_errors():
     rows = [
         {"gold": {"sleeves": True, "off_brand": True, "defects": None}, "agent": ok | {"off_brand": True}},
         {"gold": {"sleeves": False, "off_brand": False, "defects": True}, "agent": ok},
-        {"gold": {"sleeves": True, "off_brand": False, "defects": False}, "agent": ok | {"defects": [{"kind": "stain", "where": "", "source": "photo", "evidence": "…"}]}},
+        {
+            "gold": {"sleeves": True, "off_brand": False, "defects": False},
+            "agent": ok | {"defects": [{"kind": "stain", "where": "", "source": "photo", "evidence": "…"}]},
+        },
         {"gold": {"sleeves": True, "off_brand": True, "defects": True}, "agent": {"error": "timeout"}},
     ]
     m = metrics(rows)

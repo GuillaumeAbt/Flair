@@ -27,8 +27,10 @@ def setup(tmp_path):
             Image.new("RGB", (4, 4), color).save(tmp_path / "img" / path)
         else:
             (tmp_path / "img" / path).write_bytes(b"pas une image")
-        conn.execute("INSERT INTO item_photos (source, listing_id, position, url, path) VALUES ('t', ?, ?, '', ?)",
-                     (listing_id, pos, path))
+        conn.execute(
+            "INSERT INTO item_photos (source, listing_id, position, url, path) VALUES ('t', ?, ?, '', ?)",
+            (listing_id, pos, path),
+        )
     conn.commit()
     return conn, embed.connect(tmp_path / "e.sqlite")
 
@@ -48,6 +50,6 @@ def test_listing_vector_is_normalized_mean(tmp_path):
     ids, mat = embed.listing_vectors(emb, "t", "fake", [2, 1, 3])
     assert ids == [2, 1]  # listing 3 has no encoded photo
     np.testing.assert_allclose(mat[0], [1, 0], atol=1e-3)
-    np.testing.assert_allclose(mat[1], [2 ** -0.5, 2 ** -0.5], atol=1e-3)
+    np.testing.assert_allclose(mat[1], [2**-0.5, 2**-0.5], atol=1e-3)
     _, cover = embed.listing_vectors(emb, "t", "fake", [1], cover=True)
     np.testing.assert_allclose(cover[0], [1, 0], atol=1e-3)  # first photo only

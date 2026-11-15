@@ -108,8 +108,9 @@ def blocks(cands: list[Candidate]) -> dict[str, list[Candidate]]:
     return out
 
 
-def draw(cands: list[Candidate], quotas: dict[str, int], seed: str,
-         exclude: frozenset[int] | set[int] = frozenset()) -> list[Candidate]:
+def draw(
+    cands: list[Candidate], quotas: dict[str, int], seed: str, exclude: frozenset[int] | set[int] = frozenset()
+) -> list[Candidate]:
     pool = [c for c in cands if c.listing_id not in exclude]
     by_block = blocks(pool)
     picked: list[Candidate] = []
@@ -140,8 +141,11 @@ def summary(name: str, items: list[Candidate]) -> list[str]:
         conds = defaultdict(int)
         for c in by_block[b]:
             conds[c.condition or "?"] += 1
-        lines.append(f"| {b} | {len(by_block[b])} | " + ", ".join(f"{k} {v}" for k, v in
-                                                            sorted(conds.items(), key=lambda kv: -kv[1])) + " |")
+        lines.append(
+            f"| {b} | {len(by_block[b])} | "
+            + ", ".join(f"{k} {v}" for k, v in sorted(conds.items(), key=lambda kv: -kv[1]))
+            + " |"
+        )
     no_desc = sum(1 for c in items if not c.description or len(c.description.strip()) < 30)
     lines += ["", f"Descriptions vides ou < 30 caractères : {no_desc}.", ""]
     return lines
@@ -168,9 +172,14 @@ def main(argv: list[str] | None = None) -> None:
     write(eval_path, eval_set)
     write(args.out / f"dev_{args.version}.jsonl", dev_set)
     manifest = {
-        "version": args.version, "seed": args.seed, "created_at": datetime.now().isoformat(timespec="seconds"),
-        "population": len(pop), "eval": len(eval_set), "dev": len(dev_set),
-        "quotas_eval": EVAL_QUOTAS, "quotas_dev": DEV_QUOTAS,
+        "version": args.version,
+        "seed": args.seed,
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+        "population": len(pop),
+        "eval": len(eval_set),
+        "dev": len(dev_set),
+        "quotas_eval": EVAL_QUOTAS,
+        "quotas_dev": DEV_QUOTAS,
         "criteria": "niches retenues ; page visitée en ligne ; ≥ 1 photo ; doublons titre+prix exclus",
     }
     (args.out / f"manifest_{args.version}.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False))

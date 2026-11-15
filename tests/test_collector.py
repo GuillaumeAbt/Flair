@@ -23,10 +23,21 @@ WEBP = _webp()
 
 
 def mk(id_: int, brand: str = "Carhartt", promoted: bool = False) -> Listing:
-    return Listing(id=id_, title=f"veste {id_}", brand=brand, size="M", condition="Bon état",
-                   price=Decimal("50"), total_price=Decimal("53.20"), currency="EUR",
-                   favourites=0, is_promoted=promoted, is_pro=False, photo_url=None,
-                   url=f"https://example.test/items/{id_}")
+    return Listing(
+        id=id_,
+        title=f"veste {id_}",
+        brand=brand,
+        size="M",
+        condition="Bon état",
+        price=Decimal("50"),
+        total_price=Decimal("53.20"),
+        currency="EUR",
+        favourites=0,
+        is_promoted=promoted,
+        is_pro=False,
+        photo_url=None,
+        url=f"https://example.test/items/{id_}",
+    )
 
 
 class FakeSource:
@@ -78,8 +89,17 @@ def make(pages, tmp_path=None, niches=(NICHE,), free_gb=100.0, cfg=CFG):
     clock = Clock()
     src = FakeSource(pages)
     conn = store.connect(":memory:")
-    col = Collector(src, conn, list(niches), cfg, images_dir=tmp_path, clock=clock, sleep=clock.sleep,
-                    rng=random.Random(0), free_bytes=lambda p: int(free_gb * 1e9))
+    col = Collector(
+        src,
+        conn,
+        list(niches),
+        cfg,
+        images_dir=tmp_path,
+        clock=clock,
+        sleep=clock.sleep,
+        rng=random.Random(0),
+        free_bytes=lambda p: int(free_gb * 1e9),
+    )
     return col, src, conn, clock
 
 
@@ -129,7 +149,8 @@ def test_immediate_visit_stores_details_and_photos(tmp_path):
     assert src.checked == [3]  # horizon 0: visit in the same cycle
     assert r.photos == 2
     desc, attrs, age, n = conn.execute(
-        "SELECT description, attributes, age_s, n_photos FROM item_details WHERE listing_id = 3").fetchone()
+        "SELECT description, attributes, age_s, n_photos FROM item_details WHERE listing_id = 3"
+    ).fetchone()
     assert desc == "desc 3" and json.loads(attrs)["color"] == "Noir" and age == 300 and n == 2
     paths = [p for (p,) in conn.execute("SELECT path FROM item_photos WHERE listing_id = 3 ORDER BY position")]
     assert paths == ["fake/3/00.avif", "fake/3/01.avif"]
@@ -248,11 +269,10 @@ def test_revisit_reserve_is_capped_and_newest_first():
     store.schedule_checks(conn, "fake", [100, 101], now - 60, (0,))
     clock = Clock(now)
     src = FakeSource([])
-    col = Collector(src, conn, [], Config(reserved_revisits=5), clock=clock, sleep=clock.sleep,
-                    rng=random.Random(0))
+    col = Collector(src, conn, [], Config(reserved_revisits=5), clock=clock, sleep=clock.sleep, rng=random.Random(0))
     col.run_checks(CycleReport(), deadline=None)
-    assert src.checked[:5] == [19, 18, 17, 16, 15]   # reserve: the most recently due
-    assert src.checked[5:7] == [100, 101]           # then the first visits
+    assert src.checked[:5] == [19, 18, 17, 16, 15]  # reserve: the most recently due
+    assert src.checked[5:7] == [100, 101]  # then the first visits
     assert src.checked[7:] == list(range(14, -1, -1))  # then the rest if time remains
 
 
@@ -268,11 +288,11 @@ def test_time_budget_leaves_backlog():
 def test_gap_resets_freshness():
     col, src, conn, clock = make([[mk(1)], [mk(2)], [mk(3), mk(2)], [mk(4)]])
     col.run_cycle()
-    col.run_cycle()                      # 2 fresh
-    clock.t += 7 * 3600                  # machine off for 7 h
-    r = col.run_cycle()                  # 3 published during the gap: not fresh
+    col.run_cycle()  # 2 fresh
+    clock.t += 7 * 3600  # machine off for 7 h
+    r = col.run_cycle()  # 3 published during the gap: not fresh
     assert r.new == 1 and r.fresh == 0
-    r = col.run_cycle()                  # pace recovered: 4 fresh
+    r = col.run_cycle()  # pace recovered: 4 fresh
     assert r.fresh == 1
     assert dict(conn.execute("SELECT id, fresh FROM listings")) == {1: 0, 2: 1, 3: 0, 4: 1}
 
@@ -292,12 +312,13 @@ def test_block_slows_pages_then_recovers():
     clock = Clock()
     src = Flaky()
     cfg = Config(clean_cycles_to_speed_up=2)
-    col = Collector(src, store.connect(":memory:"), [NICHE, NICHE], cfg,
-                    clock=clock, sleep=clock.sleep, rng=random.Random(0))
+    col = Collector(
+        src, store.connect(":memory:"), [NICHE, NICHE], cfg, clock=clock, sleep=clock.sleep, rng=random.Random(0)
+    )
     col.run_forever(max_cycles=2)
-    assert col.slowdown == 2.0           # blocked at cycle 1: ×2
+    assert col.slowdown == 2.0  # blocked at cycle 1: ×2
     col.run_forever(max_cycles=2)
-    assert col.slowdown == 1.0           # 2 clean cycles: back to the base pace
+    assert col.slowdown == 1.0  # 2 clean cycles: back to the base pace
 
 
 def test_silent_failure_alerts_and_stops():
@@ -307,11 +328,19 @@ def test_silent_failure_alerts_and_stops():
 
     clock = Clock()
     alerts = []
-    col = Collector(Broken([]), store.connect(":memory:"), [NICHE, NICHE], Config(),
-                    clock=clock, sleep=clock.sleep, rng=random.Random(0), on_alert=alerts.append)
+    col = Collector(
+        Broken([]),
+        store.connect(":memory:"),
+        [NICHE, NICHE],
+        Config(),
+        clock=clock,
+        sleep=clock.sleep,
+        rng=random.Random(0),
+        on_alert=alerts.append,
+    )
     reason = col.run_forever(max_cycles=10)
     assert "arrêt" in alerts[-1] and reason == alerts[-1]
-    assert clock.t - 1_000_000 < 3 * 700   # stopped after 3 cycles, not 10
+    assert clock.t - 1_000_000 < 3 * 700  # stopped after 3 cycles, not 10
 
 
 def test_one_niche_failing_alerts_without_stopping():
@@ -319,14 +348,22 @@ def test_one_niche_failing_alerts_without_stopping():
 
     class HalfBroken(FakeSource):
         def fetch_listings(self, niche):
-            return [] if niche.name == "carhartt" else [mk(1, "Barbour")]   # carhartt: empty page
+            return [] if niche.name == "carhartt" else [mk(1, "Barbour")]  # carhartt: empty page
 
     clock = Clock()
     alerts = []
     conn = store.connect(":memory:")
-    col = Collector(HalfBroken([]), conn, [NICHE, other], Config(), clock=clock, sleep=clock.sleep,
-                    rng=random.Random(0), on_alert=alerts.append)
-    assert col.run_forever(max_cycles=6) is None   # planned stop, not on alert
+    col = Collector(
+        HalfBroken([]),
+        conn,
+        [NICHE, other],
+        Config(),
+        clock=clock,
+        sleep=clock.sleep,
+        rng=random.Random(0),
+        on_alert=alerts.append,
+    )
+    assert col.run_forever(max_cycles=6) is None  # planned stop, not on alert
     assert alerts == ["niche carhartt : 3 cycles d'affilée sans annonce"]
     assert conn.execute("SELECT count(*) FROM crawls WHERE error = 'page vide'").fetchone()[0] == 6
 
@@ -340,8 +377,16 @@ def test_aberrant_visits_alert_and_stop():
     clock = Clock()
     alerts = []
     pages = [[mk(1)], [mk(i) for i in range(100, 115)]] + [[]] * 5
-    col = Collector(Redirecting(pages), store.connect(":memory:"), [NICHE], Config(), clock=clock,
-                    sleep=clock.sleep, rng=random.Random(0), on_alert=alerts.append)
+    col = Collector(
+        Redirecting(pages),
+        store.connect(":memory:"),
+        [NICHE],
+        Config(),
+        clock=clock,
+        sleep=clock.sleep,
+        rng=random.Random(0),
+        on_alert=alerts.append,
+    )
     reason = col.run_forever(max_cycles=5)
     assert len(alerts) == 1 and "aberrantes" in alerts[0] and reason == alerts[0]
 
@@ -349,9 +394,16 @@ def test_aberrant_visits_alert_and_stop():
 def test_heartbeat_called_each_cycle_with_next_time():
     beats = []
     clock = Clock()
-    col = Collector(FakeSource([[mk(1)], [mk(2)]]), store.connect(":memory:"), [NICHE], Config(),
-                    clock=clock, sleep=clock.sleep, rng=random.Random(0),
-                    on_cycle_end=lambda report, next_at: beats.append((clock.t, next_at)))
+    col = Collector(
+        FakeSource([[mk(1)], [mk(2)]]),
+        store.connect(":memory:"),
+        [NICHE],
+        Config(),
+        clock=clock,
+        sleep=clock.sleep,
+        rng=random.Random(0),
+        on_cycle_end=lambda report, next_at: beats.append((clock.t, next_at)),
+    )
     col.run_forever(max_cycles=2)
     assert len(beats) == 2
     assert all(0.7 * 600 <= next_at - t0 <= 1.3 * 600 for t0, next_at in [(1_000_000.0, beats[0][1])])
@@ -372,8 +424,10 @@ def test_watched_candidates_are_revisited_apart_from_liquidity_sample():
     clock.t += 6 * 3600 + 60
     col.run_cycle()
     assert lid in src.checked
-    assert dict(conn.execute("SELECT horizon_h, state FROM watch_checks WHERE listing_id = ?", (lid,))) == \
-        {6: "sold", 24: "sold"}  # +24 h inherits without a request
+    assert dict(conn.execute("SELECT horizon_h, state FROM watch_checks WHERE listing_id = ?", (lid,))) == {
+        6: "sold",
+        24: "sold",
+    }  # +24 h inherits without a request
     out = store.outcomes(conn, "fake", [lid])[lid]
     assert out["state"] == "sold" and 6 <= out["sold_within_h"] < 7
     assert not conn.execute("SELECT 1 FROM liquidity_checks WHERE listing_id = ? AND horizon_h > 0", (lid,)).fetchone()

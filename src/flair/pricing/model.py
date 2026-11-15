@@ -39,8 +39,14 @@ VARIANTS: dict[str, set[str]] = {
     "sans défauts texte": set(RULE_TWINS.values()) | {"has_defect", "defect"},
     "Vinted seul": set(CATEGORICAL + NUMERIC) - {"group", "brand", "condition", "size", "color", "is_pro", "n_photos"},
 }
-COMPARABLE_LEVELS = (("brand", "model_line", "garment_type", "condition"), ("brand", "model_line"),
-                     ("brand", "garment_type", "condition"), ("brand", "condition"), ("brand",), ("group",))
+COMPARABLE_LEVELS = (
+    ("brand", "model_line", "garment_type", "condition"),
+    ("brand", "model_line"),
+    ("brand", "garment_type", "condition"),
+    ("brand", "condition"),
+    ("brand",),
+    ("group",),
+)
 
 
 def knn_price(Xq: np.ndarray, Xr: np.ndarray, yr: np.ndarray, k: int = K_NEIGHBOURS) -> np.ndarray:
@@ -49,17 +55,24 @@ def knn_price(Xq: np.ndarray, Xr: np.ndarray, yr: np.ndarray, k: int = K_NEIGHBO
     similarity-weighted mean, mean similarity)."""
     out = np.empty((len(Xq), len(KNN)))
     for s in range(0, len(Xq), 2048):
-        sim = Xq[s:s + 2048] @ Xr.T
+        sim = Xq[s : s + 2048] @ Xr.T
         sim[sim > SAME_ITEM] = -np.inf
         idx = np.argpartition(-sim, k, axis=1)[:, :k]
         ys, ss = yr[idx], np.take_along_axis(sim, idx, 1)
         w = np.exp((ss - ss.max(1, keepdims=True)) / KNN_TEMPERATURE)
-        out[s:s + 2048] = np.c_[np.median(ys, 1), (w * ys).sum(1) / w.sum(1), ss.mean(1)]
+        out[s : s + 2048] = np.c_[np.median(ys, 1), (w * ys).sum(1) / w.sum(1), ss.mean(1)]
     return out
 
 
-def knn_by_brand(Xq: np.ndarray, bq: list[str | None], Xr: np.ndarray, br: list[str | None], yr: np.ndarray,
-                 k: int = K_NEIGHBOURS, min_brand: int = MIN_KNN_BRAND) -> np.ndarray:
+def knn_by_brand(
+    Xq: np.ndarray,
+    bq: list[str | None],
+    Xr: np.ndarray,
+    br: list[str | None],
+    yr: np.ndarray,
+    k: int = K_NEIGHBOURS,
+    min_brand: int = MIN_KNN_BRAND,
+) -> np.ndarray:
     """Visual neighbours taken within the same brand; unknown or too rare brand: the whole reference.
     (Global neighbours are already 91% of the same brand: same error, but readable.)"""
     bq, br = np.array(bq, dtype=object), np.array(br, dtype=object)
@@ -80,7 +93,9 @@ def text_price(titles: list[str], y: np.ndarray) -> Callable[[list[str]], np.nda
     and collaborations are written the same in every language) and on words."""
     chars = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 5), min_df=3, sublinear_tf=True)
     words = TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)
-    model = Ridge(alpha=TEXT_ALPHA).fit(hstack([chars.fit_transform(titles), words.fit_transform(titles)]), y - y.mean())
+    model = Ridge(alpha=TEXT_ALPHA).fit(
+        hstack([chars.fit_transform(titles), words.fit_transform(titles)]), y - y.mean()
+    )
     return lambda t: model.predict(hstack([chars.transform(t), words.transform(t)])) + y.mean()
 
 
@@ -93,8 +108,11 @@ def image_price(X: np.ndarray, y: np.ndarray) -> Callable[[np.ndarray], np.ndarr
 def derived(ref: Data, query: Data) -> np.ndarray:
     """DERIVED columns for `query`, learned from the listings of `ref` only."""
     titles = [r["title"] for r in ref.rows]
-    return np.c_[knn_by_brand(query.X, [r["brand"] for r in query.rows], ref.X, [r["brand"] for r in ref.rows], ref.y),
-                 text_price(titles, ref.y)([r["title"] for r in query.rows]), image_price(ref.X, ref.y)(query.X)]
+    return np.c_[
+        knn_by_brand(query.X, [r["brand"] for r in query.rows], ref.X, [r["brand"] for r in ref.rows], ref.y),
+        text_price(titles, ref.y)([r["title"] for r in query.rows]),
+        image_price(ref.X, ref.y)(query.X),
+    ]
 
 
 def past_only(d: Data, derive: Callable[[Data, Data], np.ndarray], width: int) -> np.ndarray:
@@ -122,15 +140,27 @@ def comparables(train: Data, query: Data) -> np.ndarray:
             cell[tuple(r[k] for k in level)].append(y)
     medians = [{k: float(np.median(v)) for k, v in cell.items() if len(v) >= MIN_CELL} for cell in cells]
     fallback = float(np.median(train.y))
-    return np.array([next((m[key] for level, m in zip(COMPARABLE_LEVELS, medians)
-                           if (key := tuple(r[k] for k in level)) in m), fallback) for r in query.rows])
+    return np.array(
+        [
+            next(
+                (m[key] for level, m in zip(COMPARABLE_LEVELS, medians) if (key := tuple(r[k] for k in level)) in m),
+                fallback,
+            )
+            for r in query.rows
+        ]
+    )
 
 
 class Encoder:
     """Feature rows → LightGBM matrix; category vocabulary learned on the train set."""
 
-    def __init__(self, train_rows: list[dict[str, Any]], drop: set[str],
-                 cat: tuple[str, ...] = CATEGORICAL, num: tuple[str, ...] = NUMERIC):
+    def __init__(
+        self,
+        train_rows: list[dict[str, Any]],
+        drop: set[str],
+        cat: tuple[str, ...] = CATEGORICAL,
+        num: tuple[str, ...] = NUMERIC,
+    ):
         self.cat = [c for c in cat if c not in drop]
         self.num = [c for c in num if c not in drop]
         counts: dict[str, dict[Any, int]] = {c: defaultdict(int) for c in self.cat}
@@ -138,9 +168,15 @@ class Encoder:
             for c in self.cat:
                 if r[c] is not None:
                     counts[c][r[c]] += 1
-        self.vocab = {c: {v: i for i, v in enumerate(sorted((v for v, n in counts[c].items()
-                                                              if n >= (MIN_BRAND if c == "brand" else 1)), key=str))}
-                      for c in self.cat}
+        self.vocab = {
+            c: {
+                v: i
+                for i, v in enumerate(
+                    sorted((v for v, n in counts[c].items() if n >= (MIN_BRAND if c == "brand" else 1)), key=str)
+                )
+            }
+            for c in self.cat
+        }
 
     @property
     def names(self) -> list[str]:
@@ -156,12 +192,21 @@ class Encoder:
         return M
 
 
-LGB_PARAMS = {"n_estimators": 800, "learning_rate": 0.03, "num_leaves": 31, "min_child_samples": 20,
-              "subsample": 0.8, "subsample_freq": 1, "colsample_bytree": 0.8, "cat_smooth": 10}
+LGB_PARAMS = {
+    "n_estimators": 800,
+    "learning_rate": 0.03,
+    "num_leaves": 31,
+    "min_child_samples": 20,
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.8,
+    "cat_smooth": 10,
+}
 
 
-def fit_quantiles(F: np.ndarray, y: np.ndarray, n_cat: int, seed: int = 0,
-                  quantiles: tuple[float, ...] = QUANTILES) -> dict[float, Any]:
+def fit_quantiles(
+    F: np.ndarray, y: np.ndarray, n_cat: int, seed: int = 0, quantiles: tuple[float, ...] = QUANTILES
+) -> dict[float, Any]:
     import lightgbm as lgb  # never in the same process as torch
 
     models = {}
@@ -186,14 +231,20 @@ def pinball(y: np.ndarray, pred: np.ndarray, q: float) -> float:
 
 def point_scores(y: np.ndarray, pred: np.ndarray) -> dict[str, float]:
     ape = np.abs(np.exp(pred - y) - 1)
-    return {"mae_log": float(np.mean(np.abs(pred - y))), "median_ape": float(np.median(ape)),
-            "within_20": float(np.mean(ape <= 0.2)), "within_50": float(np.mean(ape <= 0.5))}
+    return {
+        "mae_log": float(np.mean(np.abs(pred - y))),
+        "median_ape": float(np.median(ape)),
+        "within_20": float(np.mean(ape <= 0.2)),
+        "within_50": float(np.mean(ape <= 0.5)),
+    }
 
 
 def point_metrics(y: np.ndarray, pred: np.ndarray) -> str:
     s = point_scores(y, pred)
-    return (f"MAE log {s['mae_log']:.3f}  erreur médiane {s['median_ape']:.0%}  "
-            f"à ±20 % : {s['within_20']:.0%}  à ±50 % : {s['within_50']:.0%}")
+    return (
+        f"MAE log {s['mae_log']:.3f}  erreur médiane {s['median_ape']:.0%}  "
+        f"à ±20 % : {s['within_20']:.0%}  à ±50 % : {s['within_50']:.0%}"
+    )
 
 
 def deal_score(y: np.ndarray, low: np.ndarray, p50: np.ndarray) -> np.ndarray:
@@ -213,6 +264,7 @@ def add_derived(train: Data, *others: Data) -> None:
 @dataclass
 class Pricer:
     """Price model of a scoring pass, kept so that the price agent can recompute a corrected listing."""
+
     enc: Encoder
     models: dict[float, Any]
     margin: float  # CQR, in log

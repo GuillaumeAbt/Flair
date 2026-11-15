@@ -50,6 +50,9 @@ def load_population(conn: sqlite3.Connection, groups: set[str]) -> list[Candidat
     for lid, niche, brand, cond, size, title, price, url, seen, desc, attrs, state in rows:
         if niche.split(":", 1)[0] not in groups or not photos.get(lid):
             continue
-        out.append(Candidate(lid, niche, brand, cond, size, title, price, url, seen, desc,
-                             json.loads(attrs), photos[lid], state))
+        out.append(
+            Candidate(
+                lid, niche, brand, cond, size, title, price, url, seen, desc, json.loads(attrs), photos[lid], state
+            )
+        )
     return out

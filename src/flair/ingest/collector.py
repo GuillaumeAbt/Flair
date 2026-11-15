@@ -33,27 +33,27 @@ log = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Config:
-    cycle_s: float = 600.0              # one pass every ~10 min
-    cycle_jitter: float = 0.2           # ±20%
-    delay_s: tuple[float, float] = (3.0, 8.0)     # between two pages (shorter delays trigger 429s during the day)
+    cycle_s: float = 600.0  # one pass every ~10 min
+    cycle_jitter: float = 0.2  # ±20%
+    delay_s: tuple[float, float] = (3.0, 8.0)  # between two pages (shorter delays trigger 429s during the day)
     photo_delay_s: tuple[float, float] = (0.1, 0.3)  # between two images (CDN)
     liquidity_horizons_h: tuple[int, ...] = (2, 6, 24, 48)  # 2 h: catches fast sales
-    track_per_group: int = 2            # listings tracked for liquidity, per group and per cycle
-    reserved_revisits: int = 15         # revisits done first at each cycle
+    track_per_group: int = 2  # listings tracked for liquidity, per group and per cycle
+    reserved_revisits: int = 15  # revisits done first at each cycle
     max_checks_per_cycle: int = 250
     photo_backfill_per_cycle: int = 40  # listings with missed photos (disk full), caught up per cycle
-    checks_budget_frac: float = 0.9     # share of the cycle allotted to collection + visits
-    min_free_gb: float = 5.0            # below this, no more image downloads
-    max_gap_s: int = 1800               # beyond this, the next pass counts nothing as fresh
+    checks_budget_frac: float = 0.9  # share of the cycle allotted to collection + visits
+    min_free_gb: float = 5.0  # below this, no more image downloads
+    max_gap_s: int = 1800  # beyond this, the next pass counts nothing as fresh
     max_backoff_s: float = 7200.0
     max_consecutive_blocks: int = 5
-    max_failed_cycles: int = 3          # consecutive cycles in which every niche fails: alert + stop
-    niche_alert_cycles: int = 3         # a niche failing (error or empty page) 3 cycles in a row: alert
-    niche_realert_cycles: int = 18      # then a reminder every ~3 h while it lasts
-    anomaly_min_visits: int = 10        # aberrant visits: judged from 10 visits in the cycle
-    anomaly_share: float = 0.8          # ≥ 80% unknown or deleted: alert + stop
-    max_slowdown: float = 4.0           # after a block, delay between pages ×2, up to ×4
-    clean_cycles_to_speed_up: int = 6   # ~1 h without a block: the factor is halved
+    max_failed_cycles: int = 3  # consecutive cycles in which every niche fails: alert + stop
+    niche_alert_cycles: int = 3  # a niche failing (error or empty page) 3 cycles in a row: alert
+    niche_realert_cycles: int = 18  # then a reminder every ~3 h while it lasts
+    anomaly_min_visits: int = 10  # aberrant visits: judged from 10 visits in the cycle
+    anomaly_share: float = 0.8  # ≥ 80% unknown or deleted: alert + stop
+    max_slowdown: float = 4.0  # after a block, delay between pages ×2, up to ×4
+    clean_cycles_to_speed_up: int = 6  # ~1 h without a block: the factor is halved
 
 
 def brand_matches(brand: str | None, allowed: frozenset[str]) -> bool:
@@ -90,7 +90,7 @@ class CycleReport:
     scheduled: int = 0
     checks: int = 0
     photos: int = 0
-    backlog: int = 0                    # due visits not done at the end of the cycle
+    backlog: int = 0  # due visits not done at the end of the cycle
     errors: int = 0
     blocked: bool = False
     failed_niches: list[str] = field(default_factory=list)  # error or page without listings
@@ -170,13 +170,24 @@ class Collector:
         else:
             kept = listings
         new, fresh = store.record_crawl(
-            self.conn, self.source.name, niche.name, kept, started,
-            int((time.perf_counter() - t0) * 1000), self.cfg.max_gap_s,
+            self.conn,
+            self.source.name,
+            niche.name,
+            kept,
+            started,
+            int((time.perf_counter() - t0) * 1000),
+            self.cfg.max_gap_s,
         )
         report.new += len(new)
         report.fresh += len(fresh)
-        log.info("niche %-28s %2d/%2d gardées, %2d nouvelles, %2d fraîches",
-                 niche.name, len(kept), len(listings), len(new), len(fresh))
+        log.info(
+            "niche %-28s %2d/%2d gardées, %2d nouvelles, %2d fraîches",
+            niche.name,
+            len(kept),
+            len(listings),
+            len(new),
+            len(fresh),
+        )
         return fresh
 
     # --- Tracking --------------------------------------------------------------
@@ -185,8 +196,7 @@ class Collector:
         if self.images_dir is None:
             return
         if self.free_bytes(self.images_dir) < self.cfg.min_free_gb * 1e9:
-            log.warning("moins de %.0f Go libres : images de %d non téléchargées",
-                        self.cfg.min_free_gb, listing_id)
+            log.warning("moins de %.0f Go libres : images de %d non téléchargées", self.cfg.min_free_gb, listing_id)
             return
         folder = self.images_dir / self.source.name / str(listing_id)
         folder.mkdir(parents=True, exist_ok=True)
@@ -208,8 +218,9 @@ class Collector:
                 ext = ".webp" if data[8:12] == b"WEBP" else ".jpg"
             path = folder / f"{position:02d}{ext}"
             path.write_bytes(data)
-            store.record_photo(self.conn, self.source.name, listing_id, position,
-                               str(path.relative_to(self.images_dir)), len(data))
+            store.record_photo(
+                self.conn, self.source.name, listing_id, position, str(path.relative_to(self.images_dir)), len(data)
+            )
             report.photos += 1
 
     def backfill_photos(self, report: CycleReport, deadline: float | None = None) -> None:
@@ -278,8 +289,9 @@ class Collector:
             now = int(self.clock())
             store.schedule_checks(self.conn, self.source.name, [li.id for _, li in fresh], now, (0,))
             tracked = pick_tracked(fresh, self.cfg.track_per_group)
-            store.schedule_checks(self.conn, self.source.name, [li.id for li in tracked],
-                                  now, self.cfg.liquidity_horizons_h)
+            store.schedule_checks(
+                self.conn, self.source.name, [li.id for li in tracked], now, self.cfg.liquidity_horizons_h
+            )
             report.scheduled = len(tracked)
             self.run_checks(report, deadline=start + self.cfg.cycle_s * self.cfg.checks_budget_frac)
             self.backfill_photos(report, deadline=start + self.cfg.cycle_s * self.cfg.checks_budget_frac)
@@ -304,8 +316,10 @@ class Collector:
             # Silent failure (unusable 200 responses): better to stop
             # noisily than to run idle.
             if report.visit_anomaly(self.cfg.anomaly_min_visits, self.cfg.anomaly_share):
-                msg = (f"visites aberrantes ({dict(report.visit_states)}) : "
-                       "arrêt du collecteur pour ne pas fausser les étiquettes")
+                msg = (
+                    f"visites aberrantes ({dict(report.visit_states)}) : "
+                    "arrêt du collecteur pour ne pas fausser les étiquettes"
+                )
                 log.error(msg)
                 self.on_alert(msg)
                 return msg
@@ -315,8 +329,9 @@ class Collector:
                         niche_fail[niche.name] += 1
                         k = niche_fail[niche.name]
                         if k == self.cfg.niche_alert_cycles or (
-                                k > self.cfg.niche_alert_cycles
-                                and (k - self.cfg.niche_alert_cycles) % self.cfg.niche_realert_cycles == 0):
+                            k > self.cfg.niche_alert_cycles
+                            and (k - self.cfg.niche_alert_cycles) % self.cfg.niche_realert_cycles == 0
+                        ):
                             msg = f"niche {niche.name} : {k} cycles d'affilée sans annonce"
                             log.error(msg)
                             self.on_alert(msg)

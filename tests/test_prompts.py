@@ -14,18 +14,32 @@ def test_system_prompt_carries_the_shared_defect_rule():
 
 
 def test_prompt_gives_price_context_only_when_known():
-    base = {"title": "Veste style Barbour", "brand": "Barbour", "condition": "Très bon état", "size": "M",
-            "price": 20.0, "description": "x" * 5000}
-    text = prompt(base | {"p50": 110.0, "low": 60.0, "neighbours": [
-        {"price": 95.0, "title": "Barbour Bedale", "condition": "Bon état"}, {"price": 120.0}]})
+    base = {
+        "title": "Veste style Barbour",
+        "brand": "Barbour",
+        "condition": "Très bon état",
+        "size": "M",
+        "price": 20.0,
+        "description": "x" * 5000,
+    }
+    text = prompt(
+        base
+        | {
+            "p50": 110.0,
+            "low": 60.0,
+            "neighbours": [{"price": 95.0, "title": "Barbour Bedale", "condition": "Bon état"}, {"price": 120.0}],
+        }
+    )
     assert "110 €" in text and "- Barbour Bedale (Bon état) : 95 €" in text and "- ? (?) : 120 €" in text
     assert len(text) < 1800  # truncated description
     assert "habituel" not in prompt(base)
 
 
 def test_hints_quote_the_admitted_defect_and_the_label_text():
-    tips = prompts.hints({"title": "Veste", "description": "Très bon état, juste le petit bout du zip à changer."},
-                       "J. BARBOUR & SONS MADE IN ENGLAND")
+    tips = prompts.hints(
+        {"title": "Veste", "description": "Très bon état, juste le petit bout du zip à changer."},
+        "J. BARBOUR & SONS MADE IN ENGLAND",
+    )
     assert tips[0].startswith("défauts avoués dans le texte : fermeture cassée") and "zip a changer" in tips[0]
     assert "MADE IN ENGLAND" in tips[1]
     assert prompts.hints({"title": "Veste", "description": "aucune tache ni trou"}, "") == []
@@ -34,8 +48,14 @@ def test_hints_quote_the_admitted_defect_and_the_label_text():
 
 
 def test_mlx_inspection_prompt_leaves_prices_to_the_price_model():
-    listing = {"title": "Barbour Bedale", "brand": "Barbour", "price": 40.0, "p50": 120.0, "low": 80.0,
-               "neighbours": [{"title": "Bedale", "condition": "Bon état", "price": 110.0}]}
+    listing = {
+        "title": "Barbour Bedale",
+        "brand": "Barbour",
+        "price": 40.0,
+        "p50": 120.0,
+        "low": 80.0,
+        "neighbours": [{"title": "Bedale", "condition": "Bon état", "price": 110.0}],
+    }
     full, light = prompt(listing), prompt(listing, prices=False)
     assert "Prix" in full and "proches" in full
     assert "Prix" not in light and "proches" not in light and "Barbour Bedale" in light

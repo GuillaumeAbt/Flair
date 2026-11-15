@@ -69,7 +69,7 @@ uv run pytest
 ```
 
 Les dépendances lourdes sont des extras (`embed`, `mlx`, `tracking`) : un simple `uv sync` suffit pour lire le code
-et lancer les tests, comme le fait la CI (GitHub Actions, Linux, Python 3.12 et 3.14).
+et lancer les tests, comme le fait la CI (GitHub Actions, Linux : `ruff check`, `ruff format --check`, tests).
 
 Un passage, en processus séparés (torch et LightGBM ne cohabitent pas dans un même processus) :
 

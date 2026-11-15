@@ -8,15 +8,28 @@ import sys
 import flair
 
 COMMANDS = {
-    "agent.shortlist", "evaluation.agent_eval", "app.annotate", "features.embed", "evaluation.eval_sample",
-    "evaluation.evaluate", "ingest.niche_selection", "extract.ocr", "pricing.train", "features.build", "app.review", "pricing.sale",
-    "pricing.score", "evaluation.eval_vision",
+    "agent.shortlist",
+    "evaluation.agent_eval",
+    "app.annotate",
+    "features.embed",
+    "evaluation.eval_sample",
+    "evaluation.evaluate",
+    "ingest.niche_selection",
+    "extract.ocr",
+    "pricing.train",
+    "features.build",
+    "app.review",
+    "pricing.sale",
+    "pricing.score",
+    "evaluation.eval_vision",
 }
 HEAVY = ("torch", "lightgbm", "mlx", "mlx_vlm", "mlflow", "transformers")
 
 
 def modules():
-    return [m.name for m in pkgutil.walk_packages(flair.__path__, "flair.") if not m.ispkg and m.name != "flair.__main__"]
+    return [
+        m.name for m in pkgutil.walk_packages(flair.__path__, "flair.") if not m.ispkg and m.name != "flair.__main__"
+    ]
 
 
 def test_every_module_imports():

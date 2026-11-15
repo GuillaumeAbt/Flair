@@ -41,16 +41,21 @@ PIPELINE = ("embed", "features", "score", "agent")  # one pass; torch stages fir
 def help_text() -> str:
     lines = ["usage: flair <command> [options]", "", "commands:"]
     lines += [f"  {name:<9}{help_}" for name, (_, _, help_) in COMMANDS.items()]
-    lines += [f"  {'run':<9}chain the stages of a pass: {' → '.join(PIPELINE)}",
-              f"  {'paths':<9}show where the data lives",
-              f"  {'eval':<9}evaluation tools: {', '.join(EVAL)}",
-              "", "`flair <command> --help` lists the options of a command."]
+    lines += [
+        f"  {'run':<9}chain the stages of a pass: {' → '.join(PIPELINE)}",
+        f"  {'paths':<9}show where the data lives",
+        f"  {'eval':<9}evaluation tools: {', '.join(EVAL)}",
+        "",
+        "`flair <command> --help` lists the options of a command.",
+    ]
     return "\n".join(lines)
 
 
 def eval_help_text() -> str:
-    return "\n".join(["usage: flair eval <tool> [options]", "", "tools:"]
-                     + [f"  {name:<9}{help_}" for name, (_, help_) in EVAL.items()])
+    return "\n".join(
+        ["usage: flair eval <tool> [options]", "", "tools:"]
+        + [f"  {name:<9}{help_}" for name, (_, help_) in EVAL.items()]
+    )
 
 
 def call(target: str, prog: str, args: list[str]) -> int:
@@ -71,14 +76,16 @@ def paths(argv: list[str]) -> int:
 
 
 def run(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(prog="flair run", description=f"One pass: {' → '.join(PIPELINE)}, one process per stage.")
+    ap = argparse.ArgumentParser(
+        prog="flair run", description=f"One pass: {' → '.join(PIPELINE)}, one process per stage."
+    )
     ap.add_argument("--db", default=None, help="collector database, passed to every stage")
     ap.add_argument("--from", dest="first", choices=PIPELINE, default=PIPELINE[0])
     ap.add_argument("--to", dest="last", choices=PIPELINE, default=PIPELINE[-1])
     ap.add_argument("--nice", type=int, default=10, help="priority of heavy stages (0 disables nice)")
     ap.add_argument("--dry-run", action="store_true", help="print the commands without running them")
     args = ap.parse_args(argv)
-    steps = PIPELINE[PIPELINE.index(args.first):PIPELINE.index(args.last) + 1]
+    steps = PIPELINE[PIPELINE.index(args.first) : PIPELINE.index(args.last) + 1]
     started = time.monotonic()
     for step in steps:
         cmd = [sys.executable, "-m", "flair", step] + (["--db", args.db] if args.db else [])

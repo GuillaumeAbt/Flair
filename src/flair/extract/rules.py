@@ -90,8 +90,8 @@ def _placed(defect: Defect, text: str, m: re.Match[str]) -> bool:
     if defect not in DIFFUSE_DEFECTS or _rx(lx.DEFECT_IMPLY_PLACE).match(text, m.start()):
         return True
     # The comma also bounds the place: "traces d'usure, taille M, poches pratiques" is not located.
-    before = re.split(lx.CLAUSE_BREAK + "|,", text[:m.start()])[-1][-PLACE_WINDOW:]
-    after = re.split(lx.CLAUSE_BREAK + "|,", text[m.end():])[0][:PLACE_WINDOW]
+    before = re.split(lx.CLAUSE_BREAK + "|,", text[: m.start()])[-1][-PLACE_WINDOW:]
+    after = re.split(lx.CLAUSE_BREAK + "|,", text[m.end() :])[0][:PLACE_WINDOW]
     return bool(_rx(lx.DEFECT_PLACES).search(before) or _rx(lx.DEFECT_PLACES).search(after))
 
 
@@ -102,13 +102,17 @@ def defect_mentions(text: str, context: int = 0) -> list[tuple[Defect, str]]:
     hedge = _rx(lx.DEFECT_HEDGES)
     for defect, patterns in lx.DEFECTS.items():
         for m in _rx(patterns).finditer(text):
-            clause = re.split(lx.CLAUSE_BREAK, text[:m.start()])[-1]
-            if not (negation.search(clause[-NEGATION_WINDOW:]) or hedge.search(clause)
-                    or re.match(lx.DEFECT_NONE_AFTER, text[m.end():]) or not _placed(defect, text, m)):
+            clause = re.split(lx.CLAUSE_BREAK, text[: m.start()])[-1]
+            if not (
+                negation.search(clause[-NEGATION_WINDOW:])
+                or hedge.search(clause)
+                or re.match(lx.DEFECT_NONE_AFTER, text[m.end() :])
+                or not _placed(defect, text, m)
+            ):
                 # Passage widened to whole words.
                 start = text.rfind(" ", 0, max(m.start() - context, 0)) + 1 if m.start() > context else 0
                 end = text.find(" ", m.end() + context)
-                found.append((defect, text[start:end if end != -1 else len(text)].strip()))
+                found.append((defect, text[start : end if end != -1 else len(text)].strip()))
     return found
 
 
@@ -213,8 +217,11 @@ def extract(item: ListingText) -> Extraction:
     search("lining", lambda t: _first(lx.LININGS, t), text_ocr[:2])
     search("hooded", _hooded, text_ocr[:2])
     search("collab", lambda t: _collab(t, key), ((f"{brand} {title}", Source.TEXT), (desc, Source.TEXT)))
-    search("reworked", lambda t: True if _rx(lx.REWORKED).search(t) else None,
-           ((f"{brand} {title}", Source.TEXT), (desc, Source.TEXT)))
+    search(
+        "reworked",
+        lambda t: True if _rx(lx.REWORKED).search(t) else None,
+        ((f"{brand} {title}", Source.TEXT), (desc, Source.TEXT)),
+    )
     search("vintage", lambda t: True if _rx(lx.VINTAGE).search(t) else None, untagged)
     if "vintage" not in values and values.get("era") in VINTAGE_ERAS:
         put("vintage", True, sources["era"])

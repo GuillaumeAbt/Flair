@@ -26,8 +26,9 @@ class State(TypedDict):
 def checkpoints(agent_db: Path):
     from langgraph.checkpoint.sqlite import SqliteSaver
 
-    return SqliteSaver(sqlite3.connect(agent_db.with_name(agent_db.stem + "_checkpoints.sqlite"),
-                                       check_same_thread=False))
+    return SqliteSaver(
+        sqlite3.connect(agent_db.with_name(agent_db.stem + "_checkpoints.sqlite"), check_same_thread=False)
+    )
 
 
 def load_pricer(agent_db: Path):
@@ -78,8 +79,9 @@ def build(agent_db: Path, model: str = MODEL, loop: bool = False, pricer: Any = 
 
     def record(state: State) -> dict[str, Any]:
         r = state.get("review") or {}
-        decisions.save_review(decisions.connect(agent_db), state["listing_id"], r["decision"],
-                                r.get("reason"), r.get("note"))
+        decisions.save_review(
+            decisions.connect(agent_db), state["listing_id"], r["decision"], r.get("reason"), r.get("note")
+        )
         return {}
 
     g = StateGraph(State)
@@ -97,8 +99,9 @@ def thread(listing_id: int) -> dict[str, Any]:
     return {"configurable": {"thread_id": str(listing_id)}}
 
 
-def resume_with_review(agent_db: Path, listing_id: int, decision: str, reason: str | None = None,
-                       note: str | None = None) -> None:
+def resume_with_review(
+    agent_db: Path, listing_id: int, decision: str, reason: str | None = None, note: str | None = None
+) -> None:
     """Human review: resumes the agent's thread if it is waiting, otherwise records directly."""
     from langgraph.types import Command
 

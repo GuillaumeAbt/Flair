@@ -4,8 +4,9 @@ from flair.extract.rules import ListingText, extract, imitates, sleeveless
 from flair.schema import Defect, Era, GarmentType, JacketAttributes, Lining, MadeIn, Material, Motivation, Source
 
 
-def attrs(title: str, description: str = "", brand: str | None = "Barbour", material: str | None = None,
-          ocr: str = "") -> JacketAttributes:
+def attrs(
+    title: str, description: str = "", brand: str | None = "Barbour", material: str | None = None, ocr: str = ""
+) -> JacketAttributes:
     return extract(ListingText(1, brand, title, description, material, ocr)).attributes
 
 
@@ -25,13 +26,16 @@ def test_avirex_ambiguous_codes_need_hyphen_or_type():
     assert attrs("Avirex taille a2 bon état", brand="Avirex").model_line is None
 
 
-@pytest.mark.parametrize("title, expected", [
-    ("Barbour Steppjacke Herren", GarmentType.QUILTED),
-    ("Alpha Industries Bomberjacke schwarz", GarmentType.BOMBER),
-    ("Giacca trapuntata Barbour uomo", GarmentType.QUILTED),
-    ("Arc'teryx Atom hoody", GarmentType.JACKET),  # implied by the model
-    ("Belstaff giacca", GarmentType.JACKET),  # generic as a last resort
-])
+@pytest.mark.parametrize(
+    "title, expected",
+    [
+        ("Barbour Steppjacke Herren", GarmentType.QUILTED),
+        ("Alpha Industries Bomberjacke schwarz", GarmentType.BOMBER),
+        ("Giacca trapuntata Barbour uomo", GarmentType.QUILTED),
+        ("Arc'teryx Atom hoody", GarmentType.JACKET),  # implied by the model
+        ("Belstaff giacca", GarmentType.JACKET),  # generic as a last resort
+    ],
+)
 def test_garment_type_multilingual(title, expected):
     assert attrs(title, brand=title.split()[0]).garment_type == expected
 
@@ -74,15 +78,18 @@ def test_generic_defect_dropped_when_specific():
     assert attrs("Barbour", "Petit défaut : à recirer").defects == (Defect.NEEDS_REWAX,)
 
 
-@pytest.mark.parametrize("description, expected", [
-    ("Giacca da far ricerare, ottime condizioni", (Defect.NEEDS_REWAX,)),
-    ("Die Jacke muss neu gewachst werden", (Defect.NEEDS_REWAX,)),
-    ("Cremallera rota, se puede cambiar", (Defect.BROKEN_ZIP,)),
-    ("Leider ist der Reißverschluss kaputt", (Defect.BROKEN_ZIP,)),
-    ("Kraag lichtjes verkleurd", (Defect.FADING,)),
-    ("Leichte Abnutzung an den Ärmelkanten", (Defect.WEAR,)),
-    ("Tiene un desperfecto en la manga", (Defect.OTHER,)),
-])
+@pytest.mark.parametrize(
+    "description, expected",
+    [
+        ("Giacca da far ricerare, ottime condizioni", (Defect.NEEDS_REWAX,)),
+        ("Die Jacke muss neu gewachst werden", (Defect.NEEDS_REWAX,)),
+        ("Cremallera rota, se puede cambiar", (Defect.BROKEN_ZIP,)),
+        ("Leider ist der Reißverschluss kaputt", (Defect.BROKEN_ZIP,)),
+        ("Kraag lichtjes verkleurd", (Defect.FADING,)),
+        ("Leichte Abnutzung an den Ärmelkanten", (Defect.WEAR,)),
+        ("Tiene un desperfecto en la manga", (Defect.OTHER,)),
+    ],
+)
 def test_defects_beyond_french(description, expected):
     assert attrs("Jacke", description).defects == expected
 
@@ -104,14 +111,17 @@ def test_needs_rewax_multilingual_and_trousers_not_hole():
     assert attrs("Barbour", "assortie à mes trousers").defects is None
 
 
-@pytest.mark.parametrize("description, expected", [
-    ("Aisselle à aisselle : 58 cm", 58.0),
-    ("58 cm d'aisselle à aisselle", 58.0),
-    ("ptp 61,5cm", 61.5),
-    ("Borstomtrek 132, lengte 77", 66.0),  # chest circumference / 2
-    ("Aisselle 25 cm à plat", None),  # out of bounds: ignored
-    ("Épaules 48 cm", None),
-])
+@pytest.mark.parametrize(
+    "description, expected",
+    [
+        ("Aisselle à aisselle : 58 cm", 58.0),
+        ("58 cm d'aisselle à aisselle", 58.0),
+        ("ptp 61,5cm", 61.5),
+        ("Borstomtrek 132, lengte 77", 66.0),  # chest circumference / 2
+        ("Aisselle 25 cm à plat", None),  # out of bounds: ignored
+        ("Épaules 48 cm", None),
+    ],
+)
 def test_pit_to_pit(description, expected):
     assert attrs("Barbour", description).pit_to_pit_cm == expected
 
@@ -160,7 +170,10 @@ def test_label_mentions_are_not_models_or_eras():
 
 
 def test_ocr_never_sets_garment_type():
-    assert attrs("Carhartt Active", brand="Carhartt", ocr="three-piece quilted lined hood").garment_type == GarmentType.CHORE
+    assert (
+        attrs("Carhartt Active", brand="Carhartt", ocr="three-piece quilted lined hood").garment_type
+        == GarmentType.CHORE
+    )
 
 
 def test_explicit_year_gives_era_but_not_founding_year():
@@ -180,17 +193,20 @@ def test_worn_alone_is_not_a_defect():
     assert attrs("Sandro jacket", "Only worn a few times.", brand="Sandro").defects is None
 
 
-@pytest.mark.parametrize(("description", "expected"), [
-    ("Quelques traces d'usure normales", None),  # general wear: the declared condition covers it
-    ("Sie hat ganz normale Gebrauchsspuren", None),
-    ("Vintage faded black", None),
-    ("Légère usure aux coudes", (Defect.WEAR,)),
-    ("Col un peu élimé", (Defect.WEAR,)),
-    ("Col décoloré", (Defect.FADING,)),
-    ("Petite tache", (Defect.STAIN,)),  # precise damage: counts without a place
-    ("Quelques traces d'usure, taille M, poches pratiques", None),  # the place must be in the same clause
-    ("Les boutons en cuir intérieur sont très légèrement frottés", (Defect.WEAR,)),
-])
+@pytest.mark.parametrize(
+    ("description", "expected"),
+    [
+        ("Quelques traces d'usure normales", None),  # general wear: the declared condition covers it
+        ("Sie hat ganz normale Gebrauchsspuren", None),
+        ("Vintage faded black", None),
+        ("Légère usure aux coudes", (Defect.WEAR,)),
+        ("Col un peu élimé", (Defect.WEAR,)),
+        ("Col décoloré", (Defect.FADING,)),
+        ("Petite tache", (Defect.STAIN,)),  # precise damage: counts without a place
+        ("Quelques traces d'usure, taille M, poches pratiques", None),  # the place must be in the same clause
+        ("Les boutons en cuir intérieur sont très légèrement frottés", (Defect.WEAR,)),
+    ],
+)
 def test_diffuse_defects_need_a_place(description, expected):
     assert attrs("Veste", description).defects == expected
 
@@ -212,24 +228,34 @@ def test_needs_rewax_implies_waxed_cotton():
     assert a.material == Material.WAXED_COTTON and Defect.NEEDS_REWAX in a.defects
 
 
-@pytest.mark.parametrize("title, expected", [
-    ("Barbour Liddesdale gilet", True), ("Veste sans manche Carhartt", True), ("Carhartt body warmer", True),
-    ("Belstaff smanicato tg M", True), ("Carhartt Gillet", True),
-    ("Barbour Bedale wax jacket", False), ("Gilet interno Barbour", False),  # lining: left to vision
-])
+@pytest.mark.parametrize(
+    "title, expected",
+    [
+        ("Barbour Liddesdale gilet", True),
+        ("Veste sans manche Carhartt", True),
+        ("Carhartt body warmer", True),
+        ("Belstaff smanicato tg M", True),
+        ("Carhartt Gillet", True),
+        ("Barbour Bedale wax jacket", False),
+        ("Gilet interno Barbour", False),  # lining: left to vision
+    ],
+)
 def test_sleeveless_title(title, expected):
     assert sleeveless(title) is expected
 
 
-@pytest.mark.parametrize("title, brand, expected", [
-    ("Giacca cerata stile Barbour Beaufort", "Barbour", True),
-    ("Wachsjacke McOrvis wie Barbour", "Barbour", True),
-    ("Giacca Cerata Stile Barbour taglia XL", "Barbour International", True),
-    ("Veste type Alpha Industries", "Alpha Industries", True),
-    ("Giacca cerata Belstaff (tipo Barbour)", "Belstaff", False),  # real Belstaff, which looks like a Barbour
-    ("Barbour lifestyle jacket", "Barbour", False),
-    ("Barbour Bedale", "Barbour", False),
-    ("Veste style Barbour", None, False),
-])
+@pytest.mark.parametrize(
+    "title, brand, expected",
+    [
+        ("Giacca cerata stile Barbour Beaufort", "Barbour", True),
+        ("Wachsjacke McOrvis wie Barbour", "Barbour", True),
+        ("Giacca Cerata Stile Barbour taglia XL", "Barbour International", True),
+        ("Veste type Alpha Industries", "Alpha Industries", True),
+        ("Giacca cerata Belstaff (tipo Barbour)", "Belstaff", False),  # real Belstaff, which looks like a Barbour
+        ("Barbour lifestyle jacket", "Barbour", False),
+        ("Barbour Bedale", "Barbour", False),
+        ("Veste style Barbour", None, False),
+    ],
+)
 def test_imitation_title(title, brand, expected):
     assert imitates(title, brand) is expected

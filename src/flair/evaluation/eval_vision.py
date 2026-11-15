@@ -1,6 +1,6 @@
 """Stage 2 evaluation: trains the vision heads and measures them on the silver set, then (once) on the gold.
 
-    uv run flair eval vision --db data/vinted.sqlite
+uv run flair eval vision --db data/vinted.sqlite
 """
 
 from __future__ import annotations
@@ -43,8 +43,14 @@ def load(conn: sqlite3.Connection, emb: sqlite3.Connection, exclude: set[int]):
     return ids, X, [weak(to_text(by_id[i])) for i in ids], [by_id[i].condition for i in ids]
 
 
-def evaluate_split(name: str, rows: list[dict], gold: dict[int, JacketAttributes], emb: sqlite3.Connection,
-                   heads: dict[str, Head | ZeroShot], thresholds: dict[str, float]) -> dict[str, Any]:
+def evaluate_split(
+    name: str,
+    rows: list[dict],
+    gold: dict[int, JacketAttributes],
+    emb: sqlite3.Connection,
+    heads: dict[str, Head | ZeroShot],
+    thresholds: dict[str, float],
+) -> dict[str, Any]:
     ids, X = embed.listing_vectors(emb, "vinted", "siglip2", [r["listing_id"] for r in rows])
     by_id = {r["listing_id"]: r for r in rows}
     report: dict[str, Any] = {}
@@ -57,23 +63,32 @@ def evaluate_split(name: str, rows: list[dict], gold: dict[int, JacketAttributes
             via = weak(item).get(field, (None, None))[1]
             rule_pred[i] = getattr(e.attributes, field)
             fused[i] = fuse(field, e.attributes, via, p, float(c), thresholds[field])
-        report[field] = {"règles": accuracy(rule_pred, gold, field), "fusion": accuracy(fused, gold, field),
-                         "vision seule": accuracy(dict(zip(ids, preds)), gold, field)}
+        report[field] = {
+            "règles": accuracy(rule_pred, gold, field),
+            "fusion": accuracy(fused, gold, field),
+            "vision seule": accuracy(dict(zip(ids, preds)), gold, field),
+        }
     print(f"\n== {name} ({len(ids)} annonces encodées) ==")
     for field, r in report.items():
-        cells = "  ".join(f"{k}: {ok}/{n} justes ({ok / n:.0%} préc., couv. {n}/{lab})" if n else f"{k}: —"
-                          for k, (ok, n, lab) in r.items())
+        cells = "  ".join(
+            f"{k}: {ok}/{n} justes ({ok / n:.0%} préc., couv. {n}/{lab})" if n else f"{k}: —"
+            for k, (ok, n, lab) in r.items()
+        )
         print(f"  {field:<13} {cells}")
     return report
 
 
-def evaluate_wear(rows: list[dict], gold: dict[int, JacketAttributes], emb: sqlite3.Connection,
-                  model: LogisticRegression) -> None:
+def evaluate_wear(
+    rows: list[dict], gold: dict[int, JacketAttributes], emb: sqlite3.Connection, model: LogisticRegression
+) -> None:
     """AUC of the wear score against "at least one defect", over the whole set and among the "Très bon état" listings."""
     ids, X = embed.listing_vectors(emb, "vinted", "siglip2", [r["listing_id"] for r in rows])
     condition = {r["listing_id"]: r.get("condition") for r in rows}
-    scored = [(s, bool(gold[i].defects), condition[i]) for i, s in zip(ids, model.predict_proba(X)[:, 1])
-              if i in gold and gold[i].defects is not None]
+    scored = [
+        (s, bool(gold[i].defects), condition[i])
+        for i, s in zip(ids, model.predict_proba(X)[:, 1])
+        if i in gold and gold[i].defects is not None
+    ]
     for name, sub in (("tout", scored), ("« Très bon état »", [x for x in scored if x[2] == "Très bon état"])):
         y = [d for _, d, _ in sub]
         auc = f"AUC {roc_auc_score(y, [s for s, _, _ in sub]):.2f}" if 0 < sum(y) < len(y) else "AUC —"
@@ -100,9 +115,11 @@ def main(argv: list[str] | None = None) -> None:
     print(f"entraînement : {len(ids)} annonces encodées")
     heads = fit_heads(X, labels, args.text_weight, args.C)
 
-    silver = {r["listing_id"]: JacketAttributes.model_validate(r["attributes"])
-              for r in map(json.loads, (paths.silver / "silver_v1.claude.jsonl").read_text().splitlines())
-              if not r["excluded"]}
+    silver = {
+        r["listing_id"]: JacketAttributes.model_validate(r["attributes"])
+        for r in map(json.loads, (paths.silver / "silver_v1.claude.jsonl").read_text().splitlines())
+        if not r["excluded"]
+    }
     wear = train_wear(X, conditions, args.C)
     evaluate_split("validation (silver)", silver_rows, silver, emb, heads, THRESHOLDS)
     evaluate_wear(silver_rows, silver, emb, wear)

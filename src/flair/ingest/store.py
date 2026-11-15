@@ -187,8 +187,23 @@ def record_crawl(
                        photo_url, url, is_pro, first_seen_at, first_seen_promoted, fresh, last_seen_at)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT (source, id) DO NOTHING""",
-                (source, li.id, niche, li.title, li.brand, li.size, li.condition, li.currency,
-                 li.photo_url, li.url, li.is_pro, started_at, li.is_promoted, fresh, started_at),
+                (
+                    source,
+                    li.id,
+                    niche,
+                    li.title,
+                    li.brand,
+                    li.size,
+                    li.condition,
+                    li.currency,
+                    li.photo_url,
+                    li.url,
+                    li.is_pro,
+                    started_at,
+                    li.is_promoted,
+                    fresh,
+                    started_at,
+                ),
             ).rowcount
             if inserted:
                 new.append(li)
@@ -203,16 +218,23 @@ def record_crawl(
                 """INSERT INTO sightings (source, listing_id, crawl_id, seen_at, position,
                        price_cents, total_cents, favourites, is_promoted)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (source, li.id, crawl_id, started_at, pos, _cents(li.price),
-                 _cents(li.total_price), li.favourites, li.is_promoted),
+                (
+                    source,
+                    li.id,
+                    crawl_id,
+                    started_at,
+                    pos,
+                    _cents(li.price),
+                    _cents(li.total_price),
+                    li.favourites,
+                    li.is_promoted,
+                ),
             )
         conn.execute("UPDATE crawls SET n_new = ? WHERE id = ?", (len(new), crawl_id))
     return new, fresh_list
 
 
-def record_crawl_error(
-    conn: sqlite3.Connection, source: str, niche: str, started_at: int, error: str
-) -> None:
+def record_crawl_error(conn: sqlite3.Connection, source: str, niche: str, started_at: int, error: str) -> None:
     with conn:
         conn.execute(
             "INSERT INTO crawls (source, niche, started_at, error) VALUES (?, ?, ?, ?)",
@@ -262,8 +284,9 @@ def due_revisits(conn: sqlite3.Connection, source: str, now: int, limit: int) ->
 CHECK_TABLES = ("liquidity_checks", "watch_checks")
 
 
-def schedule_watch(conn: sqlite3.Connection, source: str, listing_ids: Iterable[int],
-                   horizons_h: Iterable[int]) -> None:
+def schedule_watch(
+    conn: sqlite3.Connection, source: str, listing_ids: Iterable[int], horizons_h: Iterable[int]
+) -> None:
     """Revisits of the candidates, counted from their first appearance; a listing already
     tracked for liquidity is not revisited twice."""
     ids, horizons = list(listing_ids), list(horizons_h)
@@ -277,7 +300,8 @@ def schedule_watch(conn: sqlite3.Connection, source: str, listing_ids: Iterable[
                     SELECT source, id, ?, first_seen_at + ? FROM listings
                     WHERE source = ? AND id IN ({marks}) AND id NOT IN (
                         SELECT listing_id FROM liquidity_checks WHERE source = ? AND horizon_h > 0)""",
-                (h, h * 3600, source, *ids, source))
+                (h, h * 3600, source, *ids, source),
+            )
 
 
 def due_watch(conn: sqlite3.Connection, source: str, now: int, limit: int) -> list[tuple[int, int]]:
@@ -297,10 +321,11 @@ def outcomes(conn: sqlite3.Connection, source: str, listing_ids: list[int]) -> d
     out: dict[int, dict[str, Any]] = {}
     for table in CHECK_TABLES:
         for lid, state, checked, first in conn.execute(
-                f"""SELECT c.listing_id, c.state, c.checked_at, l.first_seen_at FROM {table} c
+            f"""SELECT c.listing_id, c.state, c.checked_at, l.first_seen_at FROM {table} c
                     JOIN listings l ON l.source = c.source AND l.id = c.listing_id
                     WHERE c.source = ? AND c.listing_id IN ({marks}) AND c.checked_at IS NOT NULL""",
-                (source, *listing_ids)):
+            (source, *listing_ids),
+        ):
             cur = out.get(lid)
             if state == "sold" and (cur is None or cur["state"] != "sold" or checked < cur["checked_at"]):
                 out[lid] = {"state": state, "checked_at": checked, "sold_within_h": (checked - first) / 3600}
@@ -310,7 +335,12 @@ def outcomes(conn: sqlite3.Connection, source: str, listing_ids: list[int]) -> d
 
 
 def record_check(
-    conn: sqlite3.Connection, source: str, listing_id: int, horizon_h: int, check: ItemCheck, now: int,
+    conn: sqlite3.Connection,
+    source: str,
+    listing_id: int,
+    horizon_h: int,
+    check: ItemCheck,
+    now: int,
     table: str = "liquidity_checks",
 ) -> None:
     assert table in CHECK_TABLES
@@ -337,9 +367,7 @@ def has_details(conn: sqlite3.Connection, source: str, listing_id: int) -> bool:
     return row is not None
 
 
-def record_details(
-    conn: sqlite3.Connection, source: str, listing_id: int, check: ItemCheck, now: int
-) -> None:
+def record_details(conn: sqlite3.Connection, source: str, listing_id: int, check: ItemCheck, now: int) -> None:
     d = check.details
     if d is None:
         return
@@ -348,8 +376,16 @@ def record_details(
             """INSERT OR IGNORE INTO item_details
                    (source, listing_id, fetched_at, state, description, attributes, age_s, n_photos)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-            (source, listing_id, now, check.state.value, d.description,
-             json.dumps(d.attributes, ensure_ascii=False, sort_keys=True), d.age_s, len(d.photo_urls)),
+            (
+                source,
+                listing_id,
+                now,
+                check.state.value,
+                d.description,
+                json.dumps(d.attributes, ensure_ascii=False, sort_keys=True),
+                d.age_s,
+                len(d.photo_urls),
+            ),
         )
         conn.executemany(
             "INSERT OR IGNORE INTO item_photos (source, listing_id, position, url) VALUES (?, ?, ?, ?)",
@@ -360,11 +396,14 @@ def record_details(
 def missing_photos(conn: sqlite3.Connection, source: str, limit: int) -> list[int]:
     """Visited listings with photos still to download (disk full at the time of the visit),
     most recent first: they are still useful to the models."""
-    return [r[0] for r in conn.execute(
-        """SELECT listing_id FROM item_photos WHERE source = ? AND path IS NULL AND error IS NULL
+    return [
+        r[0]
+        for r in conn.execute(
+            """SELECT listing_id FROM item_photos WHERE source = ? AND path IS NULL AND error IS NULL
            GROUP BY listing_id ORDER BY listing_id DESC LIMIT ?""",
-        (source, limit),
-    )]
+            (source, limit),
+        )
+    ]
 
 
 def pending_photos(conn: sqlite3.Connection, source: str, listing_id: int) -> list[tuple[int, str]]:
@@ -376,8 +415,13 @@ def pending_photos(conn: sqlite3.Connection, source: str, listing_id: int) -> li
 
 
 def record_photo(
-    conn: sqlite3.Connection, source: str, listing_id: int, position: int,
-    path: str | None, size: int | None, error: str | None = None,
+    conn: sqlite3.Connection,
+    source: str,
+    listing_id: int,
+    position: int,
+    path: str | None,
+    size: int | None,
+    error: str | None = None,
 ) -> None:
     with conn:
         conn.execute(
@@ -406,8 +450,9 @@ def pending_ocr(conn: sqlite3.Connection, source: str, listing_ids: list[int]) -
     ).fetchall()
 
 
-def record_ocr(conn: sqlite3.Connection, source: str, listing_id: int, position: int,
-               level: str, text: str, ms: int) -> None:
+def record_ocr(
+    conn: sqlite3.Connection, source: str, listing_id: int, position: int, level: str, text: str, ms: int
+) -> None:
     with conn:
         conn.execute(
             "INSERT OR REPLACE INTO photo_ocr (source, listing_id, position, level, text, ms) VALUES (?, ?, ?, ?, ?, ?)",
@@ -434,12 +479,19 @@ def listing_info(conn: sqlite3.Connection, ids: list[int]) -> dict[int, dict[str
     info: dict[int, dict[str, Any]] = {
         lid: {"url": url, "title": title, "condition": cond, "size": size, "description": "", "photos": []}
         for lid, url, title, cond, size in conn.execute(
-            f"SELECT id, url, title, condition, size FROM listings WHERE source = 'vinted' AND id IN ({marks})", ids)}
-    for lid, desc in conn.execute(f"SELECT listing_id, description FROM item_details WHERE listing_id IN ({marks})", ids):
+            f"SELECT id, url, title, condition, size FROM listings WHERE source = 'vinted' AND id IN ({marks})", ids
+        )
+    }
+    for lid, desc in conn.execute(
+        f"SELECT listing_id, description FROM item_details WHERE listing_id IN ({marks})", ids
+    ):
         if lid in info:
             info[lid]["description"] = desc or ""
-    for lid, path in conn.execute(f"SELECT listing_id, path FROM item_photos WHERE path IS NOT NULL "
-                                  f"AND listing_id IN ({marks}) ORDER BY listing_id, position", ids):
+    for lid, path in conn.execute(
+        f"SELECT listing_id, path FROM item_photos WHERE path IS NOT NULL "
+        f"AND listing_id IN ({marks}) ORDER BY listing_id, position",
+        ids,
+    ):
         if lid in info and len(info[lid]["photos"]) < INFO_PHOTOS:
             info[lid]["photos"].append(path)
     return info

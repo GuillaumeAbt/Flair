@@ -14,9 +14,10 @@ def favourites_at(conn: sqlite3.Connection, hours: float = FAV_AGE_H) -> dict[in
     seen: dict[int, tuple[float, int]] = {}
     promoted: set[int] = set()
     for lid, age, fav, promo in conn.execute(
-            "SELECT s.listing_id, (s.seen_at - l.first_seen_at) / 3600.0, s.favourites, "
-            "s.is_promoted OR l.first_seen_promoted FROM sightings s "
-            "JOIN listings l ON l.source = s.source AND l.id = s.listing_id WHERE s.source = 'vinted'"):
+        "SELECT s.listing_id, (s.seen_at - l.first_seen_at) / 3600.0, s.favourites, "
+        "s.is_promoted OR l.first_seen_promoted FROM sightings s "
+        "JOIN listings l ON l.source = s.source AND l.id = s.listing_id WHERE s.source = 'vinted'"
+    ):
         if promo:
             promoted.add(lid)
         if age <= hours and (lid not in seen or age > seen[lid][0]):
@@ -26,8 +27,14 @@ def favourites_at(conn: sqlite3.Connection, hours: float = FAV_AGE_H) -> dict[in
 
 # Sale speed: first revisit horizon at which the listing is sold (horizon 0: review ~30 min later;
 # 2 h: only for listings tracked at that horizon).
-SALE_SPEED = ((0, "vendue < 30 min", "sold_30min"), (2, "vendue < 3 h", "sold_3h"), (6, "vendue < 7 h", "sold_7h"), (24, "vendue < 1 jour", "sold_1d"),
-              (48, "vendue < 2 jours", "sold_2d"), (None, "invendue à 2 jours", "unsold_2d"))
+SALE_SPEED = (
+    (0, "vendue < 30 min", "sold_30min"),
+    (2, "vendue < 3 h", "sold_3h"),
+    (6, "vendue < 7 h", "sold_7h"),
+    (24, "vendue < 1 jour", "sold_1d"),
+    (48, "vendue < 2 jours", "sold_2d"),
+    (None, "invendue à 2 jours", "unsold_2d"),
+)
 
 
 # A detected sale immediately fills the later horizons, whereas an unsold listing waits for its
@@ -45,8 +52,10 @@ def sale_speed(conn: sqlite3.Connection) -> dict[int, str]:
     mature = _snapshot(conn) - CHECK_LAG_H * 3600
     states: dict[int, dict[int, str]] = defaultdict(dict)
     due48: dict[int, int] = {}
-    for lid, h, state, due in conn.execute("SELECT listing_id, horizon_h, state, due_at FROM liquidity_checks "
-                                           "WHERE source = 'vinted' AND checked_at IS NOT NULL"):
+    for lid, h, state, due in conn.execute(
+        "SELECT listing_id, horizon_h, state, due_at FROM liquidity_checks "
+        "WHERE source = 'vinted' AND checked_at IS NOT NULL"
+    ):
         states[lid][h] = state
         if h == 48:
             due48[lid] = due
@@ -63,7 +72,11 @@ def sale_speed(conn: sqlite3.Connection) -> dict[int, str]:
 def sold_within(conn: sqlite3.Connection, horizon_h: int) -> dict[int, bool]:
     """Listings revisited at the elapsed horizon: sold (or reserved), or still online.
     Listings gone without a sale signal are ignored."""
-    return {lid: state in ("sold", "reserved") for lid, state in conn.execute(
-        "SELECT listing_id, state FROM liquidity_checks WHERE source = 'vinted' AND horizon_h = ? "
-        "AND state IN ('sold', 'reserved', 'active') AND due_at <= ?",
-        (horizon_h, _snapshot(conn) - CHECK_LAG_H * 3600))}
+    return {
+        lid: state in ("sold", "reserved")
+        for lid, state in conn.execute(
+            "SELECT listing_id, state FROM liquidity_checks WHERE source = 'vinted' AND horizon_h = ? "
+            "AND state IN ('sold', 'reserved', 'active') AND due_at <= ?",
+            (horizon_h, _snapshot(conn) - CHECK_LAG_H * 3600),
+        )
+    }

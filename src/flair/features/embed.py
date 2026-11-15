@@ -83,8 +83,9 @@ class HFEncoder:
     def encode_text(self, texts: Sequence[str]) -> np.ndarray:
         """Text vectors (SigLIP only), for zero-shot."""
         with self._torch.inference_mode():
-            inputs = self.processor(text=list(texts), padding="max_length", max_length=64,
-                                    return_tensors="pt").to(self.device)
+            inputs = self.processor(text=list(texts), padding="max_length", max_length=64, return_tensors="pt").to(
+                self.device
+            )
             out = self.model.get_text_features(**inputs)
             feats = out if isinstance(out, self._torch.Tensor) else out.pooler_output
             feats = self._torch.nn.functional.normalize(feats, dim=-1)
@@ -98,17 +99,23 @@ def connect(path: str | Path) -> sqlite3.Connection:
     return conn
 
 
-def pending(conn: sqlite3.Connection, emb: sqlite3.Connection, source: str, model: str,
-            listing_ids: Iterable[int] | None = None) -> list[tuple[int, int, str]]:
+def pending(
+    conn: sqlite3.Connection, emb: sqlite3.Connection, source: str, model: str, listing_ids: Iterable[int] | None = None
+) -> list[tuple[int, int, str]]:
     """Photos downloaded but not yet encoded by this model."""
     rows = conn.execute(
         "SELECT listing_id, position, path FROM item_photos WHERE source = ? AND path IS NOT NULL "
-        "ORDER BY listing_id, position", (source,)).fetchall()
+        "ORDER BY listing_id, position",
+        (source,),
+    ).fetchall()
     if listing_ids is not None:
         wanted = set(listing_ids)
         rows = [r for r in rows if r[0] in wanted]
-    done = set(emb.execute("SELECT listing_id, position FROM photo_embedding WHERE source = ? AND model = ?",
-                           (source, model)).fetchall())
+    done = set(
+        emb.execute(
+            "SELECT listing_id, position FROM photo_embedding WHERE source = ? AND model = ?", (source, model)
+        ).fetchall()
+    )
     return [r for r in rows if (r[0], r[1]) not in done]
 
 
@@ -121,8 +128,15 @@ def _load(path: Path) -> Image.Image | None:
         return None
 
 
-def run(conn: sqlite3.Connection, emb: sqlite3.Connection, encoder: Encoder, images_dir: Path, source: str,
-        listing_ids: Iterable[int] | None = None, batch: int = 64) -> dict[str, float]:
+def run(
+    conn: sqlite3.Connection,
+    emb: sqlite3.Connection,
+    encoder: Encoder,
+    images_dir: Path,
+    source: str,
+    listing_ids: Iterable[int] | None = None,
+    batch: int = 64,
+) -> dict[str, float]:
     todo = pending(conn, emb, source, encoder.name, listing_ids)
     t0, done = time.monotonic(), 0
 
@@ -135,8 +149,10 @@ def run(conn: sqlite3.Connection, emb: sqlite3.Connection, encoder: Encoder, ima
             return 0
         vecs = encoder.encode([im for _, im in ok]).astype(np.float16)
         with emb:
-            emb.executemany("INSERT OR REPLACE INTO photo_embedding VALUES (?, ?, ?, ?, ?)",
-                            [(source, r[0], r[1], encoder.name, v.tobytes()) for (r, _), v in zip(ok, vecs)])
+            emb.executemany(
+                "INSERT OR REPLACE INTO photo_embedding VALUES (?, ?, ?, ?, ?)",
+                [(source, r[0], r[1], encoder.name, v.tobytes()) for (r, _), v in zip(ok, vecs)],
+            )
         return len(ok)
 
     # AVIF decoding (CPU) runs in parallel while the GPU encodes; at most
@@ -144,7 +160,7 @@ def run(conn: sqlite3.Connection, emb: sqlite3.Connection, encoder: Encoder, ima
     inflight: deque[Future] = deque()
     with ThreadPoolExecutor(max_workers=PREFETCH) as pool:
         for i in range(0, len(todo), batch):
-            inflight.append(pool.submit(load_chunk, todo[i:i + batch]))
+            inflight.append(pool.submit(load_chunk, todo[i : i + batch]))
             if len(inflight) < PREFETCH:
                 continue
             done += encode_chunk(inflight.popleft().result())
@@ -154,16 +170,23 @@ def run(conn: sqlite3.Connection, emb: sqlite3.Connection, encoder: Encoder, ima
         while inflight:
             done += encode_chunk(inflight.popleft().result())
     elapsed = time.monotonic() - t0
-    return {"photos": done, "skipped": len(todo) - done, "seconds": round(elapsed, 1),
-            "per_s": round(done / elapsed, 1) if elapsed else 0.0}
+    return {
+        "photos": done,
+        "skipped": len(todo) - done,
+        "seconds": round(elapsed, 1),
+        "per_s": round(done / elapsed, 1) if elapsed else 0.0,
+    }
 
 
-def listing_vectors(emb: sqlite3.Connection, source: str, model: str, listing_ids: Iterable[int] | None = None,
-                    cover: bool = False) -> tuple[list[int], np.ndarray]:
+def listing_vectors(
+    emb: sqlite3.Connection, source: str, model: str, listing_ids: Iterable[int] | None = None, cover: bool = False
+) -> tuple[list[int], np.ndarray]:
     """One vector per listing: the mean of its photos, renormalized (or the cover photo alone)."""
     sums: dict[int, np.ndarray] = {}
-    for listing_id, blob in emb.execute("SELECT listing_id, vec FROM photo_embedding WHERE source = ? AND model = ? "
-                                        "ORDER BY listing_id, position", (source, model)):
+    for listing_id, blob in emb.execute(
+        "SELECT listing_id, vec FROM photo_embedding WHERE source = ? AND model = ? ORDER BY listing_id, position",
+        (source, model),
+    ):
         if cover and listing_id in sums:
             continue
         v = np.frombuffer(blob, dtype=np.float16).astype(np.float32)
@@ -186,8 +209,18 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--batch", type=int, default=64)
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    ids = ([json.loads(line)["listing_id"] for p in args.ids for line in p.read_text().split("\n") if line.strip()]
-           if args.ids else None)
-    stats = run(store.connect(args.db), connect(args.emb or Paths(args.db).embeddings),
-                HFEncoder(args.model), args.images or Paths(args.db).images, args.source, ids, args.batch)
+    ids = (
+        [json.loads(line)["listing_id"] for p in args.ids for line in p.read_text().split("\n") if line.strip()]
+        if args.ids
+        else None
+    )
+    stats = run(
+        store.connect(args.db),
+        connect(args.emb or Paths(args.db).embeddings),
+        HFEncoder(args.model),
+        args.images or Paths(args.db).images,
+        args.source,
+        ids,
+        args.batch,
+    )
     print(json.dumps(stats))

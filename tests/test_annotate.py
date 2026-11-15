@@ -5,10 +5,28 @@ from fastapi.testclient import TestClient
 from flair.app.annotate import create_app
 
 ITEMS = [
-    {"listing_id": 1, "niche": "barbour", "brand": "Barbour", "title": "Barbour Bedale", "description": "",
-     "price_cents": 9900, "url": "u1", "photos": ["1/00.avif"], "attributes": {"material": "Coton"}},
-    {"listing_id": 2, "niche": "premium_eu", "brand": "Sandro", "title": "Sandro veste", "description": "",
-     "price_cents": 5000, "url": "u2", "photos": [], "attributes": {}},
+    {
+        "listing_id": 1,
+        "niche": "barbour",
+        "brand": "Barbour",
+        "title": "Barbour Bedale",
+        "description": "",
+        "price_cents": 9900,
+        "url": "u1",
+        "photos": ["1/00.avif"],
+        "attributes": {"material": "Coton"},
+    },
+    {
+        "listing_id": 2,
+        "niche": "premium_eu",
+        "brand": "Sandro",
+        "title": "Sandro veste",
+        "description": "",
+        "price_cents": 5000,
+        "url": "u2",
+        "photos": [],
+        "attributes": {},
+    },
 ]
 
 
@@ -31,7 +49,9 @@ def test_save_validates_and_persists_in_sample_order(tmp_path):
     c, out = client(tmp_path)
     bad = c.post("/api/annotations/1", json={"attributes": {"pit_to_pit_cm": 20}})
     assert bad.status_code == 422 and "pit_to_pit_cm" in bad.json()["detail"][0]
-    assert c.post("/api/annotations/2", json={"attributes": {"garment_type": "jacket"}, "seconds": 30}).status_code == 200
+    assert (
+        c.post("/api/annotations/2", json={"attributes": {"garment_type": "jacket"}, "seconds": 30}).status_code == 200
+    )
     assert c.post("/api/annotations/1", json={"attributes": {"model_line": "bedale", "defects": []}}).status_code == 200
     recs = [json.loads(l) for l in out.read_text().splitlines()]
     assert [r["listing_id"] for r in recs] == [1, 2]
