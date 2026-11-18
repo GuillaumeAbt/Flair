@@ -430,7 +430,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
       <h3 class="sub" id="h-numbers">Four numbers</h3>
       <dl class="figures">
         <div class="figure"><dt>25%</dt><dd>median error on the expected asking price</dd></div>
-        <div class="figure accent"><dt>52%</dt><dd>of the shortlist sold within a day</dd></div>
+        <div class="figure accent"><dt>52%</dt><dd>of the shortlist sold within a day, against 30% of all tracked jackets</dd></div>
         <div class="figure"><dt>34/37</dt><dd>of the agent's deals confirmed on a fresh, blind review</dd></div>
         <div class="figure"><dt>11.5<small>min</small></dt><dd>to inspect a hundred listings on one laptop</dd></div>
       </dl>
@@ -441,7 +441,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
             The model predicts a range because the same jacket is listed at different prices.</li>
           <li><b>Sales.</b> Over the passes I reviewed: 16% of the listings cheaper than usual sold within a day, 52% of the
             shortlist, 59% of the agent's deals. Sale speed comes from revisiting a sample of listings.</li>
-          <li><b>Sale speed.</b> The classifier ranks sales within a day with an AUC of 0.75 on the validation set,
+          <li><b>Sale speed.</b> The classifier ranks sales within a day with an AUC of 0.76 on the validation set,
             against 0.71 for the relative price alone. Its raw probabilities run high, so the page shows a rank.</li>
           <li><b>Agent.</b> Fifty listings never used for tuning, reviewed with the agent's opinion hidden. A small sample:
             earlier, larger reviews gave 75 to 81%.</li>
@@ -483,7 +483,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
         </table>
       </div>
       <p class="heat-detail" id="heat-detail" aria-live="polite"></p>
-      <p class="heat-note">Logistic fit per brand on 2,044 tracked listings, with 90% bootstrap intervals. Descriptive and
+      <p class="heat-note">Logistic fit per brand on 10,073 tracked listings, with 90% bootstrap intervals. Descriptive and
         on asking prices, with sales inferred from revisits; the shortlist itself uses the classifier.</p>
       </details>
     </div>
@@ -545,19 +545,10 @@ footer p { color: var(--soft); font-size: 0.92rem; }
 (() => {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Placeholder figures for the price × speed matrix, shown (and labelled) until speed_matrix.json, written by
-  // `flair eval speed`, is published next to the page. They are not measurements.
-  const PLACEHOLDER_SPEED = {
-    placeholder: true,
-    rows: [
-      { label: "30% or more below", n: 140, sold: { "30min": 0.2, "7h": 0.42, "1d": 0.63, "2d": 0.76 } },
-      { label: "10 to 30% below", n: 240, sold: { "30min": 0.14, "7h": 0.33, "1d": 0.52, "2d": 0.66 } },
-      { label: "within 10%", n: 250, sold: { "30min": 0.1, "7h": 0.25, "1d": 0.41, "2d": 0.55 } },
-      { label: "10 to 30% above", n: 180, sold: { "30min": 0.07, "7h": 0.18, "1d": 0.31, "2d": 0.44 } },
-      { label: "30% or more above", n: 230, sold: { "30min": 0.05, "7h": 0.13, "1d": 0.24, "2d": 0.35 } },
-    ],
-  };
-  let speedData = PLACEHOLDER_SPEED;
+  // Price × speed matrix measured by `flair eval speed` on 10,073 tracked listings (shares sold before each
+  // revisit, 90% Wilson intervals).
+  const SPEED = {"rows":[{"label":"30% or more below","n":1912,"thin":false,"sold":{"30min":0.088,"7h":0.428,"1d":0.547,"2d":0.608},"ci90":{"30min":[0.078,0.1],"7h":[0.409,0.447],"1d":[0.528,0.566],"2d":[0.589,0.626]}},{"label":"10 to 30% below","n":2002,"thin":false,"sold":{"30min":0.031,"7h":0.259,"1d":0.407,"2d":0.471},"ci90":{"30min":[0.026,0.039],"7h":[0.243,0.276],"1d":[0.389,0.425],"2d":[0.452,0.489]}},{"label":"within 10%","n":2017,"thin":false,"sold":{"30min":0.012,"7h":0.176,"1d":0.298,"2d":0.372},"ci90":{"30min":[0.009,0.017],"7h":[0.163,0.191],"1d":[0.281,0.315],"2d":[0.354,0.39]}},{"label":"10 to 30% above","n":1488,"thin":false,"sold":{"30min":0.007,"7h":0.111,"1d":0.207,"2d":0.271},"ci90":{"30min":[0.004,0.011],"7h":[0.098,0.125],"1d":[0.19,0.225],"2d":[0.252,0.29]}},{"label":"30% or more above","n":2654,"thin":false,"sold":{"30min":0.003,"7h":0.041,"1d":0.082,"2d":0.115},"ci90":{"30min":[0.002,0.005],"7h":[0.035,0.048],"1d":[0.073,0.091],"2d":[0.105,0.125]}}]};
+  let speedData = SPEED;
   let current = "deal";
   const speedSelect = {};
   const bucketOf = (shift) =>
@@ -703,13 +694,13 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   // % sold within a day at 40%/20% below, the usual price, 20%/40% above; then the discount for even odds
   // with its 90% bootstrap interval.
   const BRANDS = [
-    ["All brands", 2044, [51, 37, 27, 21, 16], [-39, -42, -35]],
-    ["Arc'teryx", 138, [76, 60, 45, 34, 25], [-7, -19, 5]],
-    ["Carhartt", 568, [68, 50, 35, 25, 18], [-20, -27, -15]],
-    ["Alpha Industries", 228, [58, 42, 31, 23, 17], [-31, -43, -21]],
-    ["Barbour", 476, [50, 38, 29, 22, 18], [-40, -50, -32]],
-    ["Sandro", 243, [37, 24, 17, 12, 9], [-54, -65, -45]],
-    ["Belstaff", 133, [26, 14, 8, 5, 4], [-59, -71, -51]],
+    ["All brands", 10073, [52, 37, 27, 20, 15], [-38, -40, -36]],
+    ["Arc'teryx", 716, [79, 61, 43, 30, 21], [-8, -12, -4]],
+    ["Carhartt", 2806, [64, 46, 33, 24, 18], [-24, -27, -22]],
+    ["Barbour", 2426, [59, 43, 31, 23, 17], [-30, -33, -27]],
+    ["Alpha Industries", 1034, [57, 41, 29, 21, 16], [-32, -37, -27]],
+    ["Sandro", 1178, [34, 22, 15, 11, 8], [-57, -62, -52]],
+    ["Belstaff", 743, [29, 18, 11, 8, 6], [-60, -65, -55]],
   ];
   const body = $("heat-body");
   const fmtShift = (v) => (v === 0 ? "the usual price" : `${Math.abs(v)}% ${v < 0 ? "below" : "above"} the usual price`);
@@ -740,8 +731,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     if (i === 0) select();
   });
 
-  // ---- Price × speed matrix, read from speed_matrix.json (written by `flair eval speed`) when it is published
-  // next to the page. Until then the grid shows its rows and columns with empty cells: no number is invented.
+  // ---- Price × speed matrix (SPEED above).
   const SPEED_ROWS = ["30% or more below", "10 to 30% below", "within 10%", "10 to 30% above", "30% or more above"];
   const SPEED_COLS = [["30min", "within 30 minutes"], ["7h", "within 7 hours"], ["1d", "within a day"], ["2d", "within 2 days"]];
   const speedBody = $("speed-body");
@@ -789,8 +779,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     if (d.placeholder) note.insertAdjacentHTML("afterbegin", '<span class="placeholder-tag">Placeholder figures</span> ');
     drawSpark(EXAMPLES[current]);
   }
-  setSpeedData(PLACEHOLDER_SPEED);
-  fetch("speed_matrix.json").then((res) => (res.ok ? res.json() : null)).then((d) => d && setSpeedData(d)).catch(() => {});
+  setSpeedData(SPEED);
   play("deal");
 
   // ---- The steps light up in order, once, when the track comes into view. Their text never hides.
