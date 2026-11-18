@@ -31,20 +31,27 @@ class Candidate:
         return self.niche.split(":", 1)[0]
 
 
-def load_population(conn: sqlite3.Connection, groups: set[str]) -> list[Candidate]:
+def load_population(conn: sqlite3.Connection, groups: set[str], sold_at_visit: bool = False) -> list[Candidate]:
+    """Listings of `groups` with photos, as described at their first visit.
+
+    `sold_at_visit` also keeps the listings already sold or reserved when visited: their page still gives the
+    description and photos, and they are the quickest sales. The annotation samples leave them out, so that
+    their draws stay reproducible."""
+    states = ("active", "reserved", "sold") if sold_at_visit else ("active", "reserved")
     photos: dict[int, list[str]] = defaultdict(list)
     for lid, path in conn.execute(
         "SELECT listing_id, path FROM item_photos WHERE path IS NOT NULL ORDER BY listing_id, position"
     ):
         photos[lid].append(path)
     rows = conn.execute(
-        """SELECT l.id, l.niche, l.brand, l.condition, l.size, l.title, s.price_cents, l.url,
+        f"""SELECT l.id, l.niche, l.brand, l.condition, l.size, l.title, s.price_cents, l.url,
                   l.first_seen_at, d.description, d.attributes, d.state
            FROM listings l
            JOIN item_details d ON d.listing_id = l.id AND d.source = l.source
            JOIN sightings s ON s.listing_id = l.id AND s.seen_at = l.first_seen_at
-           WHERE d.state IN ('active', 'reserved')
-           GROUP BY l.id"""
+           WHERE d.state IN ({",".join("?" * len(states))})
+           GROUP BY l.id""",
+        states,
     ).fetchall()
     out = []
     for lid, niche, brand, cond, size, title, price, url, seen, desc, attrs, state in rows:
