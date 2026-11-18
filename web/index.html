@@ -1,0 +1,816 @@
+<meta charset="utf-8">
+<title>Flair</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Flair finds second-hand jackets listed well below their expected price, checks them with a local vision model and leaves the decision to a person.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap">
+<style>
+/*
+  Layout: dark and high-contrast, one type family from top to bottom (Schibsted Grotesk; code in the system mono).
+  The page reads in four beats, each shorter than the last: a live demo of one listing, the seven steps as a lit
+  track, four figures with their method folded away, then how to run it. Teal (Vinted's colour, in dark mode) marks money, deals and progress.
+  A deliberate single dark look: it does not switch with the viewer's theme.
+*/
+:root {
+  --bg: #101415;
+  --raise: #182022;
+  --line: #263234;
+  --text: #ecedef;
+  --dim: #c4c8cf;       /* lede and secondary text */
+  --soft: #9aa0aa;
+  --accent: #1fb5be;   /* Vinted teal, brightened for a dark ground */
+  --accent-deep: #007782;
+  --good: #8fc79a;
+  --doubt: #c9b37a;
+  --reject: #e0736a;
+  --code-bg: #0b0c0f;
+  --code-text: #e6e8ec;
+  --code-note: #7d8592;
+  --jacket: #4d5638;
+  --jacket-dark: #3a4129;
+  --collar: #6b4a2e;
+  --font: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-code: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.wide {
+  max-width: 66rem;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+p { margin: 0; }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+a:hover { color: var(--text); }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+h1, h2, h3 { margin: 0; text-wrap: balance; font-family: var(--font); }
+h2 { font-weight: 700; font-size: clamp(1.75rem, 3.2vw, 2.4rem); line-height: 1.1; letter-spacing: -0.025em; }
+.section-intro { margin-top: 10px; color: var(--soft); max-width: 36rem; }
+code { font-family: var(--font-code); font-size: 0.8em; color: var(--soft); overflow-wrap: anywhere; }
+
+/* ---- Masthead */
+.masthead { padding-block: 22px 0; }
+.masthead .wide { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.wordmark { font-weight: 800; font-size: 1.3rem; letter-spacing: -0.02em; }
+.masthead a { font-size: 0.95rem; }
+
+/* ---- Hero */
+.hero { padding-block: 96px 88px; }
+.hero h1 {
+  font-weight: 800; font-size: clamp(2.5rem, 7.4vw, 6rem); line-height: 0.98; letter-spacing: -0.05em; max-width: 13ch;
+}
+.hero .lede { margin-top: 28px; font-size: clamp(1.15rem, 1.9vw, 1.45rem); line-height: 1.45; color: var(--dim); max-width: 32rem; }
+.cta { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 12px; }
+.btn {
+  display: inline-flex; align-items: center; padding: 13px 22px; border-radius: 999px; font-weight: 600; font-size: 1rem;
+  text-decoration: none; border: 1px solid var(--line); color: var(--text);
+}
+.btn:hover { border-color: var(--soft); color: var(--text); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.btn.primary:hover { background: #3fcbd3; border-color: #3fcbd3; color: var(--bg); }
+.demo-head { margin-top: 96px; padding-top: 40px; border-top: 1px solid var(--line); }
+.demo-head h2 { max-width: 22ch; }
+
+/* ---- Demo: one listing as Flair reads it */
+.switch { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.switch span { color: var(--soft); font-size: 0.95rem; margin-right: 6px; }
+.switch button {
+  font: inherit; font-size: 0.95rem; font-weight: 500; cursor: pointer;
+  padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text);
+}
+.switch button:hover { border-color: var(--soft); }
+.switch button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.listing {
+  margin-top: 16px; display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  background: var(--raise); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+}
+.listing .photo { position: relative; overflow: hidden; background: #1c2527; display: grid; place-items: center; padding: 28px; min-width: 0; }
+.listing .photo svg { width: 100%; max-width: 290px; height: auto; display: block; }
+.scanline {
+  position: absolute; left: 0; right: 0; top: 0; height: 70px; pointer-events: none; opacity: 0;
+  background: linear-gradient(180deg, rgba(31, 181, 190, 0) 0%, rgba(31, 181, 190, 0.2) 80%, rgba(31, 181, 190, 0.9) 100%);
+}
+.label-box { opacity: 0; transition: opacity 0.25s; }
+.label-box.on { opacity: 1; }
+.listing .read { padding: 26px 28px 24px; display: grid; gap: 20px; align-content: start; min-width: 0; }
+.listing h3 { font-weight: 700; font-size: 1.45rem; letter-spacing: -0.02em; line-height: 1.15; }
+.listing .meta { color: var(--soft); font-size: 0.95rem; margin-top: 4px; }
+.price { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+.ask { font-weight: 800; font-size: 3.2rem; line-height: 0.9; letter-spacing: -0.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.vs { color: var(--soft); font-size: 0.95rem; line-height: 1.45; }
+.vs b { color: var(--text); font-weight: 600; }
+.range { position: relative; height: 34px; margin-top: 8px; }
+.range .track { position: absolute; left: 0; right: 0; top: 15px; height: 4px; border-radius: 2px; background: var(--line); }
+.range .band { position: absolute; top: 9px; height: 16px; border-radius: 3px; background: rgba(236, 237, 239, 0.16); transition: left 0.5s ease, width 0.5s ease; }
+.range .mid { position: absolute; top: 5px; width: 2px; height: 24px; background: var(--text); transition: left 0.5s ease; }
+.range .dot { position: absolute; top: 9px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(31, 181, 190, 0.22); transition: left 0.9s cubic-bezier(.2,.7,.2,1); }
+.range-note { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--soft); margin-top: -4px; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 22px; margin: 0; }
+.fact { min-width: 0; transition: opacity 0.35s ease, transform 0.35s ease; }
+.fact.wait { opacity: 0; transform: translateY(6px); }
+.facts dt { font-size: 0.85rem; color: var(--soft); }
+.facts dd { margin: 0; font-size: 1rem; font-weight: 500; }
+.fact-wide { grid-column: 1 / -1; }
+.spark { display: block; width: 100%; max-width: 420px; height: auto; margin-top: 6px; overflow: visible; }
+.spark-area { fill: rgba(31, 181, 190, 0.16); }
+.spark-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.9s ease; }
+.spark.undrawn .spark-line { stroke-dashoffset: 1; }
+.spark.undrawn .spark-area, .spark.undrawn .spark-dot { opacity: 0; }
+.spark-area, .spark-dot { transition: opacity 0.5s 0.4s; }
+.spark-dot circle { fill: var(--accent); }
+.spark-dot text { fill: var(--text); font-family: var(--font); font-size: 12px; font-weight: 700; text-anchor: middle; }
+.spark-axis { display: flex; justify-content: space-between; max-width: 420px; font-size: 0.78rem; color: var(--soft); padding-inline: 2px; }
+.spark-base { fill: none; stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: 0.9; transition: opacity 0.5s 0.4s; }
+.spark.undrawn .spark-base { opacity: 0; }
+.spark-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; font-size: 0.82rem; color: var(--soft); }
+.spark-legend .item { display: inline-flex; align-items: center; }
+.spark-legend .sw { display: inline-block; width: 18px; height: 0; margin-right: 6px; vertical-align: middle; border-top: 2.5px solid var(--accent); }
+.spark-legend .sw-base { border-top: 1.5px dashed var(--soft); }
+.spark-link { display: inline-block; margin-top: 6px; font-size: 0.9rem; font-weight: 500; }
+.placeholder-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; border: 1px dashed var(--soft); color: var(--soft); font-size: 0.75rem; font-weight: 500; vertical-align: middle; }
+.ok { color: var(--good); }
+.dd-doubt { color: var(--doubt); }
+.dd-bad { color: var(--reject); }
+.verdict { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--line); }
+.pill { font-weight: 800; font-size: 1rem; padding: 4px 13px; border-radius: 999px; background: var(--accent); color: var(--bg); transition: transform 0.35s cubic-bezier(.3,1.6,.5,1), opacity 0.2s; }
+.pill.doubtful { background: var(--doubt); }
+.pill.reject { background: var(--reject); }
+.why { font-size: 0.92rem; color: var(--soft); transition: opacity 0.4s 0.15s; min-width: 0; flex: 1 1 16rem; }
+.why code { display: block; margin-top: 3px; color: var(--text); }
+.verdict.wait .pill { opacity: 0; transform: scale(1.6) rotate(-6deg); }
+.verdict.wait .why { opacity: 0; }
+.illustrative { margin-top: 12px; font-size: 0.88rem; color: var(--soft); }
+
+/* ---- Sections */
+.part { padding-block: 80px; border-top: 1px solid var(--line); }
+
+/* Steps: a lit track. Icons are decoration: the text is always visible. */
+.steps {
+  list-style: none; margin: 44px 0 0; padding: 0; position: relative;
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 18px;
+}
+.steps::before, .steps::after {
+  content: ""; position: absolute; left: 28px; right: 28px; top: 27px; height: 2px; border-radius: 1px;
+}
+.steps::before { background: var(--line); }
+.steps::after { background: var(--accent); transform-origin: left; transform: scaleX(0); transition: transform 1.6s cubic-bezier(.4,0,.2,1); }
+.steps.run::after { transform: scaleX(1); }
+.step { position: relative; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.icon {
+  position: relative; z-index: 1; width: 56px; height: 56px; border-radius: 16px;
+  display: grid; place-items: center; background: var(--raise); border: 1px solid var(--line); color: var(--dim);
+  transition: color 0.4s, border-color 0.4s, background 0.4s;
+}
+.icon svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon svg * { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.7s ease; }
+.steps.armed .icon svg * { stroke-dashoffset: 1; }
+.steps.run .step .icon svg * { stroke-dashoffset: 0; transition-delay: calc(var(--i) * 210ms); }
+.steps.run .step .icon { color: var(--text); border-color: #35474a; transition-delay: calc(var(--i) * 210ms); }
+.steps.run .step.person .icon { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+.step.person .icon { color: var(--accent); }
+.step h3 { margin-top: 8px; font-weight: 700; font-size: 1.02rem; letter-spacing: -0.01em; line-height: 1.25; }
+.step p { font-size: 0.92rem; line-height: 1.5; color: var(--soft); }
+.step code { font-size: 0.72rem; }
+
+/* Results band: everything measured sits on its own ground */
+.results-band { padding-block: 84px; background: #131a1b; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.results-band .sub-block { margin-top: 56px; }
+.results-band .sub-block + .sub-block { padding-top: 48px; border-top: 1px solid var(--line); }
+.results-band .figures { margin-top: 20px; }
+.results-band .figure { background: var(--bg); }
+.sub { font-weight: 700; font-size: 1.3rem; letter-spacing: -0.015em; }
+.results-band + .part { border-top: 0; }
+.brand-fold { margin-top: 36px; max-width: none; }
+.brand-fold .section-intro { margin-top: 14px; }
+.heat td.empty { background: transparent; color: var(--soft); font-weight: 500; border: 1px dashed var(--line); }
+.heat td.thin { opacity: 0.55; }
+.results-band .section-intro + .heat-scroll, .sub + .section-intro { margin-top: 8px; }
+
+/* Sale-speed heat map */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.heat-scroll { margin-top: 36px; overflow-x: auto; }
+.heat { width: 100%; min-width: 560px; border-collapse: separate; border-spacing: 4px; font-variant-numeric: tabular-nums; }
+.heat th { font-weight: 500; font-size: 0.85rem; color: var(--soft); text-align: center; padding: 0 4px 6px; }
+.heat th:first-child { text-align: left; }
+.heat tbody th { text-align: left; color: var(--text); font-size: 0.98rem; font-weight: 600; padding: 0 12px 0 4px; white-space: nowrap; }
+.heat tbody th small { display: block; font-weight: 400; font-size: 0.78rem; color: var(--soft); font-variant-numeric: normal; }
+.heat td { text-align: center; font-weight: 700; font-size: 1rem; height: 50px; border-radius: 6px; transition: outline-color 0.2s; outline: 2px solid transparent; outline-offset: -2px; }
+.heat tbody tr { cursor: pointer; }
+.heat tbody tr:focus-visible { outline: none; }
+.heat tbody tr:focus-visible th, .heat tbody tr.sel th { color: var(--accent); }
+.heat tbody tr.sel td { outline-color: var(--text); }
+.heat tbody tr.all th { color: var(--dim); font-weight: 500; }
+.heat-detail { margin-top: 18px; min-height: 3.2em; color: var(--dim); max-width: 44rem; }
+.heat-detail b { color: var(--text); font-weight: 600; }
+.heat-note { margin-top: 8px; font-size: 0.85rem; color: var(--soft); max-width: 44rem; }
+
+/* Figures */
+.figures { margin: 44px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.figure { background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 20px 20px 22px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.figure dt { font-weight: 800; font-size: clamp(2.1rem, 3.6vw, 2.8rem); line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.figure dt small { font-size: 0.45em; font-weight: 700; letter-spacing: -0.01em; margin-left: 4px; color: var(--dim); }
+.figure dd { margin: 0; color: var(--dim); font-size: 0.95rem; line-height: 1.45; }
+.figure.accent dt { color: var(--accent); }
+details { margin-top: 22px; max-width: 46rem; }
+summary { cursor: pointer; color: var(--text); font-weight: 600; font-size: 0.98rem; list-style: none; display: inline-flex; align-items: center; gap: 8px; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "+"; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); color: var(--accent); font-weight: 700; }
+details[open] summary::before { content: "–"; }
+.method { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; color: var(--soft); font-size: 0.97rem; }
+.method b { color: var(--text); font-weight: 600; }
+
+/* Principles */
+.principles { margin-top: 40px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 48px; }
+.principle { min-width: 0; padding-left: 16px; border-left: 2px solid var(--line); }
+.principle h3 { font-weight: 700; font-size: 1.1rem; letter-spacing: -0.01em; }
+.principle p { margin-top: 4px; color: var(--soft); font-size: 0.97rem; max-width: 30rem; }
+
+/* Run it */
+.run-grid { margin-top: 36px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 32px; align-items: start; }
+.terminal { background: var(--code-bg); border: 1px solid #3a3f49; border-radius: 10px; overflow: hidden; min-width: 0; }
+.terminal .bar { display: flex; gap: 7px; padding: 10px 14px; border-bottom: 1px solid #23262d; }
+.terminal .bar span { width: 10px; height: 10px; border-radius: 50%; background: #3a3f49; }
+.terminal pre { margin: 0; overflow-x: auto; padding: 16px 20px 18px; font-family: var(--font-code); font-size: 0.86rem; line-height: 1.8; color: var(--code-text); }
+.terminal .c { color: var(--code-note); }
+.terminal .p { color: var(--accent); user-select: none; }
+.run-grid p { color: var(--dim); max-width: 28rem; }
+.run-grid p + p { margin-top: 12px; color: var(--soft); font-size: 0.95rem; }
+
+footer { padding-block: 36px 52px; border-top: 1px solid var(--line); }
+footer p { color: var(--soft); font-size: 0.92rem; }
+.foot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px 24px; flex-wrap: wrap; }
+.foot-links { display: flex; gap: 20px; flex-wrap: wrap; font-size: 0.95rem; }
+
+@media (max-width: 1000px) {
+  .steps { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .steps::before, .steps::after { left: 27px; right: auto; top: 28px; bottom: 28px; width: 2px; height: auto; }
+  .steps::after { transform: scaleY(0); transform-origin: top; }
+  .steps.run::after { transform: scaleY(1); }
+  .step { grid-template-columns: 56px minmax(0, 1fr); column-gap: 18px; }
+  .step .icon { grid-row: span 3; }
+  .step h3 { margin-top: 2px; }
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .listing { grid-template-columns: minmax(0, 1fr); }
+  .listing .read { padding: 22px 20px; }
+  .run-grid { grid-template-columns: minmax(0, 1fr); }
+  .principles { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .hero { padding-block: 48px 56px; }
+  .demo-head { margin-top: 64px; }
+  .part { padding-block: 56px; }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .figures { grid-template-columns: minmax(0, 1fr); }
+  .ask { font-size: 2.7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+</style>
+
+<header class="masthead">
+  <div class="wide">
+    <span class="wordmark">Flair</span>
+    <a href="https://github.com/GuillaumeAbt/Flair">Source code on GitHub</a>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wide">
+      <h1>Spot the underpriced jacket before someone else buys it.</h1>
+      <p class="lede">Flair reads thousands of second-hand jacket listings a day, works out what each one should cost,
+        and hands a person the fifty best deals.</p>
+      <div class="cta">
+        <a class="btn primary" href="#demo">See it read a listing</a>
+        <a class="btn" href="https://github.com/GuillaumeAbt/Flair">Source code</a>
+      </div>
+
+      <div class="demo-head" id="demo">
+        <h2>One listing, read the way Flair reads it</h2>
+        <p class="section-intro">Pick an example. Flair scans the photo, prices the jacket, checks the brand and the
+          defects, then the code gives its verdict.</p>
+      </div>
+      <div class="switch" role="group" aria-label="Example listings">
+        <span>Run Flair on</span>
+        <button type="button" data-ex="deal" aria-pressed="true">a real deal</button>
+        <button type="button" data-ex="defect" aria-pressed="false">an admitted defect</button>
+        <button type="button" data-ex="brand" aria-pressed="false">the wrong brand</button>
+      </div>
+      <article class="listing" id="listing" aria-label="An example listing as Flair reads it" aria-live="polite">
+        <div class="photo">
+          <div class="scanline" id="scanline" aria-hidden="true"></div>
+          <!-- A drawn jacket stands in for the listing photo. -->
+          <svg viewBox="0 0 300 320" role="img" aria-label="Drawing of a jacket with a corduroy collar and flap pockets">
+            <path d="M78 70 L40 120 L22 262 Q30 272 46 268 L62 150 L82 118 Z" fill="var(--jacket-dark)"/>
+            <path d="M222 70 L260 120 L278 262 Q270 272 254 268 L238 150 L218 118 Z" fill="var(--jacket-dark)"/>
+            <path d="M80 62 Q150 44 220 62 L232 290 Q150 302 68 290 Z" fill="var(--jacket)"/>
+            <path d="M150 58 L150 296" stroke="#2c3220" stroke-width="3"/>
+            <path d="M156 60 L156 296" stroke="#5c6644" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <path d="M70 280 Q150 292 230 280" stroke="#2c3220" stroke-width="2" fill="none"/>
+            <rect x="88" y="196" width="48" height="42" rx="3" fill="var(--jacket-dark)"/>
+            <rect x="86" y="190" width="52" height="14" rx="3" fill="#2f3522"/>
+            <rect x="164" y="196" width="48" height="42" rx="3" fill="var(--jacket-dark)"/>
+            <rect x="162" y="190" width="52" height="14" rx="3" fill="#2f3522"/>
+            <circle cx="112" cy="198" r="3" fill="#8a7a55"/>
+            <circle cx="188" cy="198" r="3" fill="#8a7a55"/>
+            <path d="M84 60 Q150 30 216 60 L196 92 Q150 70 104 92 Z" fill="var(--collar)"/>
+            <path d="M100 66 Q150 44 200 66" stroke="#80593a" stroke-width="2" fill="none"/>
+            <path d="M106 74 Q150 54 194 74" stroke="#80593a" stroke-width="2" fill="none"/>
+            <path d="M112 82 Q150 64 188 82" stroke="#80593a" stroke-width="2" fill="none"/>
+            <rect x="136" y="98" width="28" height="12" rx="1" fill="#e9e3d2"/>
+            <rect class="label-box" id="label-box" x="128" y="92" width="44" height="24" rx="2" fill="none" stroke="var(--accent)" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="read">
+          <div>
+            <h3 id="ex-title">Barbour Bedale</h3>
+            <p class="meta" id="ex-meta">Waxed cotton, size M, listed as very good condition</p>
+          </div>
+          <div>
+            <div class="price">
+              <span class="ask" id="ex-ask">€45</span>
+              <span class="vs">similar jackets usually ask <b id="ex-p50">€120</b><br>the cheapest tenth start at <b id="ex-low">€78</b></span>
+            </div>
+            <!-- Scale €0–200: left% = price / 2. -->
+            <div class="range" aria-hidden="true">
+              <div class="track"></div>
+              <div class="band" id="ex-band" style="left: 39%; width: 53.5%"></div>
+              <div class="mid" id="ex-mid" style="left: 60%"></div>
+              <div class="dot" id="ex-dot" style="left: 22.5%"></div>
+            </div>
+            <div class="range-note"><span>€0</span><span>€200</span></div>
+          </div>
+          <dl class="facts">
+            <div class="fact"><dt>Deal score</dt><dd id="ex-score">2.3 (above 1 is a deal)</dd></div>
+            <div class="fact"><dt>Brand on the label</dt><dd id="ex-brand-read" class="ok">Barbour, as declared</dd></div>
+            <div class="fact"><dt>Defects</dt><dd id="ex-defects" class="ok">None seen or admitted</dd></div>
+            <div class="fact fact-wide"><dt id="ex-spark-title">How fast a Barbour Bedale like this sells at €45</dt>
+              <dd>
+                <svg class="spark" id="ex-spark" viewBox="0 0 260 74" aria-describedby="ex-spark-title" role="img">
+                  <path class="spark-base" id="ex-spark-base" d=""/>
+                  <path class="spark-area" id="ex-spark-area" d=""/>
+                  <path class="spark-line" id="ex-spark-line" pathLength="1" d=""/>
+                  <g id="ex-spark-dots"></g>
+                </svg>
+                <div class="spark-axis" aria-hidden="true"><span>30 min</span><span>7 h</span><span>1 day</span><span>2 days</span></div>
+                <div class="spark-legend"><span class="item"><span class="sw sw-this"></span>This jacket</span><span class="item"><span class="sw sw-base"></span><span id="ex-spark-base-label">All jackets at this price</span></span></div>
+                <a href="#h-fast" class="spark-link" id="ex-spark-link">Compare with every price range</a>
+              </dd></div>
+          </dl>
+          <div class="verdict" id="ex-verdict">
+            <span class="pill" id="ex-pill">Deal</span>
+            <p class="why" id="ex-why">No rule fired, so it stays a deal.
+              <code>decide(checks) → "affaire"</code></p>
+          </div>
+        </div>
+      </article>
+      <p class="illustrative">Illustrative listings: the drawings and numbers are examples. The verdict rules are the real
+        ones.</p>
+    </div>
+  </div>
+
+  <section class="part" aria-labelledby="h-how">
+    <div class="wide">
+      <h2 id="h-how">Seven steps, one model call</h2>
+      <p class="section-intro">Rules and frozen encoders do the heavy lifting. The vision model only sees the shortlist,
+        and a person has the last word.</p>
+      <ol class="steps" id="steps">
+        <li class="step" style="--i:0">
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M8 13h20l8 9-8 9H8z"/><path pathLength="1" d="M13 19h11M13 25h7"/></svg></span>
+          <h3>Read</h3><p>Brand, model, material and admitted defects, from the text and the sewn-in labels.</p>
+          <code>extract/</code></li>
+        <li class="step" style="--i:1">
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><rect pathLength="1" x="5" y="10" width="22" height="18" rx="2"/><path pathLength="1" d="M7 25l6-7 5 5 3-3 5 5"/><path pathLength="1" d="M32 12h7M32 18h7M32 24h7M32 30h7"/></svg></span>
+          <h3>See</h3><p>A frozen SigLIP encoder turns the photos into one vector per listing.</p>
+          <code>features/</code></li>
+        <li class="step" style="--i:2">
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M5 26h34"/><rect pathLength="1" x="17" y="20" width="16" height="12" rx="2"/><circle pathLength="1" cx="10" cy="26" r="3.5"/></svg></span>
+          <h3>Price</h3><p>A first LightGBM predicts the usual asking range, calibrated to hold 80% of the time.</p>
+          <code>pricing/model.py</code></li>
+        <li class="step" style="--i:3">
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><circle pathLength="1" cx="22" cy="25" r="12"/><path pathLength="1" d="M22 25l6-6M18 8h8M22 8v5"/></svg></span>
+          <h3>Speed</h3><p>A second LightGBM, a classifier, estimates the chance it sells within a day from its price and brand.</p>
+          <code>pricing/sale.py</code></li>
+        <li class="step" style="--i:4">
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M7 10h30L26 23v10l-8 4V23z"/></svg></span>
+          <h3>Shortlist</h3><p>The fifty listings furthest below their price and quickest to sell.</p>
+          <code>pricing/score.py</code></li>
+        <li class="step" style="--i:5">
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M6 14V8h6M32 8h6v6M38 30v6h-6M12 36H6v-6"/><path pathLength="1" d="M10 22q12-10 24 0q-12 10-24 0z"/><circle pathLength="1" cx="22" cy="22" r="3"/></svg></span>
+          <h3>Inspect</h3><p>Qwen3-VL answers factual questions. Code turns the answers into a verdict.</p>
+          <code>agent/</code></li>
+        <li class="step person" style="--i:6">
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><circle pathLength="1" cx="22" cy="22" r="14"/><path pathLength="1" d="M15 22l5 5 9-10"/></svg></span>
+          <h3>Decide</h3><p>A person reviews the shortlist. Each decision becomes ground truth.</p>
+          <code>app/review.py</code></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="results-band" aria-labelledby="h-results">
+    <div class="wide">
+      <h2 id="h-results">Does it work?</h2>
+      <p class="section-intro">Results, measured on listings never used for tuning, with my own reviews as ground truth.</p>
+      <div class="sub-block" aria-labelledby="h-numbers">
+      <h3 class="sub" id="h-numbers">Four numbers</h3>
+      <dl class="figures">
+        <div class="figure"><dt>25%</dt><dd>median error on the expected asking price</dd></div>
+        <div class="figure accent"><dt>52%</dt><dd>of the shortlist sold within a day</dd></div>
+        <div class="figure"><dt>34/37</dt><dd>of the agent's deals confirmed on a fresh, blind review</dd></div>
+        <div class="figure"><dt>11.5<small>min</small></dt><dd>to inspect a hundred listings on one laptop</dd></div>
+      </dl>
+      <details>
+        <summary>How these were measured</summary>
+        <ul class="method">
+          <li><b>Price.</b> Test set split by date. A single global median is off by 49%; 42% of listings land within 20%.
+            The model predicts a range because the same jacket is listed at different prices.</li>
+          <li><b>Sales.</b> Over the passes I reviewed: 16% of the listings cheaper than usual sold within a day, 52% of the
+            shortlist, 59% of the agent's deals. Sale speed comes from revisiting a sample of listings.</li>
+          <li><b>Sale speed.</b> The classifier ranks sales within a day with an AUC of 0.75 on the validation set,
+            against 0.71 for the relative price alone. Its raw probabilities run high, so the page shows a rank.</li>
+          <li><b>Agent.</b> Fifty listings never used for tuning, reviewed with the agent's opinion hidden. A small sample:
+            earlier, larger reviews gave 75 to 81%.</li>
+          <li><b>Speed.</b> About an hour and a half under Ollama, 11.5 minutes after moving to MLX on an M4, with
+            comparable verdicts.</li>
+          <li><b>Limit.</b> These are asking prices: what a jacket finally sells for is never visible.</li>
+        </ul>
+      </details>
+    </div>
+      <div class="sub-block" aria-labelledby="h-fast">
+      <h3 class="sub" id="h-fast">What sells fast</h3>
+      <p class="section-intro">How quickly jackets sell, by how far their asking price sits from the usual one. Select a
+        row for the number of listings and the uncertainty.</p>
+      <div class="heat-scroll">
+        <table class="heat" id="speed">
+          <caption class="sr-only">Share of tracked listings sold before each revisit, by asking price relative to the usual price</caption>
+          <thead>
+            <tr><th scope="col">Asking price</th><th scope="col">Within 30 min</th><th scope="col">Within 7 hours</th>
+              <th scope="col">Within a day</th><th scope="col">Within 2 days</th></tr>
+          </thead>
+          <tbody id="speed-body"></tbody>
+        </table>
+      </div>
+      <p class="heat-detail" id="speed-detail" aria-live="polite"></p>
+      <p class="heat-note" id="speed-note">Observed shares among tracked listings whose 48-hour horizon has passed, with 90% intervals;
+        asking prices, sales inferred from revisits. Computed by <code>flair eval speed</code>.</p>
+
+      <details class="brand-fold">
+        <summary id="h-brand">By brand, within a day</summary>
+        <p class="section-intro">Select a brand to see the discount it takes to get even odds.</p>
+      <div class="heat-scroll">
+        <table class="heat" id="heat">
+          <caption class="sr-only">Share of jackets sold within a day, by brand and asking price relative to the usual price</caption>
+          <thead>
+            <tr><th scope="col">Brand</th><th scope="col">40% below</th><th scope="col">20% below</th>
+              <th scope="col">Usual price</th><th scope="col">20% above</th><th scope="col">40% above</th></tr>
+          </thead>
+          <tbody id="heat-body"></tbody>
+        </table>
+      </div>
+      <p class="heat-detail" id="heat-detail" aria-live="polite"></p>
+      <p class="heat-note">Logistic fit per brand on 2,044 tracked listings, with 90% bootstrap intervals. Descriptive and
+        on asking prices, with sales inferred from revisits; the shortlist itself uses the classifier.</p>
+      </details>
+    </div>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="h-rules">
+    <div class="wide">
+      <h2 id="h-rules">Built to be trusted</h2>
+      <div class="principles">
+        <div class="principle"><h3>The model reads, the code decides.</h3>
+          <p>The verdict lives in a short module with no model call, so every rule can be read and tested.</p></div>
+        <div class="principle"><h3>Nothing is added without a measurement.</h3>
+          <p>An agent that chose its own close-ups was built, measured and dropped: it found nothing new.</p></div>
+        <div class="principle"><h3>It runs on one laptop.</h3>
+          <p>No paid model, no photo leaves the machine. The tests keep the image and price models in separate processes.</p></div>
+        <div class="principle"><h3>The source is treated with care.</h3>
+          <p>No seller identity is stored, collection is slow and stops if the site pushes back.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="h-run">
+    <div class="wide">
+      <h2 id="h-run">Run it</h2>
+      <div class="run-grid">
+        <div class="terminal">
+          <div class="bar" aria-hidden="true"><span></span><span></span><span></span></div>
+          <pre><code><span class="c"># install, then run the tests</span>
+<span class="p">$ </span>uv sync --all-extras
+<span class="p">$ </span>uv run pytest
+
+<span class="c"># one pass, one process per stage</span>
+<span class="p">$ </span>uv run flair run
+<span class="p">$ </span>uv run flair review</code></pre>
+        </div>
+        <div>
+          <p>An Apple Silicon Mac, Python 3.14 and uv. The tests run anywhere, without the heavy parts.</p>
+          <p>SigLIP 2, LightGBM with conformal intervals, LangGraph, Qwen3-VL on MLX, Apple Vision OCR, FastAPI, MLflow.
+            CI checks lint, formatting and the architecture rules.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wide foot">
+    <p>Flair is a portfolio project by Guillaume, independent and not affiliated with Vinted.</p>
+    <nav class="foot-links" aria-label="Find me">
+      <a href="https://github.com/GuillaumeAbt/Flair">Source code</a>
+      <a href="https://github.com/GuillaumeAbt">GitHub profile</a>
+      <!-- LinkedIn: add the profile address here, e.g. <a href="https://www.linkedin.com/in/…">LinkedIn</a> -->
+    </nav>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Placeholder figures for the price × speed matrix, shown (and labelled) until speed_matrix.json, written by
+  // `flair eval speed`, is published next to the page. They are not measurements.
+  const PLACEHOLDER_SPEED = {
+    placeholder: true,
+    rows: [
+      { label: "30% or more below", n: 140, sold: { "30min": 0.2, "7h": 0.42, "1d": 0.63, "2d": 0.76 } },
+      { label: "10 to 30% below", n: 240, sold: { "30min": 0.14, "7h": 0.33, "1d": 0.52, "2d": 0.66 } },
+      { label: "within 10%", n: 250, sold: { "30min": 0.1, "7h": 0.25, "1d": 0.41, "2d": 0.55 } },
+      { label: "10 to 30% above", n: 180, sold: { "30min": 0.07, "7h": 0.18, "1d": 0.31, "2d": 0.44 } },
+      { label: "30% or more above", n: 230, sold: { "30min": 0.05, "7h": 0.13, "1d": 0.24, "2d": 0.35 } },
+    ],
+  };
+  let speedData = PLACEHOLDER_SPEED;
+  let current = "deal";
+  const speedSelect = {};
+  const bucketOf = (shift) =>
+    shift < -0.3 ? "30% or more below" : shift < -0.1 ? "10 to 30% below" : shift < 0.1 ? "within 10%"
+      : shift < 0.3 ? "10 to 30% above" : "30% or more above";
+
+  // ---- The demo. The verdict follows the same order of rules as agent/decide.py:
+  // wrong brand → reject, admitted defect → doubtful, otherwise → deal.
+  const EXAMPLES = {
+    deal: {
+      title: "Barbour Bedale", meta: "Waxed cotton, size M, listed as very good condition",
+      ask: 45, p50: 120, low: 78, high: 185, score: 2.3, speed: 82, kind: "Barbour Bedale", curve: [0.18, 0.4, 0.61, 0.74],
+      brand: ["Barbour, as declared", "ok"], defects: ["None seen or admitted", "ok"],
+      verdict: ["Deal", ""], code: 'decide(checks) → "affaire"', why: "No rule fired, so it stays a deal.",
+      colors: ["#4d5638", "#3a4129", "#6b4a2e"],
+    },
+    defect: {
+      title: "Carhartt Detroit jacket", meta: "Duck canvas, size L, listed as good condition",
+      ask: 38, p50: 85, low: 55, high: 130, score: 1.9, speed: 74, kind: "Carhartt Detroit", curve: [0.1, 0.24, 0.39, 0.52],
+      brand: ["Carhartt WIP, same brand", "ok"], defects: ["Broken zip, admitted in the text", "dd-doubt"],
+      verdict: ["Doubtful", "doubtful"], code: 'defect_alert(checks) → "douteuse"',
+      why: "The seller admits a defect, so it is flagged instead of recommended.",
+      colors: ["#7a5a35", "#614627", "#3b2a1a"],
+    },
+    brand: {
+      title: "Barbour waxed jacket", meta: "Declared as Barbour, size S, listed as very good condition",
+      ask: 25, p50: 110, low: 70, high: 170, score: 3.3, speed: 88, kind: "jacket", curve: [0.25, 0.48, 0.66, 0.78],
+      brand: ["Pull & Bear, not Barbour", "dd-bad"], defects: ["None seen or admitted", "ok"],
+      verdict: ["Reject", "reject"], code: 'other_brand("Pull & Bear", "barbour") → "a_ecarter"',
+      why: "Another brand is on the label: it is cheap because it is something else.",
+      colors: ["#2c3a52", "#223047", "#4a3a2a"],
+    },
+  };
+  const $ = (id) => document.getElementById(id);
+  const card = $("listing");
+  const facts = [...card.querySelectorAll(".fact")];
+  const pct = (eur) => `${Math.min(100, eur / 2)}%`;
+  const scoreText = (s) => `${s.toFixed(1)} (above 1 is a deal)`;
+  let timers = [];
+  let frames = [];
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const tween = (ms, step) => {
+    const t0 = performance.now();
+    const tick = (now) => {
+      const k = Math.min(1, (now - t0) / ms);
+      step(1 - Math.pow(1 - k, 3));
+      if (k < 1) frames.push(requestAnimationFrame(tick));
+    };
+    frames.push(requestAnimationFrame(tick));
+  };
+  const stop = () => { timers.forEach(clearTimeout); frames.forEach(cancelAnimationFrame); timers = []; frames = []; };
+
+  function fill(ex) {
+    $("ex-title").textContent = ex.title;
+    $("ex-meta").textContent = ex.meta;
+    $("ex-ask").textContent = `€${ex.ask}`;
+    $("ex-p50").textContent = `€${ex.p50}`;
+    $("ex-low").textContent = `€${ex.low}`;
+    $("ex-band").style.left = pct(ex.low);
+    $("ex-band").style.width = `${(ex.high - ex.low) / 2}%`;
+    $("ex-mid").style.left = pct(ex.p50);
+    $("ex-dot").style.left = pct(ex.ask);
+    $("ex-score").textContent = scoreText(ex.score);
+    $("ex-brand-read").textContent = ex.brand[0];
+    $("ex-brand-read").className = ex.brand[1];
+    $("ex-defects").textContent = ex.defects[0];
+    $("ex-defects").className = ex.defects[1];
+    $("ex-pill").textContent = ex.verdict[0];
+    $("ex-pill").className = `pill ${ex.verdict[1]}`;
+    $("ex-why").firstChild.textContent = `${ex.why} `;
+    $("ex-why").querySelector("code").textContent = ex.code;
+    const [body, dark, collar] = ex.colors;
+    card.style.setProperty("--jacket", body);
+    card.style.setProperty("--jacket-dark", dark);
+    card.style.setProperty("--collar", collar);
+    drawSpark(ex);
+  }
+
+  // The listing's sale curve: how fast a jacket like this one sells at its price (30 min, 7 h, 1 day, 2 days).
+  // Illustrative, like the rest of the demo card; the link opens the measured matrix row for its price range.
+  function drawSpark(ex) {
+    const label = bucketOf(ex.ask / ex.p50 - 1);
+    $("ex-spark-title").textContent = `How fast a ${ex.kind} like this sells at €${ex.ask}`;
+    const xs = [16, 89, 162, 236];
+    const vals = ex.curve;
+    if (vals.some((v) => v == null)) {
+      $("ex-spark-line").setAttribute("d", "");
+      $("ex-spark-area").setAttribute("d", "");
+      $("ex-spark-dots").innerHTML = "";
+      return;
+    }
+    const pts = vals.map((v, i) => [xs[i], 62 - v * 48]);
+    const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y.toFixed(1)}`).join(" ");
+    $("ex-spark-line").setAttribute("d", line);
+    $("ex-spark-area").setAttribute("d", `${line} L236 66 L16 66 Z`);
+    const base = (speedData.rows || []).find((r) => r.label === label);
+    const baseVals = ["30min", "7h", "1d", "2d"].map((h) => base?.sold?.[h]);
+    $("ex-spark-base").setAttribute("d", baseVals.some((v) => v == null) ? ""
+      : baseVals.map((v, i) => `${i ? "L" : "M"}${xs[i]} ${(62 - v * 48).toFixed(1)}`).join(" "));
+    const phrase = label === "within 10%" ? "within 10% of their usual price" : `${label} their usual price`;
+    $("ex-spark-base-label").textContent = `All jackets ${phrase}` + (speedData.placeholder ? " (placeholder)" : "");
+    $("ex-spark-dots").innerHTML = pts.map(([x, y], i) =>
+      `<g class="spark-dot"><circle cx="${x}" cy="${y.toFixed(1)}" r="4"/><text x="${x}" y="${(y - 9).toFixed(1)}">${Math.round(vals[i] * 100)}%</text></g>`).join("");
+    $("ex-spark-link").onclick = () => speedSelect[label]?.();
+  }
+
+  function play(key) {
+    current = key;
+    const ex = EXAMPLES[key];
+    stop();
+    document.querySelectorAll(".switch button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ex === key)));
+    fill(ex);
+    if (reduce) return;
+    const scan = $("scanline");
+    const photo = scan.parentElement;
+    facts.forEach((f) => f.classList.add("wait"));
+    $("ex-verdict").classList.add("wait");
+    $("ex-dot").style.transition = "none";
+    $("ex-dot").style.left = pct(ex.p50);
+    $("ex-ask").textContent = "€0";
+    // 1. Scan the photo; the label lights up when the OCR reaches it.
+    scan.style.opacity = "1";
+    tween(1000, (k) => { scan.style.transform = `translateY(${k * (photo.clientHeight + 20) - 70}px)`; });
+    later(420, () => $("label-box").classList.add("on"));
+    later(1050, () => { scan.style.opacity = "0"; });
+    later(1500, () => $("label-box").classList.remove("on"));
+    // 2. The price counts up, then the pin slides from the usual price down to it.
+    tween(800, (k) => { $("ex-ask").textContent = `€${Math.round(k * ex.ask)}`; });
+    later(850, () => { $("ex-dot").style.transition = ""; $("ex-dot").style.left = pct(ex.ask); });
+    // 3. The facts arrive one by one.
+    $("ex-spark").classList.add("undrawn");
+    facts.forEach((f, i) => later(1250 + i * 190, () => {
+      f.classList.remove("wait");
+      if (f.classList.contains("fact-wide")) $("ex-spark").classList.remove("undrawn");
+      if (i === 0) tween(600, (k) => { $("ex-score").textContent = scoreText(k * ex.score); });
+    }));
+    // 4. The verdict is stamped.
+    later(2150, () => $("ex-verdict").classList.remove("wait"));
+  }
+  document.querySelectorAll(".switch button").forEach((b) => b.addEventListener("click", () => play(b.dataset.ex)));
+
+  // ---- Sale-speed heat map. Figures from the per-brand logistic curves (sale.py, brand_curve):
+  // % sold within a day at 40%/20% below, the usual price, 20%/40% above; then the discount for even odds
+  // with its 90% bootstrap interval.
+  const BRANDS = [
+    ["All brands", 2044, [51, 37, 27, 21, 16], [-39, -42, -35]],
+    ["Arc'teryx", 138, [76, 60, 45, 34, 25], [-7, -19, 5]],
+    ["Carhartt", 568, [68, 50, 35, 25, 18], [-20, -27, -15]],
+    ["Alpha Industries", 228, [58, 42, 31, 23, 17], [-31, -43, -21]],
+    ["Barbour", 476, [50, 38, 29, 22, 18], [-40, -50, -32]],
+    ["Sandro", 243, [37, 24, 17, 12, 9], [-54, -65, -45]],
+    ["Belstaff", 133, [26, 14, 8, 5, 4], [-59, -71, -51]],
+  ];
+  const body = $("heat-body");
+  const fmtShift = (v) => (v === 0 ? "the usual price" : `${Math.abs(v)}% ${v < 0 ? "below" : "above"} the usual price`);
+  const cellColor = (p) => {
+    const k = Math.min(1, p / 76);
+    return `rgba(31, 181, 190, ${0.08 + 0.82 * k})`;
+  };
+  function describe(row) {
+    const [name, n, cells, [mid, lo, hi]] = row;
+    const at = name === "All brands" ? "A jacket" : `${/^[AEIOU]/.test(name) ? "An" : "A"} ${name}`;
+    return `<b>${name}</b>, ${n.toLocaleString("en")} tracked listings. ${at} at the usual price sells within a day `
+      + `${cells[2]}% of the time. Even odds take a price ${fmtShift(mid)} `
+      + `(90% interval: ${fmtShift(lo).replace(" the usual price", "")} to ${fmtShift(hi).replace(" the usual price", "")}).`;
+  }
+  BRANDS.forEach((row, i) => {
+    const tr = document.createElement("tr");
+    tr.tabIndex = 0;
+    if (i === 0) tr.className = "all";
+    tr.innerHTML = `<th scope="row">${row[0]}<small>${row[1].toLocaleString("en")} listings</small></th>`
+      + row[2].map((p) => `<td style="background:${cellColor(p)};color:${p >= 40 ? "var(--bg)" : "var(--text)"}">${p}%</td>`).join("");
+    const select = () => {
+      body.querySelectorAll("tr").forEach((r) => r.classList.toggle("sel", r === tr));
+      $("heat-detail").innerHTML = describe(row);
+    };
+    tr.addEventListener("click", select);
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); } });
+    body.appendChild(tr);
+    if (i === 0) select();
+  });
+
+  // ---- Price × speed matrix, read from speed_matrix.json (written by `flair eval speed`) when it is published
+  // next to the page. Until then the grid shows its rows and columns with empty cells: no number is invented.
+  const SPEED_ROWS = ["30% or more below", "10 to 30% below", "within 10%", "10 to 30% above", "30% or more above"];
+  const SPEED_COLS = [["30min", "within 30 minutes"], ["7h", "within 7 hours"], ["1d", "within a day"], ["2d", "within 2 days"]];
+  const speedBody = $("speed-body");
+  const pctText = (x) => `${Math.round(x * 100)}%`;
+  function renderSpeed(data) {
+    const byLabel = Object.fromEntries((data?.rows || []).map((r) => [r.label, r]));
+    speedBody.innerHTML = "";
+    SPEED_ROWS.forEach((label, i) => {
+      const r = byLabel[label];
+      const tr = document.createElement("tr");
+      tr.tabIndex = 0;
+      const head = `<th scope="row">${label[0].toUpperCase() + label.slice(1)}${r ? `<small>${r.n.toLocaleString("en")} listings</small>` : ""}</th>`;
+      const cells = SPEED_COLS.map(([h]) => {
+        const v = r?.sold?.[h];
+        if (v == null) return `<td class="empty">–</td>`;
+        const p = v * 100;
+        return `<td class="${r.thin ? "thin" : ""}" style="background:${cellColor(p)};color:${p >= 40 ? "var(--bg)" : "var(--text)"}">${pctText(v)}</td>`;
+      }).join("");
+      tr.innerHTML = head + cells;
+      const select = () => {
+        speedBody.querySelectorAll("tr").forEach((x) => x.classList.toggle("sel", x === tr));
+        if (!r) {
+          $("speed-detail").textContent = "Waiting for the first run of flair eval speed on the full database.";
+          return;
+        }
+        const parts = SPEED_COLS.map(([h, words]) => {
+          const ci = r.ci90?.[h];
+          return r.sold[h] == null ? null : `${pctText(r.sold[h])} ${words}${ci ? ` (90%: ${pctText(ci[0])} to ${pctText(ci[1])})` : ""}`;
+        }).filter(Boolean);
+        $("speed-detail").innerHTML = `${data?.placeholder ? "Placeholder figures. " : ""}<b>Asking price ${label}</b>, ${r.n.toLocaleString("en")} listings`
+          + `${r.thin ? ", a thin sample" : ""}: ${parts.join(", ")}.`;
+      };
+      tr.addEventListener("click", select);
+      tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); } });
+      speedBody.appendChild(tr);
+      speedSelect[label] = select;
+      if (i === 2) select();
+    });
+  }
+  function setSpeedData(d) {
+    speedData = d;
+    renderSpeed(d);
+    const note = $("speed-note");
+    note.querySelector(".placeholder-tag")?.remove();
+    if (d.placeholder) note.insertAdjacentHTML("afterbegin", '<span class="placeholder-tag">Placeholder figures</span> ');
+    drawSpark(EXAMPLES[current]);
+  }
+  setSpeedData(PLACEHOLDER_SPEED);
+  fetch("speed_matrix.json").then((res) => (res.ok ? res.json() : null)).then((d) => d && setSpeedData(d)).catch(() => {});
+  play("deal");
+
+  // ---- The steps light up in order, once, when the track comes into view. Their text never hides.
+  const steps = $("steps");
+  if (!reduce && "IntersectionObserver" in window) {
+    const box = steps.getBoundingClientRect();
+    if (box.top > window.innerHeight) {
+      steps.classList.add("armed");
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          steps.classList.add("run");
+          io.disconnect();
+        }
+      }, { threshold: 0.35 });
+      io.observe(steps);
+    } else {
+      steps.classList.add("run");
+    }
+  } else {
+    steps.classList.add("run");
+  }
+})();
+</script>
