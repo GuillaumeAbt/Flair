@@ -33,6 +33,7 @@ EVAL: dict[str, tuple[str, str]] = {
     "vision": ("flair.evaluation.eval_vision:main", "train and evaluate the vision heads"),
     "agent": ("flair.evaluation.agent_eval:main", "agent metrics, question by question"),
     "sample": ("flair.evaluation.eval_sample:main", "draw the annotation sets"),
+    "speed": ("flair.evaluation.speed:main", "share sold before each revisit, by relative price"),
     "annotate": ("flair.app.annotate:main", "blind annotation web app"),
 }
 PIPELINE = ("embed", "features", "score", "agent")  # one pass; torch stages first, then LightGBM, then MLX
