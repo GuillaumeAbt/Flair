@@ -9,6 +9,7 @@ Tracking page (`/suivi`): is the collector running, the passes, and all the
 scored deals with the agent's opinion, the review and what the market did with them.
 
     uv run flair review --db data/vinted.sqlite        # http://127.0.0.1:8766
+    uv run flair review --host 0.0.0.0                 # also http://<mac>.local:8766 from the local network
 """
 
 from __future__ import annotations
@@ -175,6 +176,9 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--agent-db", type=Path, default=None, help="défaut : <db>/../agent.sqlite")
     ap.add_argument("--images", type=Path, default=None, help="défaut : <db>/../images")
     ap.add_argument("--port", type=int, default=8766)
+    ap.add_argument(
+        "--host", default="127.0.0.1", help="0.0.0.0 opens the page to the local network (no password: home only)"
+    )
     args = ap.parse_args(argv)
     agent_db = args.agent_db or Paths(args.db).agent_db
     from flair.agent.graph import resume_with_review  # the review resumes the agent's graph when the agent has run
@@ -185,4 +189,4 @@ def main(argv: list[str] | None = None) -> None:
         args.images or Paths(args.db).images,
         on_review=lambda lid, r: resume_with_review(agent_db, lid, r.decision, r.reason, r.note),
     )
-    uvicorn.run(app, host="127.0.0.1", port=args.port)
+    uvicorn.run(app, host=args.host, port=args.port)
