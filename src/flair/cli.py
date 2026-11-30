@@ -26,6 +26,7 @@ COMMANDS: dict[str, tuple[str, tuple[str, ...], str]] = {
     "agent": ("flair.agent.shortlist:main", (), "inspect the shortlist with the local vision model"),
     "review": ("flair.app.review:main", (), "serve the human review page"),
     "niches": ("flair.ingest.niche_selection:main", (), "niche selection report"),
+    "sell": ("flair.agent.sell:main", (), "pre-fill a listing from photos and price it (seller side)"),
 }
 EVAL: dict[str, tuple[str, str]] = {
     "fields": ("flair.evaluation.evaluate:main", "extraction metrics, field by field"),
@@ -34,6 +35,7 @@ EVAL: dict[str, tuple[str, str]] = {
     "agent": ("flair.evaluation.agent_eval:main", "agent metrics, question by question"),
     "sample": ("flair.evaluation.eval_sample:main", "draw the annotation sets"),
     "speed": ("flair.evaluation.speed:main", "share sold before each revisit, by relative price"),
+    "sell": ("flair.evaluation.sell_eval:main", "seller side against what sellers declared"),
     "annotate": ("flair.app.annotate:main", "blind annotation web app"),
 }
 PIPELINE = ("embed", "features", "score", "agent")  # one pass; torch stages first, then LightGBM, then MLX

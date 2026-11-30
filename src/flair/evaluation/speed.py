@@ -5,7 +5,10 @@ Rows: how far the asking price sits from the predicted median (out of sample, as
 Columns: sold before the 30 min, 7 h, 1 day and 2 day revisits, cumulated. Only listings whose 48 h horizon has
 elapsed are counted, so that recent listings do not lean towards "sold".
 
-    uv run flair eval speed --db data/vinted.sqlite --out speed_matrix.json
+Also writes, per brand, the logistic curve P(sold within a day) = σ(a + b·log(price / median)) that `flair sell`
+reads to tell a seller how fast a price sells.
+
+    uv run flair eval speed --db data/vinted.sqlite     # → data/eval/speed_matrix.json
 """
 
 from __future__ import annotations
@@ -69,6 +72,19 @@ def matrix(rel: np.ndarray, outcome: list[str]) -> list[dict[str, Any]]:
     return out
 
 
+def curves(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
+    """Per brand (and "all"), the logistic fit of sold within a day on log(price / median): {n, a, b}."""
+    x, y = np.array([r["rel_price"] for r in rows]), sale.sold_by(rows, "1d")
+    brand = np.array([r["brand"] for r in rows])
+    out = {}
+    for b in ("all", *sale.CURVE_BRANDS):
+        m = np.ones(len(x), bool) if b == "all" else brand == b
+        if m.sum() >= sale.MIN_CURVE:
+            a, slope = sale.logistic(x[m], y[m])
+            out[b] = {"n": int(m.sum()), "a": a, "b": slope}
+    return out
+
+
 def table_text(rows: list[dict[str, Any]]) -> str:
     head = f"{'asking price vs usual':<22}{'n':>6}" + "".join(f"{h:>9}" for h in HORIZONS)
     lines = [head]
@@ -81,8 +97,9 @@ def table_text(rows: list[dict[str, Any]]) -> str:
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Share of tracked listings sold before each revisit, by relative price.")
     ap.add_argument("--db", type=Path, default=Paths.default().db)
-    ap.add_argument("--out", type=Path, default=Path("speed_matrix.json"))
+    ap.add_argument("--out", type=Path, default=None, help="default: <data>/eval/speed_matrix.json")
     args = ap.parse_args(argv)
+    out = args.out or Paths(args.db).eval / "speed_matrix.json"
     cache = Paths(args.db).features_cache
     if not cache.exists():
         raise SystemExit(f"{cache} absent : lancer d'abord flair features")
@@ -98,9 +115,10 @@ def main(argv: list[str] | None = None) -> None:
         "listings": len(rows),
         "horizons": list(HORIZONS),
         "rows": matrix(np.array([r["rel_price"] for r in rows]), [r["speed"] for r in rows]),
+        "brands_1d": curves(rows),
         "note": "Observed shares on asking prices; 'sold' is inferred from revisits. Listings whose 48 h horizon "
         "has elapsed. The predicted median is out of sample.",
     }
-    args.out.write_text(json.dumps(result, indent=1, allow_nan=False))
+    out.write_text(json.dumps(result, indent=1, allow_nan=False))
     print(table_text(result["rows"]))
-    print(f"\n{len(rows)} annonces → {args.out}")
+    print(f"\n{len(rows)} annonces → {out}")
