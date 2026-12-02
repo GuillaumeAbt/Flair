@@ -1,4 +1,5 @@
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flair</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Flair finds second-hand jackets listed well below their expected price, checks them with a local vision model and leaves the decision to a person.">
@@ -248,6 +249,49 @@ details[open] summary::before { content: "–"; }
 .run-grid p { color: var(--dim); max-width: 28rem; }
 .run-grid p + p { margin-top: 12px; color: var(--soft); font-size: 0.95rem; }
 
+/* Sell: three real listings read from their photos */
+.sells { margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.sell { background: var(--raise); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.sell .pics { position: relative; aspect-ratio: 4 / 3.4; background: #1c2527; }
+.sell .pics img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sell .pics .inset { position: absolute; right: 10px; bottom: 10px; width: 44%; height: auto; aspect-ratio: auto; border-radius: 6px; border: 2px solid var(--bg); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
+.sell .body { padding: 18px 20px 20px; display: grid; gap: 14px; align-content: start; }
+.sell .tag { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
+.sell h3 { font-weight: 700; font-size: 1.2rem; letter-spacing: -0.015em; line-height: 1.2; margin-top: 4px; }
+.sell dl { margin: 0; display: grid; gap: 8px; font-size: 0.95rem; }
+.sell dl div { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); gap: 10px; }
+.sell dt { color: var(--soft); }
+.sell dd { margin: 0; color: var(--text); min-width: 0; }
+.sell dd small { display: block; color: var(--soft); font-size: 0.85rem; }
+.sell .ok { color: var(--good); }
+.sell .warn { color: var(--doubt); }
+.sell .bad { color: var(--reject); }
+.sell .odds { display: flex; gap: 6px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.sell .odds span { padding: 3px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); font-size: 0.88rem; }
+.sell .odds span b { font-weight: 700; color: var(--accent); }
+.sell .lesson { padding-top: 12px; border-top: 1px solid var(--line); color: var(--dim); font-size: 0.93rem; line-height: 1.5; }
+.sell-figures .figure dd b { color: var(--text); font-weight: 600; }
+
+/* Where a model, where not */
+.split { margin-top: 36px; width: 100%; border-collapse: collapse; font-size: 0.97rem; }
+.split th { text-align: left; font-weight: 500; font-size: 0.85rem; color: var(--soft); padding: 0 16px 10px 0; border-bottom: 1px solid var(--line); }
+.split td { padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--dim); }
+.split td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
+.split .who { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+.split .llm { background: rgba(31, 181, 190, 0.14); color: var(--accent); }
+.split .ml { background: rgba(143, 199, 154, 0.12); color: var(--good); }
+.split .code { background: rgba(236, 237, 239, 0.08); color: var(--text); }
+.split .person { background: rgba(201, 179, 122, 0.14); color: var(--doubt); }
+
+/* Stories: problem, measurement, decision, figure */
+.stories { margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.story { border: 1px solid var(--line); border-radius: 12px; padding: 20px 20px 22px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.story .big { font-weight: 800; font-size: 2rem; line-height: 1; letter-spacing: -0.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.story .big small { font-size: 0.5em; font-weight: 600; color: var(--dim); letter-spacing: 0; }
+.story h3 { font-weight: 700; font-size: 1.08rem; letter-spacing: -0.01em; }
+.story p { color: var(--soft); font-size: 0.95rem; line-height: 1.5; }
+.story p b { color: var(--dim); font-weight: 600; }
+
 footer { padding-block: 36px 52px; border-top: 1px solid var(--line); }
 footer p { color: var(--soft); font-size: 0.92rem; }
 .foot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px 24px; flex-wrap: wrap; }
@@ -262,12 +306,17 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   .step .icon { grid-row: span 3; }
   .step h3 { margin-top: 2px; }
   .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sells, .stories { grid-template-columns: minmax(0, 1fr); max-width: 34rem; }
 }
 @media (max-width: 760px) {
   .listing { grid-template-columns: minmax(0, 1fr); }
   .listing .read { padding: 22px 20px; }
   .run-grid { grid-template-columns: minmax(0, 1fr); }
   .principles { grid-template-columns: minmax(0, 1fr); }
+  .split thead { display: none; }
+  .split tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .split td { padding: 0; border: 0; }
+  .split td:last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 520px) {
   .hero { padding-block: 48px 56px; }
@@ -490,6 +539,137 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     </div>
   </section>
 
+  <section class="part" aria-labelledby="h-sell">
+    <div class="wide">
+      <h2 id="h-sell">The other side: selling a jacket</h2>
+      <p class="section-intro">Photograph a jacket, get the listing filled in and a price. <code>flair sell</code> reads the
+        photos with the same local vision model; the code sets the condition from the defects seen, the price from past
+        listings of the same model, and the chance of selling within a day from the curves above.</p>
+      <div class="sells">
+        <article class="sell">
+          <div class="pics">
+            <img src="sell/carhartt.jpg" alt="A navy parka with a fleece-lined hood, laid flat" loading="lazy" width="480" height="524">
+            <img class="inset" src="sell/carhartt-label.jpg" alt="Care label reading Carhartt Work in Progress, Mentley Jacket" loading="lazy" width="360" height="360">
+          </div>
+          <div class="body">
+            <div><span class="tag">Read right</span><h3>Carhartt WIP Mentley Jacket, S</h3></div>
+            <dl>
+              <div><dt>Brand, size</dt><dd class="ok">Carhartt, S: as the seller listed it</dd></div>
+              <div><dt>Condition</dt><dd>Very good<small>no defect seen</small></dd></div>
+              <div><dt>Usual price</dt><dd>€58<small>half of past Carhartt listings ask €45 to €80; the seller asked €60</small></dd></div>
+              <div><dt>Sold in a day</dt><dd><div class="odds"><span>€46 <b>47%</b></span><span>€58 <b>33%</b></span><span>€70 <b>24%</b></span></div></dd></div>
+            </dl>
+            <p class="lesson">Brand and model come from the care label. Even odds within a day take €44.</p>
+          </div>
+        </article>
+        <article class="sell">
+          <div class="pics">
+            <img src="sell/boxeur.jpg" alt="A grey checked bomber jacket, laid flat" loading="lazy" width="480" height="851">
+            <img class="inset" src="sell/boxeur-label.jpg" alt="Neck label reading Boxeur des Rues" loading="lazy" width="360" height="269">
+          </div>
+          <div class="body">
+            <div><span class="tag">Listed as Barbour</span><h3>A Boxeur des Rues bomber</h3></div>
+            <dl>
+              <div><dt>Brand</dt><dd class="bad">Boxeur des Rues<small>the listing said Barbour</small></dd></div>
+              <div><dt>Usual price</dt><dd>None given<small>no past listing of the brand to compare with</small></dd></div>
+            </dl>
+            <p class="lesson">At €45 against a Barbour median of €100, it would look like a deal to the buyer side. Reading
+              the label is the check that stops it.</p>
+          </div>
+        </article>
+        <article class="sell">
+          <div class="pics">
+            <img src="sell/alpha.jpg" alt="A khaki N-3B parka with a hood, front view" loading="lazy" width="480" height="640">
+            <img class="inset" src="sell/alpha-pockets.jpg" alt="Close view of the pockets and their dark leather tabs" loading="lazy" width="360" height="149">
+          </div>
+          <div class="body">
+            <div><span class="tag">Read wrong</span><h3>Alpha Industries N-3B parka, L</h3></div>
+            <dl>
+              <div><dt>Defects</dt><dd class="warn">“Black stain” on each pocket<small>in fact the leather tabs of the N-3B</small></dd></div>
+              <div><dt>Condition</dt><dd>Good<small>the seller said very good, rightly</small></dd></div>
+              <div><dt>Usual price</dt><dd>€60<small>past Alpha Industries listings; the seller asked €54</small></dd></div>
+            </dl>
+            <p class="lesson">A design detail read as damage. This is why the condition is only suggested: the seller confirms
+              it in one click.</p>
+          </div>
+        </article>
+      </div>
+      <dl class="figures sell-figures">
+        <div class="figure"><dt>92%</dt><dd>brand read as the seller declared it, often from the label alone</dd></div>
+        <div class="figure"><dt>52%</dt><dd>size right; a quarter of labels can't be read on the photos</dd></div>
+        <div class="figure"><dt>74%</dt><dd>condition right on worn jackets: <b>no better than always saying “very good”</b></dd></div>
+        <div class="figure"><dt>47%</dt><dd>median price error, against 45% for the brand median and 25% for the price model
+          that reads the seller's text</dd></div>
+      </dl>
+      <details>
+        <summary>How these were measured</summary>
+        <ul class="method">
+          <li><b>Sample.</b> A hundred listings drawn at random from the test period, read from their photos alone and
+            compared with what their sellers declared. <code>flair eval sell --n 100 --seed 1</code></li>
+          <li><b>Price.</b> Against the seller's asking price, with comparables taken only from listings seen before.
+            The price model of the buyer side, fed with the photos alone, did no better than the comparables, so the
+            simpler one stays.</li>
+          <li><b>Examples.</b> The three cards are real listings from another draw, as Flair read them; no seller is
+            identified.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="h-split">
+    <div class="wide">
+      <h2 id="h-split">Where a model, and where not</h2>
+      <p class="section-intro">The language model is used where nothing else can read: photos and labels. Everything that
+        decides is code or a measured model, so it can be tested and explained.</p>
+      <table class="split">
+        <thead><tr><th scope="col">Task</th><th scope="col">Done by</th><th scope="col">Why</th></tr></thead>
+        <tbody>
+          <tr><td>Brand, model, material from the text</td><td><span class="who code">Rules</span></td>
+            <td>Free, instant and testable on what sellers write; a model added nothing measurable.</td></tr>
+          <tr><td>Expected price</td><td><span class="who ml">LightGBM</span></td>
+            <td>Trained on thousands of listings, with intervals calibrated to hold 80% of the time.</td></tr>
+          <tr><td>Brand on the label, visible defects</td><td><span class="who llm">Qwen3-VL</span></td>
+            <td>Only a vision model reads a crumpled label or spots a hole.</td></tr>
+          <tr><td>Deal or not, condition</td><td><span class="who code">Code</span></td>
+            <td>The model answers factual questions; a short rule module turns the facts into a verdict.</td></tr>
+          <tr><td>Why this price</td><td><span class="who code">Code</span></td>
+            <td>The explanation is written from the computed figures, so it can't invent one.</td></tr>
+          <tr><td>The last word</td><td><span class="who person">A person</span></td>
+            <td>Each review becomes ground truth for the next measurement.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="h-stories">
+    <div class="wide">
+      <h2 id="h-stories">Three decisions, measured</h2>
+      <div class="stories">
+        <div class="story">
+          <span class="big">19% <small>→ 74%</small></span>
+          <h3>The model stopped choosing the condition</h3>
+          <p><b>Problem.</b> Asked for one of Vinted's five conditions, the vision model said “good” 87 times in a hundred,
+            while seeing a defect on two jackets. <b>Decision.</b> It now only lists defects; the code sets the condition.
+            <b>Limit.</b> 74% is what “always very good” scores: light wear barely shows on photos.</p>
+        </div>
+        <div class="story">
+          <span class="big">47% <small>vs 25%</small></span>
+          <h3>Photos alone don't price a jacket</h3>
+          <p><b>Problem.</b> Pricing from the photos only. <b>Measurement.</b> Past listings of the same model err by 47%,
+            the brand median by 45%, and the full price model fed the photos alone did no better. With the seller's own
+            text, that model errs by 25%. <b>Decision.</b> Keep the comparables: as good, explained in one sentence.</p>
+        </div>
+        <div class="story">
+          <span class="big">90 <small>→ 11.5 min</small></span>
+          <h3>Same verdicts, eight times faster</h3>
+          <p><b>Problem.</b> Inspecting a hundred listings under Ollama took about an hour and a half. <b>Decision.</b>
+            Move Qwen3-VL to MLX on the Mac's GPU. <b>Measurement.</b> 11.5 minutes, with comparable verdicts on the same
+            listings: a shortlist can now be checked every two hours.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="part" aria-labelledby="h-rules">
     <div class="wide">
       <h2 id="h-rules">Built to be trusted</h2>
@@ -518,7 +698,10 @@ footer p { color: var(--soft); font-size: 0.92rem; }
 
 <span class="c"># one pass, one process per stage</span>
 <span class="p">$ </span>uv run flair run
-<span class="p">$ </span>uv run flair review</code></pre>
+<span class="p">$ </span>uv run flair review
+
+<span class="c"># the seller side: a listing from photos</span>
+<span class="p">$ </span>uv run flair sell front.jpg back.jpg label.jpg</code></pre>
         </div>
         <div>
           <p>An Apple Silicon Mac, Python 3.14 and uv. The tests run anywhere, without the heavy parts.</p>
@@ -535,9 +718,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     <p>Flair is a portfolio project by Guillaume, independent and not affiliated with Vinted.</p>
     <nav class="foot-links" aria-label="Find me">
       <a href="https://github.com/GuillaumeAbt/Flair">Source code</a>
-      <a href="https://github.com/GuillaumeAbt">GitHub profile</a>
-      <!-- LinkedIn: add the profile address here, e.g. <a href="https://www.linkedin.com/in/…">LinkedIn</a> -->
-    </nav>
+      <a href="https://github.com/GuillaumeAbt">GitHub profile</a>    </nav>
   </div>
 </footer>
 
