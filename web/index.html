@@ -10,7 +10,7 @@
 /*
   Layout: dark and high-contrast, one type family from top to bottom (Schibsted Grotesk; code in the system mono).
   The page reads in four beats, each shorter than the last: a live demo of one listing, the seven steps as a lit
-  track, four figures with their method folded away, then how to run it. Teal (Vinted's colour, in dark mode) marks money, deals and progress.
+  track, four figures with their method folded away, then how to run it. Teal marks money, deals and progress.
   A deliberate single dark look: it does not switch with the viewer's theme.
 */
 :root {
@@ -20,7 +20,7 @@
   --text: #ecedef;
   --dim: #c4c8cf;       /* lede and secondary text */
   --soft: #9aa0aa;
-  --accent: #1fb5be;   /* Vinted teal, brightened for a dark ground */
+  --accent: #1fb5be;   /* teal, brightened for a dark ground */
   --accent-deep: #007782;
   --good: #8fc79a;
   --doubt: #c9b37a;
@@ -251,10 +251,13 @@ details[open] summary::before { content: "–"; }
 
 /* Sell: three real listings read from their photos */
 .sells { margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.sell { background: var(--raise); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; min-width: 0; }
-.sell .pics { position: relative; aspect-ratio: 4 / 3.4; background: #1c2527; }
-.sell .pics img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.sell .pics .inset { position: absolute; right: 10px; bottom: 10px; width: 44%; height: auto; aspect-ratio: auto; border-radius: 6px; border: 2px solid var(--bg); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
+.sell { background: var(--raise); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; min-width: 0; }
+.sell .seen { padding: 16px 20px; background: var(--bg); border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.sell .seen .label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
+.sell .seen ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 0.92rem; color: var(--dim); line-height: 1.45; }
+.sell .seen li { padding-left: 14px; position: relative; }
+.sell .seen li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.sell .seen q { color: var(--text); }
 .sell .body { padding: 18px 20px 20px; display: grid; gap: 14px; align-content: start; }
 .sell .tag { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
 .sell h3 { font-weight: 700; font-size: 1.2rem; letter-spacing: -0.015em; line-height: 1.2; margin-top: 4px; }
@@ -547,9 +550,12 @@ footer p { color: var(--soft); font-size: 0.92rem; }
         listings of the same model, and the chance of selling within a day from the curves above.</p>
       <div class="sells">
         <article class="sell">
-          <div class="pics">
-            <img src="sell/carhartt.jpg" alt="A navy parka with a fleece-lined hood, laid flat" loading="lazy" width="480" height="524">
-            <img class="inset" src="sell/carhartt-label.jpg" alt="Care label reading Carhartt Work in Progress, Mentley Jacket" loading="lazy" width="360" height="360">
+          <div class="seen">
+            <span class="label">The seller's photos</span>
+            <ul>
+              <li>A navy parka with a fleece-lined hood, laid flat</li>
+              <li>The care label: <q>Carhartt Work in Progress, Mentley Jacket</q></li>
+            </ul>
           </div>
           <div class="body">
             <div><span class="tag">Read right</span><h3>Carhartt WIP Mentley Jacket, S</h3></div>
@@ -563,9 +569,12 @@ footer p { color: var(--soft); font-size: 0.92rem; }
           </div>
         </article>
         <article class="sell">
-          <div class="pics">
-            <img src="sell/boxeur.jpg" alt="A grey checked bomber jacket, laid flat" loading="lazy" width="480" height="851">
-            <img class="inset" src="sell/boxeur-label.jpg" alt="Neck label reading Boxeur des Rues" loading="lazy" width="360" height="269">
+          <div class="seen">
+            <span class="label">The seller's photos</span>
+            <ul>
+              <li>A grey checked bomber jacket, laid flat</li>
+              <li>The neck label: <q>Boxeur des Rues</q></li>
+            </ul>
           </div>
           <div class="body">
             <div><span class="tag">Listed as Barbour</span><h3>A Boxeur des Rues bomber</h3></div>
@@ -578,9 +587,12 @@ footer p { color: var(--soft); font-size: 0.92rem; }
           </div>
         </article>
         <article class="sell">
-          <div class="pics">
-            <img src="sell/alpha.jpg" alt="A khaki N-3B parka with a hood, front view" loading="lazy" width="480" height="640">
-            <img class="inset" src="sell/alpha-pockets.jpg" alt="Close view of the pockets and their dark leather tabs" loading="lazy" width="360" height="149">
+          <div class="seen">
+            <span class="label">The seller's photos</span>
+            <ul>
+              <li>A khaki N-3B parka with a hood, front view</li>
+              <li>The pockets, each with a dark leather tab</li>
+            </ul>
           </div>
           <div class="body">
             <div><span class="tag">Read wrong</span><h3>Alpha Industries N-3B parka, L</h3></div>
@@ -648,7 +660,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
         <div class="story">
           <span class="big">19% <small>→ 74%</small></span>
           <h3>The model stopped choosing the condition</h3>
-          <p><b>Problem.</b> Asked for one of Vinted's five conditions, the vision model said “good” 87 times in a hundred,
+          <p><b>Problem.</b> Asked for one of the platform's five conditions, the vision model said “good” 87 times in a hundred,
             while seeing a defect on two jackets. <b>Decision.</b> It now only lists defects; the code sets the condition.
             <b>Limit.</b> 74% is what “always very good” scores: light wear barely shows on photos.</p>
         </div>
@@ -715,7 +727,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
 
 <footer>
   <div class="wide foot">
-    <p>Flair is a portfolio project by Guillaume, independent and not affiliated with Vinted.</p>
+    <p>Flair is a portfolio project by Guillaume, independent and not affiliated with any marketplace.</p>
     <nav class="foot-links" aria-label="Find me">
       <a href="https://github.com/GuillaumeAbt/Flair">Source code</a>
       <a href="https://github.com/GuillaumeAbt">GitHub profile</a>    </nav>
