@@ -247,7 +247,7 @@ code { font-family: var(--font-code); font-size: 0.8em; color: var(--soft); over
 /* Figures */
 .figures { margin: 44px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 .figure { background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 20px 20px 22px; display: grid; gap: 8px; align-content: start; min-width: 0; }
-.figure dt { font-weight: 800; font-size: clamp(2.1rem, 3.6vw, 2.8rem); line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.figure dt { font-weight: 800; font-size: clamp(2.1rem, 3.6vw, 2.8rem); line-height: 1; letter-spacing: -0.035em; font-variant-numeric: proportional-nums; }
 .figure dt small { font-size: 0.45em; font-weight: 700; letter-spacing: -0.01em; margin-left: 4px; color: var(--dim); }
 .figure dd { margin: 0; color: var(--dim); font-size: 0.95rem; line-height: 1.45; }
 .figure.accent dt { color: var(--accent); }
@@ -277,9 +277,44 @@ details[open] summary::before { content: "–"; }
 .run-grid p + p { margin-top: 12px; color: var(--soft); font-size: 0.95rem; }
 
 /* Sell: three real listings read from their photos */
-.sells { margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.sells { margin-top: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.sells-head { margin-top: 64px; }
+.sell-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ---- Seller side: what price to ask */
+.pricer { margin-top: 36px; background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 24px 28px; display: grid; gap: 18px; }
+.brand-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.brand-pick button {
+  font: inherit; font-size: 0.92rem; font-weight: 500; cursor: pointer;
+  padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text);
+}
+.brand-pick button:hover { border-color: var(--soft); }
+.brand-pick button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.pricer-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+.pricer-control { display: grid; gap: 10px; }
+.pricer-control label { font-size: 0.85rem; color: var(--soft); }
+.pricer-control output { font-weight: 700; font-size: 1.35rem; letter-spacing: -0.015em; }
+.pricer-control input[type="range"] { width: 100%; accent-color: var(--accent); margin: 6px 0 0; }
+.range-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 0.78rem; color: var(--soft); }
+.pricer-result { display: grid; gap: 4px; min-width: 0; }
+.pricer-result > b { font-weight: 800; font-size: 3.2rem; line-height: 0.95; letter-spacing: -0.03em; color: var(--accent); }
+.pricer-result > span { color: var(--dim); }
+.odds-curve { width: 100%; max-width: 360px; height: auto; margin-top: 12px; overflow: visible; }
+.odds-curve .half { stroke: var(--soft); stroke-width: 1; stroke-dasharray: 4 4; }
+.odds-curve .half-label { fill: var(--soft); font-family: var(--font); font-size: 10px; text-anchor: end; }
+.odds-curve .curve { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; }
+.odds-curve .dot { fill: var(--accent); stroke: var(--raise); stroke-width: 3; transition: cx 0.2s, cy 0.2s; }
+.pricer .even { margin-top: 8px; color: var(--dim); font-size: 0.95rem; }
+.pricer-note { font-size: 0.85rem; color: var(--soft); }
+.sell-steps { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.sell-steps li { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.sell-steps h3 { margin-top: 6px; font-weight: 700; font-size: 1.02rem; letter-spacing: -0.01em; }
+.sell-steps p { font-size: 0.92rem; line-height: 1.5; color: var(--soft); }
+.sell-steps code { font-size: 0.72rem; }
+.sell-steps .icon { color: var(--text); }
 .sell { background: var(--raise); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; min-width: 0; }
-.sell .seen { padding: 16px 20px; background: var(--bg); border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.sell .seen { padding: 16px 20px; background: var(--bg); border-bottom: 1px solid var(--line); display: grid; gap: 8px; align-content: start; }
+.sell q:lang(fr) { quotes: "«\00a0" "\00a0»"; }
 .sell .seen .label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
 .sell .seen ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 0.92rem; color: var(--dim); line-height: 1.45; }
 .sell .seen li { padding-left: 14px; position: relative; }
@@ -314,13 +349,6 @@ details[open] summary::before { content: "–"; }
 .split .person { background: rgba(201, 179, 122, 0.14); color: var(--doubt); }
 
 /* Stories: problem, measurement, decision, figure */
-.stories { margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.story { border: 1px solid var(--line); border-radius: 12px; padding: 20px 20px 22px; display: grid; gap: 10px; align-content: start; min-width: 0; }
-.story .big { font-weight: 800; font-size: 2rem; line-height: 1; letter-spacing: -0.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
-.story .big small { font-size: 0.5em; font-weight: 600; color: var(--dim); letter-spacing: 0; }
-.story h3 { font-weight: 700; font-size: 1.08rem; letter-spacing: -0.01em; }
-.story p { color: var(--soft); font-size: 0.95rem; line-height: 1.5; }
-.story p b { color: var(--dim); font-weight: 600; }
 
 footer { padding-block: 36px 52px; border-top: 1px solid var(--line); }
 footer p { color: var(--soft); font-size: 0.92rem; }
@@ -336,7 +364,9 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   .step .icon { grid-row: span 3; }
   .step h3 { margin-top: 2px; }
   .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sells, .stories { grid-template-columns: minmax(0, 1fr); max-width: 34rem; }
+  .sells { grid-template-columns: minmax(0, 1fr); max-width: 34rem; }
+  .pricer-body, .sell-steps { grid-template-columns: minmax(0, 1fr); }
+  .pricer { padding: 20px; }
 }
 @media (max-width: 760px) {
   .listing { grid-template-columns: minmax(0, 1fr); }
@@ -379,21 +409,20 @@ footer p { color: var(--soft); font-size: 0.92rem; }
 <main>
   <div class="hero">
     <div class="wide">
-      <h1><span lang="fr">Repérer la veste sous-évaluée avant qu'un autre l'achète.</span><span lang="en">Spot the underpriced jacket before someone else buys it.</span></h1>
-      <p class="lede"><span lang="fr">Flair lit chaque jour des milliers d'annonces de vestes d'occasion, estime ce que chacune devrait
-        coûter et confie à une personne les cinquante meilleures affaires. Dans l'autre sens, il remplit une annonce à
-        partir des photos d'un vendeur et en propose le prix.</span><span lang="en">Flair reads thousands of second-hand jacket listings a day,
-        works out what each one should cost, and hands a person the fifty best deals. The other way round, it fills in
-        a listing from a seller's photos and prices it.</span></p>
+      <h1><span lang="fr">Acheter moins cher, vendre plus vite.</span><span lang="en">Buy for less. Sell faster.</span></h1>
+      <p class="lede"><span lang="fr">Flair estime le juste prix des vestes d'occasion. Côté acheteur, il repère les meilleures
+        affaires&nbsp;; côté vendeur, il remplit l'annonce à partir des photos.</span><span lang="en">Flair works out the fair price
+        of second-hand jackets. For buyers, it spots the best deals; for sellers, it fills in the listing from the
+        photos.</span></p>
       <div class="cta">
-        <a class="btn primary" href="#demo"><span lang="fr">Le voir lire une annonce</span><span lang="en">See it read a listing</span></a>
+        <a class="btn primary" href="#demo"><span lang="fr">Voir la démo</span><span lang="en">See it read a listing</span></a>
         <a class="btn" href="https://github.com/GuillaumeAbt/Flair"><span lang="fr">Code source</span><span lang="en">Source code</span></a>
       </div>
       <div class="tabs" role="tablist" aria-label="Les deux côtés de Flair" data-aria-en="Two sides of Flair">
         <button class="tab" type="button" role="tab" id="tab-buy" aria-controls="buy" aria-selected="true">
-          <b><span lang="fr">Acheter</span><span lang="en">Buying</span></b><span class="tab-sub"><span lang="fr">trouver la veste sous-évaluée</span><span lang="en">find the underpriced jacket</span></span></button>
+          <b><span lang="fr">Acheter</span><span lang="en">Buying</span></b><span class="tab-sub"><span lang="fr">repérer les annonces sous leur prix</span><span lang="en">spot listings below their price</span></span></button>
         <button class="tab" type="button" role="tab" id="tab-sell" aria-controls="sell" aria-selected="false" tabindex="-1">
-          <b><span lang="fr">Vendre</span><span lang="en">Selling</span></b><span class="tab-sub"><span lang="fr">mettre une veste en vente depuis ses photos</span><span lang="en">list a jacket from its photos</span></span></button>
+          <b><span lang="fr">Vendre</span><span lang="en">Selling</span></b><span class="tab-sub"><span lang="fr">remplir l'annonce à partir des photos</span><span lang="en">list a jacket from its photos</span></span></button>
       </div>
     </div>
   </div>
@@ -402,16 +431,15 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   <div class="demo-block">
     <div class="wide">
       <div class="demo-head" id="demo">
-        <h2><span lang="fr">Une annonce, lue comme Flair la lit</span><span lang="en">One listing, read the way Flair reads it</span></h2>
-        <p class="section-intro"><span lang="fr">Choisissez un exemple. Flair parcourt la photo, estime le prix de la veste, vérifie la
-          marque et les défauts, puis le code rend son verdict.</span><span lang="en">Pick an example. Flair scans the photo, prices the jacket,
+        <h2><span lang="fr">Une annonce passée au crible</span><span lang="en">One listing, read the way Flair reads it</span></h2>
+        <p class="section-intro"><span lang="fr">Choisissez un exemple&nbsp;: Flair analyse la photo, estime le prix, vérifie la marque et les défauts, puis le code tranche.</span><span lang="en">Pick an example. Flair scans the photo, prices the jacket,
           checks the brand and the defects, then the code gives its verdict.</span></p>
       </div>
       <div class="switch" role="group" aria-label="Annonces d'exemple" data-aria-en="Example listings">
-        <span><span lang="fr">Lancer Flair sur</span><span lang="en">Run Flair on</span></span>
+        <span><span lang="fr">Tester Flair sur</span><span lang="en">Run Flair on</span></span>
         <button type="button" data-ex="deal" aria-pressed="true"><span lang="fr">une vraie affaire</span><span lang="en">a real deal</span></button>
-        <button type="button" data-ex="defect" aria-pressed="false"><span lang="fr">un défaut avoué</span><span lang="en">an admitted defect</span></button>
-        <button type="button" data-ex="brand" aria-pressed="false"><span lang="fr">la mauvaise marque</span><span lang="en">the wrong brand</span></button>
+        <button type="button" data-ex="defect" aria-pressed="false"><span lang="fr">un défaut signalé</span><span lang="en">an admitted defect</span></button>
+        <button type="button" data-ex="brand" aria-pressed="false"><span lang="fr">une fausse marque</span><span lang="en">the wrong brand</span></button>
       </div>
       <article class="listing" id="listing" aria-label="Une annonce d'exemple, lue par Flair" data-aria-en="An example listing as Flair reads it" aria-live="polite">
         <div class="photo">
@@ -446,7 +474,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
           <div>
             <div class="price">
               <span class="ask" id="ex-ask"></span>
-              <span class="vs"><span lang="fr">les vestes semblables demandent d'habitude</span><span lang="en">similar jackets usually ask</span> <b id="ex-p50"></b><br><span lang="fr">le dixième le moins cher commence à</span><span lang="en">the cheapest tenth start at</span> <b id="ex-low"></b></span>
+              <span class="vs"><span lang="fr">les vestes comparables s'affichent en général à</span><span lang="en">similar jackets usually ask</span> <b id="ex-p50"></b><br><span lang="fr">les 10&nbsp;% les moins chères à partir de</span><span lang="en">the cheapest tenth start at</span> <b id="ex-low"></b></span>
             </div>
             <!-- Scale €0–200: left% = price / 2. -->
             <div class="range" aria-hidden="true">
@@ -458,8 +486,8 @@ footer p { color: var(--soft); font-size: 0.92rem; }
             <div class="range-note"><span><span lang="fr">0 €</span><span lang="en">€0</span></span><span><span lang="fr">200 €</span><span lang="en">€200</span></span></div>
           </div>
           <dl class="facts">
-            <div class="fact"><dt><span lang="fr">Score d'affaire</span><span lang="en">Deal score</span></dt><dd id="ex-score"></dd></div>
-            <div class="fact"><dt><span lang="fr">Marque sur l'étiquette</span><span lang="en">Brand on the label</span></dt><dd id="ex-brand-read" class="ok"></dd></div>
+            <div class="fact"><dt><span lang="fr">Indice d'affaire</span><span lang="en">Deal score</span></dt><dd id="ex-score"></dd></div>
+            <div class="fact"><dt><span lang="fr">Marque lue sur l'étiquette</span><span lang="en">Brand on the label</span></dt><dd id="ex-brand-read" class="ok"></dd></div>
             <div class="fact"><dt><span lang="fr">Défauts</span><span lang="en">Defects</span></dt><dd id="ex-defects" class="ok"></dd></div>
             <div class="fact fact-wide"><dt id="ex-spark-title"></dt>
               <dd>
@@ -471,7 +499,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
                 </svg>
                 <div class="spark-axis" aria-hidden="true"><span>30 min</span><span>7 h</span><span><span lang="fr">1 jour</span><span lang="en">1 day</span></span><span><span lang="fr">2 jours</span><span lang="en">2 days</span></span></div>
                 <div class="spark-legend"><span class="item"><span class="sw sw-this"></span><span lang="fr">Cette veste</span><span lang="en">This jacket</span></span><span class="item"><span class="sw sw-base"></span><span id="ex-spark-base-label"></span></span></div>
-                <a href="#h-fast" class="spark-link" id="ex-spark-link"><span lang="fr">Comparer avec toutes les tranches de prix</span><span lang="en">Compare with every price range</span></a>
+                <a href="#h-fast" class="spark-link" id="ex-spark-link"><span lang="fr">Voir toutes les tranches de prix</span><span lang="en">Compare with every price range</span></a>
               </dd></div>
           </dl>
           <div class="verdict" id="ex-verdict">
@@ -481,8 +509,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
           </div>
         </div>
       </article>
-      <p class="illustrative"><span lang="fr">Annonces d'illustration : les dessins et les chiffres sont des exemples. Les règles du
-        verdict sont les vraies.</span><span lang="en">Illustrative listings: the drawings and numbers are examples. The verdict rules are the
+      <p class="illustrative"><span lang="fr">Exemples fictifs&nbsp;: les dessins et les chiffres sont illustratifs. Les règles de décision, elles, sont les vraies.</span><span lang="en">Illustrative listings: the drawings and numbers are examples. The verdict rules are the
         real ones.</span></p>
     </div>
   </div>
@@ -490,37 +517,36 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   <section class="part" aria-labelledby="h-how">
     <div class="wide">
       <h2 id="h-how"><span lang="fr">Sept étapes, un seul appel au modèle</span><span lang="en">Seven steps, one model call</span></h2>
-      <p class="section-intro"><span lang="fr">Des règles et des encodeurs figés font le gros du travail. Le modèle de vision ne voit que
-        la shortlist, et une personne a le dernier mot.</span><span lang="en">Rules and frozen encoders do the heavy lifting. The vision model
+      <p class="section-intro"><span lang="fr">L'essentiel du travail repose sur des règles et des encodeurs pré-entraînés. Le modèle de vision n'intervient que sur la shortlist, et c'est un humain qui tranche.</span><span lang="en">Rules and frozen encoders do the heavy lifting. The vision model
         only sees the shortlist, and a person has the last word.</span></p>
       <ol class="steps" id="steps">
         <li class="step" style="--i:0">
           <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M8 13h20l8 9-8 9H8z"/><path pathLength="1" d="M13 19h11M13 25h7"/></svg></span>
-          <h3><span lang="fr">Lire</span><span lang="en">Read</span></h3><p><span lang="fr">Marque, modèle, matière et défauts avoués, depuis le texte et les étiquettes cousues.</span><span lang="en">Brand, model, material and admitted defects, from the text and the sewn-in labels.</span></p>
+          <h3><span lang="fr">Lire</span><span lang="en">Read</span></h3><p><span lang="fr">Marque, modèle, matière et défauts signalés, tirés du texte et des étiquettes cousues.</span><span lang="en">Brand, model, material and admitted defects, from the text and the sewn-in labels.</span></p>
           <code>extract/</code></li>
         <li class="step" style="--i:1">
           <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><rect pathLength="1" x="5" y="10" width="22" height="18" rx="2"/><path pathLength="1" d="M7 25l6-7 5 5 3-3 5 5"/><path pathLength="1" d="M32 12h7M32 18h7M32 24h7M32 30h7"/></svg></span>
-          <h3><span lang="fr">Voir</span><span lang="en">See</span></h3><p><span lang="fr">Un encodeur SigLIP figé transforme les photos en un vecteur par annonce.</span><span lang="en">A frozen SigLIP encoder turns the photos into one vector per listing.</span></p>
+          <h3><span lang="fr">Voir</span><span lang="en">See</span></h3><p><span lang="fr">Un encodeur SigLIP pré-entraîné résume les photos de chaque annonce en un vecteur.</span><span lang="en">A frozen SigLIP encoder turns the photos into one vector per listing.</span></p>
           <code>features/</code></li>
         <li class="step" style="--i:2">
           <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M5 26h34"/><rect pathLength="1" x="17" y="20" width="16" height="12" rx="2"/><circle pathLength="1" cx="10" cy="26" r="3.5"/></svg></span>
-          <h3><span lang="fr">Prix</span><span lang="en">Price</span></h3><p><span lang="fr">Un premier LightGBM prédit la fourchette de prix habituelle, calibrée pour tenir 80&nbsp;% du temps.</span><span lang="en">A first LightGBM predicts the usual asking range, calibrated to hold 80% of the time.</span></p>
+          <h3><span lang="fr">Prix</span><span lang="en">Price</span></h3><p><span lang="fr">Un premier LightGBM prédit la fourchette de prix habituelle, calibrée pour être juste 80&nbsp;% du temps.</span><span lang="en">A first LightGBM predicts the usual asking range, calibrated to hold 80% of the time.</span></p>
           <code>pricing/model.py</code></li>
         <li class="step" style="--i:3">
           <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><circle pathLength="1" cx="22" cy="25" r="12"/><path pathLength="1" d="M22 25l6-6M18 8h8M22 8v5"/></svg></span>
-          <h3><span lang="fr">Vitesse</span><span lang="en">Speed</span></h3><p><span lang="fr">Un second LightGBM, un classifieur, estime la chance qu'elle parte en un jour d'après son prix et sa marque.</span><span lang="en">A second LightGBM, a classifier, estimates the chance it sells within a day from its price and brand.</span></p>
+          <h3><span lang="fr">Vitesse</span><span lang="en">Speed</span></h3><p><span lang="fr">Un second LightGBM estime la probabilité qu'elle se vende dans la journée, selon son prix et sa marque.</span><span lang="en">A second LightGBM, a classifier, estimates the chance it sells within a day from its price and brand.</span></p>
           <code>pricing/sale.py</code></li>
         <li class="step" style="--i:4">
           <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M7 10h30L26 23v10l-8 4V23z"/></svg></span>
-          <h3>Shortlist</h3><p><span lang="fr">Les cinquante annonces les plus en dessous de leur prix et les plus rapides à partir.</span><span lang="en">The fifty listings furthest below their price and quickest to sell.</span></p>
+          <h3>Shortlist</h3><p><span lang="fr">Les cinquante annonces les plus bradées et les plus susceptibles de partir vite.</span><span lang="en">The fifty listings furthest below their price and quickest to sell.</span></p>
           <code>pricing/score.py</code></li>
         <li class="step" style="--i:5">
           <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M6 14V8h6M32 8h6v6M38 30v6h-6M12 36H6v-6"/><path pathLength="1" d="M10 22q12-10 24 0q-12 10-24 0z"/><circle pathLength="1" cx="22" cy="22" r="3"/></svg></span>
-          <h3><span lang="fr">Inspecter</span><span lang="en">Inspect</span></h3><p><span lang="fr">Qwen3-VL répond à des questions factuelles. Le code transforme les réponses en verdict.</span><span lang="en">Qwen3-VL answers factual questions. Code turns the answers into a verdict.</span></p>
+          <h3><span lang="fr">Inspecter</span><span lang="en">Inspect</span></h3><p><span lang="fr">Qwen3-VL répond à des questions factuelles&nbsp;; le code en tire un verdict.</span><span lang="en">Qwen3-VL answers factual questions. Code turns the answers into a verdict.</span></p>
           <code>agent/</code></li>
         <li class="step person" style="--i:6">
           <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><circle pathLength="1" cx="22" cy="22" r="14"/><path pathLength="1" d="M15 22l5 5 9-10"/></svg></span>
-          <h3><span lang="fr">Décider</span><span lang="en">Decide</span></h3><p><span lang="fr">Une personne passe la shortlist en revue. Chaque décision devient une vérité terrain.</span><span lang="en">A person reviews the shortlist. Each decision becomes ground truth.</span></p>
+          <h3><span lang="fr">Décider</span><span lang="en">Decide</span></h3><p><span lang="fr">Un humain passe la shortlist en revue. Chaque décision sert de référence pour la suite.</span><span lang="en">A person reviews the shortlist. Each decision becomes ground truth.</span></p>
           <code>app/review.py</code></li>
       </ol>
     </div>
@@ -528,86 +554,72 @@ footer p { color: var(--soft); font-size: 0.92rem; }
 
   <section class="results-band" aria-labelledby="h-results">
     <div class="wide">
-      <h2 id="h-results"><span lang="fr">Est-ce que ça marche ?</span><span lang="en">Does it work?</span></h2>
-      <p class="section-intro"><span lang="fr">Résultats mesurés sur des annonces qui n'ont jamais servi au réglage, avec mes propres
-        revues comme vérité terrain.</span><span lang="en">Results, measured on listings never used for tuning, with my own reviews as ground
+      <h2 id="h-results"><span lang="fr">Ça marche&nbsp;?</span><span lang="en">Does it work?</span></h2>
+      <p class="section-intro"><span lang="fr">Mesuré sur des annonces jamais utilisées pour le réglage, avec mes propres revues comme référence.</span><span lang="en">Results, measured on listings never used for tuning, with my own reviews as ground
         truth.</span></p>
       <div class="sub-block" aria-labelledby="h-numbers">
-      <h3 class="sub" id="h-numbers"><span lang="fr">Quatre chiffres</span><span lang="en">Four numbers</span></h3>
+      <h3 class="sub" id="h-numbers"><span lang="fr">En quatre chiffres</span><span lang="en">Four numbers</span></h3>
       <dl class="figures">
-        <div class="figure"><dt><span lang="fr">25&nbsp;%</span><span lang="en">25%</span></dt><dd><span lang="fr">d'erreur médiane sur le prix demandé attendu</span><span lang="en">median error on the expected asking price</span></dd></div>
-        <div class="figure accent"><dt><span lang="fr">66&nbsp;%</span><span lang="en">66%</span></dt><dd><span lang="fr">de la shortlist vendue en un jour, contre 30&nbsp;% de l'ensemble des vestes suivies</span><span lang="en">of the shortlist sold within a day, against 30% of all tracked jackets</span></dd></div>
-        <div class="figure"><dt>34/37</dt><dd><span lang="fr">des affaires de l'agent confirmées lors d'une revue à l'aveugle, sur une shortlist neuve</span><span lang="en">of the agent's deals confirmed on a fresh, blind review</span></dd></div>
-        <div class="figure"><dt><span lang="fr">7,9</span><span lang="en">7.9</span><small>min</small></dt><dd><span lang="fr">pour inspecter cent annonces sur un seul ordinateur portable</span><span lang="en">to inspect a hundred listings on one laptop</span></dd></div>
+        <div class="figure"><dt><span lang="fr">25&nbsp;%</span><span lang="en">25%</span></dt><dd><span lang="fr">d'écart médian entre le prix prédit et le prix affiché</span><span lang="en">median error on the expected asking price</span></dd></div>
+        <div class="figure accent"><dt><span lang="fr">71&nbsp;%</span><span lang="en">71%</span></dt><dd><span lang="fr">des affaires retenues par l'agent vendues dans la journée, contre 30&nbsp;% pour l'ensemble des vestes suivies</span><span lang="en">of the agent's deals sold within a day, against 30% of all tracked jackets</span></dd></div>
+        <div class="figure"><dt><span lang="fr">150&nbsp;000</span><span lang="en">150,000</span></dt><dd><span lang="fr">annonces analysées depuis octobre, dont les 50 meilleures sont retenues toutes les 2 heures</span><span lang="en">listings read since October; the best 50 kept every 2 hours</span></dd></div>
+        <div class="figure"><dt><span lang="fr">7,9</span><span lang="en">7.9</span><small>min</small></dt><dd><span lang="fr">pour analyser cent annonces sur un simple ordinateur portable</span><span lang="en">to inspect a hundred listings on one laptop</span></dd></div>
       </dl>
       <details>
-        <summary><span lang="fr">Comment ils ont été mesurés</span><span lang="en">How these were measured</span></summary>
+        <summary><span lang="fr">Méthode de mesure</span><span lang="en">How these were measured</span></summary>
         <ul class="method">
-          <li><span lang="fr"><b>Prix.</b> Jeu de test séparé par date. Une médiane globale unique se trompe de 49&nbsp;% ; 42&nbsp;% des
-            annonces tombent à 20&nbsp;% près. Le modèle prédit une fourchette, car une même veste est mise en vente à des
-            prix différents.</span><span lang="en"><b>Price.</b> Test set split by date. A single global median is off by 49%; 42% of listings
+          <li><span lang="fr"><b>Prix.</b> Jeu de test découpé dans le temps. Une simple médiane globale se trompe de 49&nbsp;%&nbsp;; ici, 42&nbsp;% des annonces sont estimées à 20&nbsp;% près. Le modèle prédit une fourchette, car une même veste s'affiche à des prix très différents.</span><span lang="en"><b>Price.</b> Test set split by date. A single global median is off by 49%; 42% of listings
             land within 20%. The model predicts a range because the same jacket is listed at different prices.</span></li>
-          <li><span lang="fr"><b>Ventes.</b> Lues à la revisite d'un jour après la mise en ligne, sur toutes les shortlists depuis début
-            novembre : 30&nbsp;% de l'ensemble des vestes suivies partent en un jour, 59&nbsp;% de celles moins chères que
-            la normale, 66&nbsp;% de la shortlist (881 annonces), 71&nbsp;% des affaires de l'agent. La vitesse de vente
-            vient de revisites d'un échantillon aléatoire d'annonces et de chaque annonce de la shortlist.</span><span lang="en"><b>Sales.</b>
+          <li><span lang="fr"><b>Ventes.</b> État relevé 24 heures après la mise en ligne, sur toutes les shortlists depuis début novembre&nbsp;: 30&nbsp;% des vestes suivies sont vendues dans la journée, 59&nbsp;% de celles affichées sous leur prix habituel, 66&nbsp;% de la shortlist (881 annonces) et 71&nbsp;% des affaires retenues par l'agent. Les ventes sont observées en revisitant un échantillon aléatoire d'annonces, ainsi que toutes celles de la shortlist.</span><span lang="en"><b>Sales.</b>
             Read at the revisit a day after listing, on every shortlist since early November: 30% of all tracked jackets
             sold within a day, 59% of those cheaper than usual, 66% of the shortlist (881 listings), 71% of the agent's
             deals. Sale speed comes from revisiting a random sample of listings and every shortlisted one.</span></li>
-          <li><span lang="fr"><b>Vitesse de vente.</b> Le classifieur ordonne les ventes en un jour avec une AUC de 0,75 sur la
-            validation, contre 0,71 pour le prix relatif seul. Ses probabilités brutes sont trop hautes, la page montre
-            donc un rang.</span><span lang="en"><b>Sale speed.</b> The classifier ranks sales within a day with an AUC of 0.75 on the validation
+          <li><span lang="fr"><b>Vitesse de vente.</b> Pour prédire une vente dans la journée, le classifieur atteint une AUC de 0,75 en validation, contre 0,71 avec le seul prix relatif. Ses probabilités brutes étant surestimées, la page affiche un classement plutôt qu'une probabilité.</span><span lang="en"><b>Sale speed.</b> The classifier ranks sales within a day with an AUC of 0.75 on the validation
             set, against 0.71 for the relative price alone. Its raw probabilities run high, so the page shows a rank.</span></li>
-          <li><span lang="fr"><b>Agent.</b> Cinquante annonces jamais utilisées pour le réglage, revues avec l'avis de l'agent caché.
-            Un petit échantillon : des revues antérieures, plus grandes, donnaient 75 à 81&nbsp;%.</span><span lang="en"><b>Agent.</b> Fifty
-            listings never used for tuning, reviewed with the agent's opinion hidden. A small sample: earlier, larger
-            reviews gave 75 to 81%.</span></li>
-          <li><span lang="fr"><b>Rapidité.</b> Environ 78 minutes sous Ollama, 7,9 après le passage à MLX sur un M4 : le temps moyen par
-            annonce sur tous les passages, pour cent annonces, avec des verdicts comparables.</span><span lang="en"><b>Speed.</b> About 78
+          <li><span lang="fr"><b>Agent.</b> Sur une shortlist de cinquante annonces jamais utilisées pour le réglage, revue sans voir l'avis de l'agent, 34 de ses 37 «&nbsp;affaires&nbsp;» ont été confirmées. L'échantillon est petit&nbsp;: des revues précédentes, plus larges, donnaient 75 à 81&nbsp;%. Côté marché, 71&nbsp;% de ces affaires partent dans la journée, contre 66&nbsp;% pour l'ensemble de la shortlist.</span><span lang="en"><b>Agent.</b> On a shortlist of fifty listings never
+            used for tuning, reviewed with the agent's opinion hidden, 34 of its 37 “deals” were confirmed. A small sample:
+            earlier, larger reviews gave 75 to 81%. The market buys 71% of them within a day, against 66% for the whole
+            shortlist.</span></li>
+          <li><span lang="fr"><b>Rapidité.</b> Environ 78 minutes avec Ollama, 7,9 après le passage à MLX sur un M4 (temps moyen par annonce sur l'ensemble des passages, ramené à cent annonces), pour des verdicts comparables.</span><span lang="en"><b>Speed.</b> About 78
             minutes under Ollama, 7.9 after moving to MLX on an M4: the average time per listing over every pass, for a
             hundred listings, with comparable verdicts.</span></li>
-          <li><span lang="fr"><b>Limite.</b> Ce sont des prix demandés : le prix auquel une veste se vend finalement n'est jamais
-            visible.</span><span lang="en"><b>Limit.</b> These are asking prices: what a jacket finally sells for is never visible.</span></li>
+          <li><span lang="fr"><b>Limite.</b> Il s'agit de prix affichés&nbsp;: le prix de vente final n'est jamais visible.</span><span lang="en"><b>Limit.</b> These are asking prices: what a jacket finally sells for is never visible.</span></li>
         </ul>
       </details>
     </div>
       <div class="sub-block" aria-labelledby="h-fast">
-      <h3 class="sub" id="h-fast"><span lang="fr">Ce qui part vite</span><span lang="en">What sells fast</span></h3>
-      <p class="section-intro"><span lang="fr">À quelle vitesse les vestes partent, selon l'écart entre leur prix et le prix habituel :
-        à 30&nbsp;% ou plus en dessous, 55&nbsp;% partent en un jour ; au prix habituel, 31&nbsp;%.</span><span lang="en">How quickly jackets
+      <h3 class="sub" id="h-fast"><span lang="fr">Ce qui se vend vite</span><span lang="en">What sells fast</span></h3>
+      <p class="section-intro"><span lang="fr">La vitesse de vente selon l'écart entre le prix affiché et le prix habituel&nbsp;: 55&nbsp;% des vestes affichées 30&nbsp;% ou plus sous leur prix partent dans la journée, contre 31&nbsp;% au prix habituel.</span><span lang="en">How quickly jackets
         sell, by how far their asking price sits from the usual one: at 30% or more below, 55% go within a day; at the
         usual price, 31%.</span></p>
       <details class="brand-fold speed-fold">
-        <summary id="h-speed"><span lang="fr">Par prix demandé, avant chaque revisite</span><span lang="en">By asking price, before each revisit</span></summary>
-        <p class="section-intro"><span lang="fr">Choisissez une ligne pour voir le nombre d'annonces et l'incertitude.</span><span lang="en">Select a row for
+        <summary id="h-speed"><span lang="fr">Par niveau de prix, à chaque revisite</span><span lang="en">By asking price, before each revisit</span></summary>
+        <p class="section-intro"><span lang="fr">Cliquez sur une ligne pour voir le nombre d'annonces et la marge d'incertitude.</span><span lang="en">Select a row for
           the number of listings and the uncertainty.</span></p>
       <div class="heat-scroll">
         <table class="heat" id="speed">
-          <caption class="sr-only"><span lang="fr">Part des annonces suivies vendues avant chaque revisite, selon le prix demandé par
-            rapport au prix habituel</span><span lang="en">Share of tracked listings sold before each revisit, by asking price relative to the
+          <caption class="sr-only"><span lang="fr">Part des annonces suivies vendues avant chaque revisite, selon l'écart au prix habituel</span><span lang="en">Share of tracked listings sold before each revisit, by asking price relative to the
             usual price</span></caption>
           <thead>
-            <tr><th scope="col"><span lang="fr">Prix demandé</span><span lang="en">Asking price</span></th><th scope="col"><span lang="fr">En 30 min</span><span lang="en">Within 30 min</span></th><th scope="col"><span lang="fr">En 7 heures</span><span lang="en">Within 7 hours</span></th>
-              <th scope="col"><span lang="fr">En un jour</span><span lang="en">Within a day</span></th><th scope="col"><span lang="fr">En 2 jours</span><span lang="en">Within 2 days</span></th></tr>
+            <tr><th scope="col"><span lang="fr">Prix affiché</span><span lang="en">Asking price</span></th><th scope="col"><span lang="fr">Moins de 30 min</span><span lang="en">Within 30 min</span></th><th scope="col"><span lang="fr">Moins de 7 h</span><span lang="en">Within 7 hours</span></th>
+              <th scope="col"><span lang="fr">Dans la journée</span><span lang="en">Within a day</span></th><th scope="col"><span lang="fr">Moins de 2 jours</span><span lang="en">Within 2 days</span></th></tr>
           </thead>
           <tbody id="speed-body"></tbody>
         </table>
       </div>
       <p class="heat-detail" id="speed-detail" aria-live="polite"></p>
-      <p class="heat-note" id="speed-note"><span lang="fr">Parts observées parmi les annonces suivies dont l'horizon de 48 heures est
-        passé, avec intervalles à 90&nbsp;% ; prix demandés, ventes déduites des revisites. Calculé par</span><span lang="en">Observed shares
+      <p class="heat-note" id="speed-note"><span lang="fr">Parts observées sur les annonces suivies depuis plus de 48 heures, avec intervalles à 90&nbsp;%. Prix affichés&nbsp;; ventes déduites des revisites. Calcul&nbsp;:</span><span lang="en">Observed shares
         among tracked listings whose 48-hour horizon has passed, with 90% intervals; asking prices, sales inferred from
         revisits. Computed by</span> <code>flair eval speed</code>.</p>
       </details>
 
       <details class="brand-fold">
-        <summary id="h-brand"><span lang="fr">Par marque, en un jour</span><span lang="en">By brand, within a day</span></summary>
-        <p class="section-intro"><span lang="fr">Choisissez une marque pour voir la remise qu'il faut pour avoir une chance sur deux.</span><span lang="en">Select
+        <summary id="h-brand"><span lang="fr">Par marque, vendues dans la journée</span><span lang="en">By brand, within a day</span></summary>
+        <p class="section-intro"><span lang="fr">Cliquez sur une marque pour voir la remise nécessaire pour avoir une chance sur deux de vendre.</span><span lang="en">Select
           a brand to see the discount it takes to get even odds.</span></p>
       <div class="heat-scroll">
         <table class="heat" id="heat">
-          <caption class="sr-only"><span lang="fr">Part des vestes vendues en un jour, par marque et selon le prix demandé par rapport
-            au prix habituel</span><span lang="en">Share of jackets sold within a day, by brand and asking price relative to the usual price</span></caption>
+          <caption class="sr-only"><span lang="fr">Part des vestes vendues dans la journée, par marque et selon l'écart au prix habituel</span><span lang="en">Share of jackets sold within a day, by brand and asking price relative to the usual price</span></caption>
           <thead>
             <tr><th scope="col"><span lang="fr">Marque</span><span lang="en">Brand</span></th><th scope="col"><span lang="fr">40&nbsp;% en dessous</span><span lang="en">40% below</span></th><th scope="col"><span lang="fr">20&nbsp;% en dessous</span><span lang="en">20% below</span></th>
               <th scope="col"><span lang="fr">Prix habituel</span><span lang="en">Usual price</span></th><th scope="col"><span lang="fr">20&nbsp;% au-dessus</span><span lang="en">20% above</span></th><th scope="col"><span lang="fr">40&nbsp;% au-dessus</span><span lang="en">40% above</span></th></tr>
@@ -616,9 +628,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
         </table>
       </div>
       <p class="heat-detail" id="heat-detail" aria-live="polite"></p>
-      <p class="heat-note"><span lang="fr">Régression logistique par marque sur 15&nbsp;901 annonces suivies, avec intervalles bootstrap
-        à 90&nbsp;%. Descriptif, sur les prix demandés, ventes déduites des revisites ; la shortlist, elle, utilise le
-        classifieur.</span><span lang="en">Logistic fit per brand on 15,901 tracked listings, with 90% bootstrap intervals. Descriptive and on
+      <p class="heat-note"><span lang="fr">Régression logistique par marque sur 15&nbsp;901 annonces suivies, intervalles bootstrap à 90&nbsp;%. Valeurs descriptives, sur prix affichés, ventes déduites des revisites&nbsp;; la shortlist, elle, s'appuie sur le classifieur.</span><span lang="en">Logistic fit per brand on 15,901 tracked listings, with 90% bootstrap intervals. Descriptive and on
         asking prices, with sales inferred from revisits; the shortlist itself uses the classifier.</span></p>
       </details>
     </div>
@@ -631,96 +641,105 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   <section class="part" aria-labelledby="h-sell">
     <div class="wide">
       <h2 id="h-sell"><span lang="fr">Vendre une veste</span><span lang="en">Selling a jacket</span></h2>
-      <p class="section-intro"><span lang="fr">Photographiez une veste, obtenez l'annonce remplie et un prix.</span><span lang="en">Photograph a jacket, get
-        the listing filled in and a price.</span> <code>flair sell</code> <span lang="fr">lit les photos avec le même modèle de vision local ;
-        le code fixe l'état d'après les défauts vus, le prix d'après les annonces passées du même modèle, et la chance de
-        vendre en un jour d'après les courbes par marque du côté acheteur.</span><span lang="en">reads the photos with the same local vision
-        model; the code sets the condition from the defects seen, the price from past listings of the same model, and
-        the chance of selling within a day from the brand curves of the buying side.</span></p>
+      <p class="section-intro"><span lang="fr">Quelques photos suffisent&nbsp;: Flair remplit l'annonce, propose un prix et indique, pour chaque prix, la chance de vendre dans la journée.</span><span lang="en">A few photos are enough: Flair fills in the listing, suggests a price and shows, for each price, the chance of selling within a day.</span></p>
+
+      <div class="pricer" id="pricer">
+        <h3 class="sub"><span lang="fr">À quel prix vendre&nbsp;?</span><span lang="en">What price to ask?</span></h3>
+        <div class="brand-pick" role="group" aria-label="Marque" data-aria-en="Brand">
+          <button type="button" data-brand="all" aria-pressed="true"><span lang="fr">Toutes marques</span><span lang="en">All brands</span></button>
+          <button type="button" data-brand="arc'teryx" aria-pressed="false">Arc'teryx</button>
+          <button type="button" data-brand="carhartt" aria-pressed="false">Carhartt</button>
+          <button type="button" data-brand="barbour" aria-pressed="false">Barbour</button>
+          <button type="button" data-brand="alpha industries" aria-pressed="false">Alpha Industries</button>
+          <button type="button" data-brand="sandro" aria-pressed="false">Sandro</button>
+          <button type="button" data-brand="belstaff" aria-pressed="false">Belstaff</button>
+        </div>
+        <div class="pricer-body">
+          <div class="pricer-control">
+            <label for="price-shift"><span lang="fr">Prix affiché</span><span lang="en">Asking price</span></label>
+            <output id="shift-out" for="price-shift"></output>
+            <input type="range" id="price-shift" min="-40" max="40" step="5" value="0">
+            <div class="range-ends" aria-hidden="true"><span><span lang="fr">40&nbsp;% en dessous</span><span lang="en">40% below</span></span><span><span lang="fr">prix habituel</span><span lang="en">usual price</span></span><span><span lang="fr">40&nbsp;% au-dessus</span><span lang="en">40% above</span></span></div>
+          </div>
+          <div class="pricer-result" aria-live="polite">
+            <b id="odds-out"></b>
+            <span><span lang="fr">de chances de vendre dans la journée</span><span lang="en">chance of selling within a day</span></span>
+            <svg class="odds-curve" id="odds-curve" viewBox="0 0 260 96" aria-hidden="true">
+              <line class="half" x1="10" x2="250" y1="48" y2="48"/>
+              <text class="half-label" id="half-label" x="250" y="43"></text>
+              <path class="curve" id="odds-path" d=""/>
+              <circle class="dot" id="odds-dot" r="6" cx="130" cy="48"/>
+            </svg>
+            <p class="even" id="even-out"></p>
+          </div>
+        </div>
+        <p class="pricer-note"><span lang="fr">Courbes mesurées par marque sur 15&nbsp;901 annonces suivies&nbsp;; <code>flair sell</code> s'en sert pour conseiller le vendeur.</span><span lang="en">Curves measured per brand on 15,901 tracked listings; <code>flair sell</code> uses them to advise the seller.</span></p>
+      </div>
+
+      <ol class="sell-steps">
+        <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><rect x="6" y="13" width="32" height="22" rx="3"/><circle cx="22" cy="24" r="6"/><path d="M16 13l3-5h6l3 5"/></svg></span><h3><span lang="fr">Photos</span><span lang="en">Photos</span></h3><p><span lang="fr">Le vendeur photographie sa veste, étiquettes comprises.</span><span lang="en">The seller photographs the jacket, labels included.</span></p></li>
+        <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path d="M6 14V8h6M32 8h6v6M38 30v6h-6M12 36H6v-6"/><path d="M10 22q12-10 24 0q-12 10-24 0z"/><circle cx="22" cy="22" r="3"/></svg></span><h3><span lang="fr">Lire</span><span lang="en">Read</span></h3><p><span lang="fr">Qwen3-VL relève la marque, le modèle, la taille et les défauts visibles.</span><span lang="en">Qwen3-VL reads the brand, model, size and visible defects.</span></p><code>agent/sell.py</code></li>
+        <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path d="M8 8h14l14 14-14 14L8 22z"/><circle cx="15" cy="15" r="2.5"/></svg></span><h3><span lang="fr">Décider</span><span lang="en">Decide</span></h3><p><span lang="fr">Le code fixe l'état, le prix d'après des annonces comparables et la chance de vendre à ce prix.</span><span lang="en">The code sets the condition, the price from comparable listings, and the chance of selling at that price.</span></p><code>agent/sell.py</code></li>
+      </ol>
+
+      <h3 class="sub sells-head"><span lang="fr">Sur de vraies annonces</span><span lang="en">On real listings</span></h3>
       <div class="sells">
         <article class="sell">
           <div class="seen">
             <span class="label"><span lang="fr">Les photos du vendeur</span><span lang="en">The seller's photos</span></span>
             <ul>
-              <li><span lang="fr">Une parka bleu marine à capuche doublée de polaire, à plat</span><span lang="en">A navy parka with a fleece-lined hood, laid flat</span></li>
-              <li><span lang="fr">L'étiquette d'entretien :</span><span lang="en">The care label:</span> <q>Carhartt Work in Progress, Mentley Jacket</q></li>
+              <li><span lang="fr">Une parka bleu marine à capuche doublée polaire, posée à plat</span><span lang="en">A navy parka with a fleece-lined hood, laid flat</span></li>
+              <li><span lang="fr">L'étiquette d'entretien&nbsp;:</span><span lang="en">The care label:</span> <q>Carhartt Work in Progress, Mentley Jacket</q></li>
             </ul>
           </div>
           <div class="body">
-            <div><span class="tag"><span lang="fr">Bien lue</span><span lang="en">Read right</span></span><h3>Carhartt WIP Mentley Jacket, S</h3></div>
+            <div><span class="tag"><span lang="fr">Lecture juste</span><span lang="en">Read right</span></span><h3>Carhartt WIP Mentley Jacket, S</h3></div>
             <dl>
-              <div><dt><span lang="fr">Marque, taille</span><span lang="en">Brand, size</span></dt><dd class="ok"><span lang="fr">Carhartt, S : comme l'a indiqué le vendeur</span><span lang="en">Carhartt, S: as the seller listed it</span></dd></div>
-              <div><dt><span lang="fr">État</span><span lang="en">Condition</span></dt><dd><span lang="fr">Très bon état</span><span lang="en">Very good</span><small><span lang="fr">aucun défaut vu</span><span lang="en">no defect seen</span></small></dd></div>
-              <div><dt><span lang="fr">Prix habituel</span><span lang="en">Usual price</span></dt><dd><span lang="fr">58&nbsp;€</span><span lang="en">€58</span><small><span lang="fr">la moitié des annonces Carhartt passées demandent de 45 à 80&nbsp;€ ; le vendeur demandait 60&nbsp;€</span><span lang="en">half of past Carhartt listings ask €45 to €80; the seller asked €60</span></small></dd></div>
-              <div><dt><span lang="fr">Vendue en un jour</span><span lang="en">Sold in a day</span></dt><dd><div class="odds"><span><span lang="fr">46&nbsp;€</span><span lang="en">€46</span> <b><span lang="fr">47&nbsp;%</span><span lang="en">47%</span></b></span><span><span lang="fr">58&nbsp;€</span><span lang="en">€58</span> <b><span lang="fr">33&nbsp;%</span><span lang="en">33%</span></b></span><span><span lang="fr">70&nbsp;€</span><span lang="en">€70</span> <b><span lang="fr">24&nbsp;%</span><span lang="en">24%</span></b></span></div></dd></div>
+              <div><dt><span lang="fr">Marque, taille</span><span lang="en">Brand, size</span></dt><dd class="ok"><span lang="fr">Carhartt, S&nbsp;: comme indiqué par le vendeur</span><span lang="en">Carhartt, S: as the seller listed it</span></dd></div>
+              <div><dt><span lang="fr">État</span><span lang="en">Condition</span></dt><dd><span lang="fr">Très bon état</span><span lang="en">Very good</span><small><span lang="fr">aucun défaut repéré</span><span lang="en">no defect seen</span></small></dd></div>
+              <div><dt><span lang="fr">Prix habituel</span><span lang="en">Usual price</span></dt><dd><span lang="fr">58&nbsp;€</span><span lang="en">€58</span><small><span lang="fr">la moitié des annonces Carhartt passées s'affichaient entre 45 et 80&nbsp;€&nbsp;; le vendeur demandait 60&nbsp;€</span><span lang="en">half of past Carhartt listings ask €45 to €80; the seller asked €60</span></small></dd></div>
+              <div><dt><span lang="fr">Vendue dans la journée</span><span lang="en">Sold in a day</span></dt><dd><div class="odds"><span><span lang="fr">46&nbsp;€</span><span lang="en">€46</span> <b><span lang="fr">47&nbsp;%</span><span lang="en">47%</span></b></span><span><span lang="fr">58&nbsp;€</span><span lang="en">€58</span> <b><span lang="fr">33&nbsp;%</span><span lang="en">33%</span></b></span><span><span lang="fr">70&nbsp;€</span><span lang="en">€70</span> <b><span lang="fr">24&nbsp;%</span><span lang="en">24%</span></b></span></div></dd></div>
             </dl>
-            <p class="lesson"><span lang="fr">La marque et le modèle viennent de l'étiquette d'entretien. Pour une chance sur deux de vendre
-              en un jour, il faut 44&nbsp;€.</span><span lang="en">Brand and model come from the care label. Even odds within a day take €44.</span></p>
+            <p class="lesson"><span lang="fr">Marque et modèle sont lus sur l'étiquette d'entretien. Pour une chance sur deux de vendre dans la journée, il faut l'afficher à 44&nbsp;€.</span><span lang="en">Brand and model come from the care label. Even odds within a day take €44.</span></p>
           </div>
         </article>
         <article class="sell">
           <div class="seen">
             <span class="label"><span lang="fr">Les photos du vendeur</span><span lang="en">The seller's photos</span></span>
             <ul>
-              <li><span lang="fr">Un blouson aviateur gris à carreaux, à plat</span><span lang="en">A grey checked bomber jacket, laid flat</span></li>
-              <li><span lang="fr">L'étiquette du col :</span><span lang="en">The neck label:</span> <q>Boxeur des Rues</q></li>
+              <li><span lang="fr">Une parka N-3B kaki à capuche, vue de face</span><span lang="en">A khaki N-3B parka with a hood, front view</span></li>
+              <li><span lang="fr">Les poches, chacune avec une patte en cuir foncé</span><span lang="en">The pockets, each with a dark leather tab</span></li>
             </ul>
           </div>
           <div class="body">
-            <div><span class="tag"><span lang="fr">Annoncée comme Barbour</span><span lang="en">Listed as Barbour</span></span><h3><span lang="fr">Un blouson Boxeur des Rues</span><span lang="en">A Boxeur des Rues bomber</span></h3></div>
+            <div><span class="tag"><span lang="fr">Lecture erronée</span><span lang="en">Read wrong</span></span><h3><span lang="fr">Parka Alpha Industries N-3B, L</span><span lang="en">Alpha Industries N-3B parka, L</span></h3></div>
             <dl>
-              <div><dt><span lang="fr">Marque</span><span lang="en">Brand</span></dt><dd class="bad">Boxeur des Rues<small><span lang="fr">l'annonce disait Barbour</span><span lang="en">the listing said Barbour</span></small></dd></div>
-              <div><dt><span lang="fr">Prix habituel</span><span lang="en">Usual price</span></dt><dd><span lang="fr">Aucun</span><span lang="en">None given</span><small><span lang="fr">aucune annonce passée de la marque pour comparer</span><span lang="en">no past listing of the brand to compare with</span></small></dd></div>
+              <div><dt><span lang="fr">Défauts</span><span lang="en">Defects</span></dt><dd class="warn"><span lang="fr">«&nbsp;Tache noire&nbsp;» sur chaque poche</span><span lang="en">“Black stain” on each pocket</span><small><span lang="fr">en réalité les pattes en cuir de la N-3B</span><span lang="en">in fact the leather tabs of the N-3B</span></small></dd></div>
+              <div><dt><span lang="fr">État</span><span lang="en">Condition</span></dt><dd><span lang="fr">Bon état</span><span lang="en">Good</span><small><span lang="fr">le vendeur indiquait très bon état, à juste titre</span><span lang="en">the seller said very good, rightly</span></small></dd></div>
+              <div><dt><span lang="fr">Prix habituel</span><span lang="en">Usual price</span></dt><dd><span lang="fr">60&nbsp;€</span><span lang="en">€60</span><small><span lang="fr">annonces Alpha Industries passées&nbsp;; le vendeur demandait 54&nbsp;€</span><span lang="en">past Alpha Industries listings; the seller asked €54</span></small></dd></div>
             </dl>
-            <p class="lesson"><span lang="fr">À 45&nbsp;€ face à une médiane Barbour de 100&nbsp;€, elle passerait pour une affaire côté
-              acheteur. C'est la lecture de l'étiquette qui l'arrête.</span><span lang="en">At €45 against a Barbour median of €100, it would look
-              like a deal to the buyer side. Reading the label is the check that stops it.</span></p>
-          </div>
-        </article>
-        <article class="sell">
-          <div class="seen">
-            <span class="label"><span lang="fr">Les photos du vendeur</span><span lang="en">The seller's photos</span></span>
-            <ul>
-              <li><span lang="fr">Une parka N-3B kaki à capuche, de face</span><span lang="en">A khaki N-3B parka with a hood, front view</span></li>
-              <li><span lang="fr">Les poches, chacune avec une languette en cuir foncé</span><span lang="en">The pockets, each with a dark leather tab</span></li>
-            </ul>
-          </div>
-          <div class="body">
-            <div><span class="tag"><span lang="fr">Mal lue</span><span lang="en">Read wrong</span></span><h3><span lang="fr">Parka Alpha Industries N-3B, L</span><span lang="en">Alpha Industries N-3B parka, L</span></h3></div>
-            <dl>
-              <div><dt><span lang="fr">Défauts</span><span lang="en">Defects</span></dt><dd class="warn"><span lang="fr">« Tache noire » sur chaque poche</span><span lang="en">“Black stain” on each pocket</span><small><span lang="fr">en fait les languettes en cuir de la N-3B</span><span lang="en">in fact the leather tabs of the N-3B</span></small></dd></div>
-              <div><dt><span lang="fr">État</span><span lang="en">Condition</span></dt><dd><span lang="fr">Bon état</span><span lang="en">Good</span><small><span lang="fr">le vendeur disait très bon état, à raison</span><span lang="en">the seller said very good, rightly</span></small></dd></div>
-              <div><dt><span lang="fr">Prix habituel</span><span lang="en">Usual price</span></dt><dd><span lang="fr">60&nbsp;€</span><span lang="en">€60</span><small><span lang="fr">annonces Alpha Industries passées ; le vendeur demandait 54&nbsp;€</span><span lang="en">past Alpha Industries listings; the seller asked €54</span></small></dd></div>
-            </dl>
-            <p class="lesson"><span lang="fr">Un détail de coupe lu comme un dégât. C'est pour ça que l'état n'est que suggéré : le vendeur
-              le confirme en un clic.</span><span lang="en">A design detail read as damage. This is why the condition is only suggested: the
+            <p class="lesson"><span lang="fr">Un détail de coupe pris pour un défaut. C'est pourquoi l'état n'est qu'une suggestion&nbsp;: le vendeur le valide en un clic.</span><span lang="en">A design detail read as damage. This is why the condition is only suggested: the
               seller confirms it in one click.</span></p>
           </div>
         </article>
       </div>
       <dl class="figures sell-figures">
-        <div class="figure"><dt><span lang="fr">92&nbsp;%</span><span lang="en">92%</span></dt><dd><span lang="fr">de marques lues comme le vendeur les a déclarées, souvent grâce à l'étiquette seule</span><span lang="en">brand read as the seller declared it, often from the label alone</span></dd></div>
-        <div class="figure"><dt><span lang="fr">52&nbsp;%</span><span lang="en">52%</span></dt><dd><span lang="fr">de tailles justes ; un quart des étiquettes sont illisibles sur les photos</span><span lang="en">size right; a quarter of labels can't be read on the photos</span></dd></div>
-        <div class="figure"><dt><span lang="fr">74&nbsp;%</span><span lang="en">74%</span></dt><dd><span lang="fr">d'états justes sur les vestes portées :</span><span lang="en">condition right on worn jackets:</span> <b><span lang="fr">pas mieux que de toujours dire « très bon état »</span><span lang="en">no better than always saying “very good”</span></b></dd></div>
-        <div class="figure"><dt><span lang="fr">47&nbsp;%</span><span lang="en">47%</span></dt><dd><span lang="fr">d'erreur médiane sur le prix, contre 45&nbsp;% pour la médiane de la marque et 25&nbsp;% pour le
-          modèle de prix qui lit le texte du vendeur</span><span lang="en">median price error, against 45% for the brand median and 25% for the
-          price model that reads the seller's text</span></dd></div>
+        <div class="figure"><dt><span lang="fr">92&nbsp;%</span><span lang="en">92%</span></dt><dd><span lang="fr">de marques identiques à celles déclarées par le vendeur, souvent grâce à la seule étiquette</span><span lang="en">brand read as the seller declared it, often from the label alone</span></dd></div>
+        <div class="figure"><dt><span lang="fr">5&nbsp;s</span><span lang="en">5 s</span></dt><dd><span lang="fr">pour remplir une annonce à partir de ses photos, sur un simple ordinateur portable</span><span lang="en">to fill in a listing from its photos, on a plain laptop</span></dd></div>
       </dl>
       <details>
-        <summary><span lang="fr">Comment ils ont été mesurés</span><span lang="en">How these were measured</span></summary>
+        <summary><span lang="fr">Méthode de mesure</span><span lang="en">How these were measured</span></summary>
         <ul class="method">
-          <li><span lang="fr"><b>Échantillon.</b> Cent annonces tirées au hasard dans la période de test, lues sur leurs seules photos
-            et comparées à ce que leurs vendeurs ont déclaré.</span><span lang="en"><b>Sample.</b> A hundred listings drawn at random from the
+          <li><span lang="fr"><b>Échantillon.</b> Cent annonces tirées au hasard sur la période de test, analysées à partir de leurs seules photos puis comparées aux informations saisies par les vendeurs.</span><span lang="en"><b>Sample.</b> A hundred listings drawn at random from the
             test period, read from their photos alone and compared with what their sellers declared.</span>
             <code>flair eval sell --n 100 --seed 1 --until 2026-11-20T17:00</code></li>
-          <li><span lang="fr"><b>Prix.</b> Comparé au prix demandé par le vendeur, avec des comparables pris uniquement parmi les
-            annonces vues avant. Le modèle de prix du côté acheteur, nourri des seules photos, n'a pas fait mieux que les
-            comparables : le plus simple reste.</span><span lang="en"><b>Price.</b> Against the seller's asking price, with comparables taken
+          <li><span lang="fr"><b>Prix.</b> Comparé au prix affiché par le vendeur, avec des comparables tirés uniquement d'annonces antérieures. Le modèle de prix côté acheteur, limité aux photos, n'a pas fait mieux&nbsp;: on garde la méthode la plus simple.</span><span lang="en"><b>Price.</b> Against the seller's asking price, with comparables taken
             only from listings seen before. The price model of the buyer side, fed with the photos alone, did no better
             than the comparables, so the simpler one stays.</span></li>
-          <li><span lang="fr"><b>Exemples.</b> Les trois cartes sont de vraies annonces d'un autre tirage, telles que Flair les a lues ;
-            aucun vendeur n'est identifié.</span><span lang="en"><b>Examples.</b> The three cards are real listings from another draw, as Flair
+          <li><span lang="fr"><b>Exemples.</b> Les deux fiches sont de vraies annonces, issues d'un autre tirage, telles que Flair les a lues&nbsp;; aucun vendeur n'est identifiable.</span><span lang="en"><b>Examples.</b> The two cards are real listings from another draw, as Flair
             read them; no seller is identified.</span></li>
+          <li><span lang="fr"><b>Taille et prix.</b> Taille juste dans 52&nbsp;% des cas&nbsp;: un quart des étiquettes sont illisibles sur les photos. Sur le prix, les annonces comparables trouvées à partir des photos se trompent de 47&nbsp;%, contre 45&nbsp;% pour la simple médiane de la marque et 25&nbsp;% pour le modèle de prix qui lit le texte du vendeur&nbsp;: sans le texte, le prix reste difficile à estimer.</span><span lang="en"><b>Size and price.</b> Size right in 52% of cases: a quarter of labels can't be read on the photos. On price, comparable listings found from the photos err by 47%, against 45% for the plain brand median and 25% for the price model that reads the seller's text: without the text, price stays hard to estimate.</span></li>
+          <li><span lang="fr"><b>État.</b> Sur les vestes portées, l'état proposé est juste dans 74&nbsp;% des cas, mais répondre «&nbsp;très bon état&nbsp;» à chaque fois ferait aussi bien&nbsp;: l'usure légère ne se voit pas en photo. C'est pourquoi l'état n'est qu'une suggestion, que le vendeur valide.</span><span lang="en"><b>Condition.</b> On worn jackets, the suggested condition is right 74% of the time, but answering “very good” every time would do as well: light wear doesn't show on photos. That is why the condition is only a suggestion the seller confirms.</span></li>
         </ul>
       </details>
     </div>
@@ -730,76 +749,34 @@ footer p { color: var(--soft); font-size: 0.92rem; }
 
   <section class="part" aria-labelledby="h-split">
     <div class="wide">
-      <h2 id="h-split"><span lang="fr">Où un modèle, et où pas</span><span lang="en">Where a model, and where not</span></h2>
-      <p class="section-intro"><span lang="fr">Le modèle de langage sert là où rien d'autre ne sait lire : les photos et les étiquettes.
-        Tout ce qui décide est du code ou un modèle mesuré, donc testable et explicable. Un agent qui choisissait lui-même
-        ses gros plans a aussi été construit, mesuré puis écarté : il ne trouvait rien de nouveau.</span><span lang="en">The language model is
+      <h2 id="h-split"><span lang="fr">Un modèle, oui, mais pas partout</span><span lang="en">Where a model, and where not</span></h2>
+      <p class="section-intro"><span lang="fr">Le modèle de langage n'intervient que là où rien d'autre ne sait lire&nbsp;: les photos et les étiquettes. Toutes les décisions reviennent au code ou à un modèle mesuré, donc testable et explicable. Un agent qui choisissait lui-même ses gros plans a aussi été développé, mesuré, puis abandonné&nbsp;: il n'apportait rien de plus.</span><span lang="en">The language model is
         used where nothing else can read: photos and labels. Everything that decides is code or a measured model, so it
         can be tested and explained. An agent that chose its own close-ups was also built, measured and dropped: it found
         nothing new.</span></p>
       <table class="split">
-        <thead><tr><th scope="col"><span lang="fr">Tâche</span><span lang="en">Task</span></th><th scope="col"><span lang="fr">Fait par</span><span lang="en">Done by</span></th><th scope="col"><span lang="fr">Pourquoi</span><span lang="en">Why</span></th></tr></thead>
+        <thead><tr><th scope="col"><span lang="fr">Tâche</span><span lang="en">Task</span></th><th scope="col"><span lang="fr">Assuré par</span><span lang="en">Done by</span></th><th scope="col"><span lang="fr">Pourquoi</span><span lang="en">Why</span></th></tr></thead>
         <tbody>
-          <tr><td><span lang="fr">Marque, modèle, matière depuis le texte</span><span lang="en">Brand, model, material from the text</span></td><td><span class="who code"><span lang="fr">Règles</span><span lang="en">Rules</span></span></td>
-            <td><span lang="fr">Gratuit, instantané et testable sur ce qu'écrivent les vendeurs ; un modèle n'apportait rien de mesurable.</span><span lang="en">Free, instant and testable on what sellers write; a model added nothing measurable.</span></td></tr>
+          <tr><td><span lang="fr">Marque, modèle, matière à partir du texte</span><span lang="en">Brand, model, material from the text</span></td><td><span class="who code"><span lang="fr">Règles</span><span lang="en">Rules</span></span></td>
+            <td><span lang="fr">Gratuites, instantanées et testables sur ce qu'écrivent les vendeurs&nbsp;; un modèle n'apportait aucun gain mesurable.</span><span lang="en">Free, instant and testable on what sellers write; a model added nothing measurable.</span></td></tr>
           <tr><td><span lang="fr">Prix attendu</span><span lang="en">Expected price</span></td><td><span class="who ml">LightGBM</span></td>
-            <td><span lang="fr">Entraîné sur des milliers d'annonces, avec des intervalles calibrés pour tenir 80&nbsp;% du temps.</span><span lang="en">Trained on thousands of listings, with intervals calibrated to hold 80% of the time.</span></td></tr>
+            <td><span lang="fr">Entraîné sur des milliers d'annonces, avec des intervalles calibrés pour être justes 80&nbsp;% du temps.</span><span lang="en">Trained on thousands of listings, with intervals calibrated to hold 80% of the time.</span></td></tr>
           <tr><td><span lang="fr">Marque sur l'étiquette, défauts visibles</span><span lang="en">Brand on the label, visible defects</span></td><td><span class="who llm">Qwen3-VL</span></td>
-            <td><span lang="fr">Seul un modèle de vision lit une étiquette froissée ou repère un trou.</span><span lang="en">Only a vision model reads a crumpled label or spots a hole.</span></td></tr>
+            <td><span lang="fr">Seul un modèle de vision sait lire une étiquette froissée ou repérer un trou.</span><span lang="en">Only a vision model reads a crumpled label or spots a hole.</span></td></tr>
           <tr><td><span lang="fr">Affaire ou pas, état</span><span lang="en">Deal or not, condition</span></td><td><span class="who code">Code</span></td>
-            <td><span lang="fr">Le modèle répond à des questions factuelles ; un court module de règles transforme les faits en verdict.</span><span lang="en">The model answers factual questions; a short rule module turns the facts into a verdict.</span></td></tr>
+            <td><span lang="fr">Le modèle répond à des questions factuelles&nbsp;; un court module de règles en tire le verdict.</span><span lang="en">The model answers factual questions; a short rule module turns the facts into a verdict.</span></td></tr>
           <tr><td><span lang="fr">Pourquoi ce prix</span><span lang="en">Why this price</span></td><td><span class="who code">Code</span></td>
-            <td><span lang="fr">L'explication est écrite à partir des chiffres calculés : elle ne peut rien inventer.</span><span lang="en">The explanation is written from the computed figures, so it can't invent one.</span></td></tr>
-          <tr><td><span lang="fr">Le dernier mot</span><span lang="en">The last word</span></td><td><span class="who person"><span lang="fr">Une personne</span><span lang="en">A person</span></span></td>
-            <td><span lang="fr">Chaque revue devient la vérité terrain de la mesure suivante.</span><span lang="en">Each review becomes ground truth for the next measurement.</span></td></tr>
+            <td><span lang="fr">L'explication est générée à partir des chiffres calculés&nbsp;: elle ne peut rien inventer.</span><span lang="en">The explanation is written from the computed figures, so it can't invent one.</span></td></tr>
+          <tr><td><span lang="fr">Le dernier mot</span><span lang="en">The last word</span></td><td><span class="who person"><span lang="fr">Un humain</span><span lang="en">A person</span></span></td>
+            <td><span lang="fr">Chaque revue sert de référence pour la mesure suivante.</span><span lang="en">Each review becomes ground truth for the next measurement.</span></td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <section class="part" aria-labelledby="h-stories">
-    <div class="wide">
-      <h2 id="h-stories"><span lang="fr">Trois décisions, mesurées</span><span lang="en">Three decisions, measured</span></h2>
-      <div class="stories">
-        <div class="story">
-          <span class="big"><span lang="fr">19&nbsp;%</span><span lang="en">19%</span> <small><span lang="fr">→ 74&nbsp;%</span><span lang="en">→ 74%</span></small></span>
-          <h3><span lang="fr">Le modèle ne choisit plus l'état</span><span lang="en">The model stopped choosing the condition</span></h3>
-          <p><span lang="fr"><b>Problème.</b> Invité à choisir parmi les cinq états de la plateforme, le modèle de vision répondait « bon
-            état » 87 fois sur cent, alors qu'il ne voyait un défaut que sur deux vestes. <b>Décision.</b> Il ne fait plus
-            que lister les défauts ; le code fixe l'état. <b>Limite.</b> 74&nbsp;%, c'est le score de « toujours très bon
-            état » : l'usure légère se voit à peine sur les photos.</span><span lang="en"><b>Problem.</b> Asked for one of the platform's five
-            conditions, the vision model said “good” 87 times in a hundred, while seeing a defect on two jackets.
-            <b>Decision.</b> It now only lists defects; the code sets the condition. <b>Limit.</b> 74% is what “always
-            very good” scores: light wear barely shows on photos.</span></p>
-        </div>
-        <div class="story">
-          <span class="big"><span lang="fr">47&nbsp;%</span><span lang="en">47%</span> <small><span lang="fr">contre 25&nbsp;%</span><span lang="en">vs 25%</span></small></span>
-          <h3><span lang="fr">Les photos seules ne suffisent pas à fixer un prix</span><span lang="en">Photos alone don't price a jacket</span></h3>
-          <p><span lang="fr"><b>Problème.</b> Fixer un prix à partir des seules photos. <b>Mesure.</b> Les annonces passées du même modèle
-            se trompent de 47&nbsp;%, la médiane de la marque de 45&nbsp;%, et le modèle de prix complet, nourri des seules
-            photos, n'a pas fait mieux. Avec le texte du vendeur, ce même modèle se trompe de 25&nbsp;%.
-            <b>Décision.</b> Garder les comparables : aussi bons, et explicables en une phrase.</span><span lang="en"><b>Problem.</b> Pricing
-            from the photos only. <b>Measurement.</b> Past listings of the same model err by 47%, the brand median by 45%,
-            and the full price model fed the photos alone did no better. With the seller's own text, that model errs by
-            25%. <b>Decision.</b> Keep the comparables: as good, explained in one sentence.</span></p>
-        </div>
-        <div class="story">
-          <span class="big">78 <small><span lang="fr">→ 7,9 min</span><span lang="en">→ 7.9 min</span></small></span>
-          <h3><span lang="fr">Mêmes verdicts, dix fois plus vite</span><span lang="en">Same verdicts, ten times faster</span></h3>
-          <p><span lang="fr"><b>Problème.</b> Inspecter cent annonces sous Ollama prenait environ 78 minutes. <b>Décision.</b> Passer
-            Qwen3-VL sur MLX, sur le GPU du Mac. <b>Mesure.</b> 7,9 minutes en moyenne, avec des verdicts comparables sur
-            les mêmes annonces : une shortlist peut maintenant être vérifiée toutes les deux heures.</span><span lang="en"><b>Problem.</b>
-            Inspecting a hundred listings under Ollama took about 78 minutes. <b>Decision.</b> Move Qwen3-VL to MLX on
-            the Mac's GPU. <b>Measurement.</b> 7.9 minutes on average, with comparable verdicts on the same listings: a
-            shortlist can now be checked every two hours.</span></p>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <section class="part" aria-labelledby="h-run">
     <div class="wide">
-      <h2 id="h-run"><span lang="fr">Le lancer</span><span lang="en">Run it</span></h2>
+      <h2 id="h-run"><span lang="fr">Installation</span><span lang="en">Run it</span></h2>
       <div class="run-grid">
         <div class="terminal">
           <div class="bar" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -807,16 +784,15 @@ footer p { color: var(--soft); font-size: 0.92rem; }
 <span class="p">$ </span>uv sync --all-extras
 <span class="p">$ </span>uv run pytest
 
-<span class="c"><span lang="fr"># un passage, un processus par étape</span><span lang="en"># one pass, one process per stage</span></span>
+<span class="c"><span lang="fr"># un passage complet, un processus par étape</span><span lang="en"># one pass, one process per stage</span></span>
 <span class="p">$ </span>uv run flair run
 <span class="p">$ </span>uv run flair review
 
-<span class="c"><span lang="fr"># côté vendeur : une annonce depuis des photos</span><span lang="en"># the seller side: a listing from photos</span></span>
+<span class="c"><span lang="fr"># côté vendeur&nbsp;: une annonce à partir de photos</span><span lang="en"># the seller side: a listing from photos</span></span>
 <span class="p">$ </span>uv run flair sell front.jpg back.jpg label.jpg</code></pre>
         </div>
         <div>
-          <p><span lang="fr">Un Mac Apple Silicon, Python 3.14 et uv : aucun modèle payant, aucune photo ne quitte la machine. Les tests
-            tournent partout, sans les parties lourdes.</span><span lang="en">An Apple Silicon Mac, Python 3.14 and uv: no paid model, no photo
+          <p><span lang="fr">Un Mac Apple Silicon, Python 3.14 et uv&nbsp;: aucun modèle payant, aucune photo ne quitte la machine. Les tests tournent sur n'importe quelle machine, sans les briques lourdes.</span><span lang="en">An Apple Silicon Mac, Python 3.14 and uv: no paid model, no photo
             leaves the machine. The tests run anywhere, without the heavy parts.</span></p>
           <p><span lang="fr">SigLIP 2, LightGBM avec intervalles conformes, LangGraph, Qwen3-VL sur MLX, OCR Apple Vision, FastAPI,
             MLflow. La CI vérifie le lint, le formatage et les règles d'architecture.</span><span lang="en">SigLIP 2, LightGBM with conformal
@@ -830,8 +806,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
 
 <footer>
   <div class="wide foot">
-    <p><span lang="fr">Flair est un projet de portfolio de Guillaume, indépendant et sans lien avec aucune plateforme de vente. Aucune
-      identité de vendeur n'est stockée ; la collecte est lente et s'arrête si le site résiste.</span><span lang="en">Flair is a portfolio
+    <p><span lang="fr">Flair est un projet personnel de Guillaume, indépendant de toute plateforme de vente. Aucune donnée sur les vendeurs n'est conservée&nbsp;; la collecte est volontairement lente et s'interrompt dès que le site freine.</span><span lang="en">Flair is a portfolio
       project by Guillaume, independent and not affiliated with any marketplace. No seller identity is stored;
       collection is slow and stops if the site pushes back.</span></p>
     <nav class="foot-links" aria-label="Me retrouver" data-aria-en="Find me">
@@ -874,10 +849,10 @@ footer p { color: var(--soft); font-size: 0.92rem; }
       meta: { fr: "Coton ciré, taille M, annoncée en très bon état", en: "Waxed cotton, size M, listed as very good condition" },
       ask: 45, p50: 120, low: 78, high: 185, score: 2.3, speed: 82, curve: [0.18, 0.4, 0.61, 0.74],
       kind: "Barbour Bedale",
-      brand: [{ fr: "Barbour, comme déclaré", en: "Barbour, as declared" }, "ok"],
-      defects: [{ fr: "Aucun vu ni avoué", en: "None seen or admitted" }, "ok"],
+      brand: [{ fr: "Barbour, comme annoncé", en: "Barbour, as declared" }, "ok"],
+      defects: [{ fr: "Aucun repéré ni signalé", en: "None seen or admitted" }, "ok"],
       verdict: [{ fr: "Affaire", en: "Deal" }, ""], code: 'decide(checks) → "affaire"',
-      why: { fr: "Aucune règle ne s'est déclenchée : elle reste une affaire.", en: "No rule fired, so it stays a deal." },
+      why: { fr: "Aucune règle ne s'applique : l'affaire est confirmée.", en: "No rule fired, so it stays a deal." },
       colors: ["#4d5638", "#3a4129", "#6b4a2e"],
     },
     defect: {
@@ -886,24 +861,24 @@ footer p { color: var(--soft); font-size: 0.92rem; }
       ask: 38, p50: 85, low: 55, high: 130, score: 1.9, speed: 74, curve: [0.1, 0.24, 0.39, 0.52],
       kind: "Carhartt Detroit",
       brand: [{ fr: "Carhartt WIP, même marque", en: "Carhartt WIP, same brand" }, "ok"],
-      defects: [{ fr: "Fermeture cassée, avouée dans le texte", en: "Broken zip, admitted in the text" }, "dd-doubt"],
+      defects: [{ fr: "Fermeture cassée, signalée dans l'annonce", en: "Broken zip, admitted in the text" }, "dd-doubt"],
       verdict: [{ fr: "Douteuse", en: "Doubtful" }, "doubtful"], code: 'defect_alert(checks) → "douteuse"',
       why: {
-        fr: "Le vendeur avoue un défaut : elle est signalée au lieu d'être recommandée.",
+        fr: "Le vendeur signale un défaut : l'annonce est mise de côté au lieu d'être recommandée.",
         en: "The seller admits a defect, so it is flagged instead of recommended.",
       },
       colors: ["#7a5a35", "#614627", "#3b2a1a"],
     },
     brand: {
       title: { fr: "Veste cirée Barbour", en: "Barbour waxed jacket" },
-      meta: { fr: "Déclarée Barbour, taille S, annoncée en très bon état", en: "Declared as Barbour, size S, listed as very good condition" },
+      meta: { fr: "Annoncée comme Barbour, taille S, très bon état", en: "Declared as Barbour, size S, listed as very good condition" },
       ask: 25, p50: 110, low: 70, high: 170, score: 3.3, speed: 88, curve: [0.25, 0.48, 0.66, 0.78],
       kind: { fr: "veste", en: "jacket" },
       brand: [{ fr: "Pull & Bear, pas Barbour", en: "Pull & Bear, not Barbour" }, "dd-bad"],
-      defects: [{ fr: "Aucun vu ni avoué", en: "None seen or admitted" }, "ok"],
+      defects: [{ fr: "Aucun repéré ni signalé", en: "None seen or admitted" }, "ok"],
       verdict: [{ fr: "À écarter", en: "Reject" }, "reject"], code: 'other_brand("Pull & Bear", "barbour") → "a_ecarter"',
       why: {
-        fr: "Une autre marque est sur l'étiquette : elle est bon marché parce que c'est autre chose.",
+        fr: "L'étiquette porte une autre marque : si elle est si peu chère, c'est qu'il s'agit d'autre chose.",
         en: "Another brand is on the label: it is cheap because it is something else.",
       },
       colors: ["#2c3a52", "#223047", "#4a3a2a"],
@@ -917,11 +892,19 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     "10 to 30% above": { fr: "10 à 30 % au-dessus", en: "10 to 30% above" },
     "30% or more above": { fr: "30 % ou plus au-dessus", en: "30% or more above" },
   };
+  // The comparison line under the demo curve, in French.
+  const FR_BASE = {
+    "30% or more below": "30 % ou plus sous leur prix habituel",
+    "10 to 30% below": "10 à 30 % sous leur prix habituel",
+    "within 10%": "à 10 % près de leur prix habituel",
+    "10 to 30% above": "10 à 30 % au-dessus de leur prix habituel",
+    "30% or more above": "30 % ou plus au-dessus de leur prix habituel",
+  };
   const $ = (id) => document.getElementById(id);
   const card = $("listing");
   const facts = [...card.querySelectorAll(".fact")];
   const pos = (eur) => `${Math.min(100, eur / 2)}%`;
-  const scoreText = (s) => `${num(s, 1)} ${lang === "fr" ? "(au-dessus de 1, c'est une affaire)" : "(above 1 is a deal)"}`;
+  const scoreText = (s) => `${num(s, 1)} ${lang === "fr" ? "(affaire au-delà de 1)" : "(above 1 is a deal)"}`;
   let timers = [];
   let frames = [];
   const later = (ms, fn) => timers.push(setTimeout(fn, ms));
@@ -967,7 +950,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   function drawSpark(ex) {
     const label = bucketOf(ex.ask / ex.p50 - 1);
     $("ex-spark-title").textContent = lang === "fr"
-      ? `À quelle vitesse part une ${L(ex.kind)} comme celle-ci à ${money(ex.ask)}`
+      ? `Vitesse de vente d'une ${L(ex.kind)} comme celle-ci à ${money(ex.ask)}`
       : `How fast a ${L(ex.kind)} like this sells at ${money(ex.ask)}`;
     const xs = [16, 89, 162, 236];
     const vals = ex.curve;
@@ -987,7 +970,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
       : baseVals.map((v, i) => `${i ? "L" : "M"}${xs[i]} ${(62 - v * 48).toFixed(1)}`).join(" "));
     const shown = L(BUCKET[label]);
     const phrase = lang === "fr"
-      ? `Toutes les vestes ${label === "within 10%" ? shown : `à ${shown}`} de leur prix habituel`
+      ? `Vestes affichées ${FR_BASE[label]}`
       : `All jackets ${shown} ${label === "within 10%" ? "of" : ""} their usual price`.replace("  ", " ");
     $("ex-spark-base-label").textContent = phrase + (speedData.placeholder ? (lang === "fr" ? " (provisoire)" : " (placeholder)") : "");
     $("ex-spark-dots").innerHTML = pts.map(([x, y], i) =>
@@ -1050,14 +1033,14 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   };
   // A price relative to the usual one, in words: "38% below the usual price" / "38 % sous le prix habituel".
   function shift(v) {
-    if (v === 0) return lang === "fr" ? "égal au prix habituel" : "the usual price";
-    if (lang === "fr") return `${pc(Math.abs(v))} ${v < 0 ? "sous le" : "au-dessus du"} prix habituel`;
+    if (v === 0) return lang === "fr" ? "à son prix habituel" : "the usual price";
+    if (lang === "fr") return `${pc(Math.abs(v))} ${v < 0 ? "sous" : "au-dessus de"} son prix habituel`;
     return `${pc(Math.abs(v))} ${v < 0 ? "below" : "above"} the usual price`;
   }
   function interval(lo, hi) {
     if (lang === "en") return `${shift(lo).replace(" the usual price", "")} to ${shift(hi).replace(" the usual price", "")}`;
     const side = (v) => (v < 0 ? "sous" : "au-dessus");
-    return side(lo) === side(hi) ? `entre ${pc(Math.abs(lo))} et ${pc(Math.abs(hi))} ${side(lo)}`
+    return side(lo) === side(hi) ? `entre ${Math.abs(lo)} et ${pc(Math.abs(hi))} ${side(lo)}`
       : `de ${pc(Math.abs(lo))} ${side(lo)} à ${pc(Math.abs(hi))} ${side(hi)}`;
   }
   function describe(row) {
@@ -1065,9 +1048,9 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     const all = name === "All brands";
     const shown = all ? L(ALL_BRANDS) : name;
     if (lang === "fr") {
-      return `<b>${shown}</b>, ${num(n)} annonces suivies. ${all ? "Une veste" : `Une ${name}`} au prix habituel part en un jour `
-        + `${pc(cells[2])} du temps. Pour une chance sur deux, il faut un prix ${shift(mid)} `
-        + `(intervalle à 90 % : ${interval(lo, hi)}).`;
+      return `<b>${shown}</b>, ${num(n)} annonces suivies. Au prix habituel, ${all ? "une veste" : `une ${name}`} se vend dans la `
+        + `journée dans ${pc(cells[2])} des cas. Pour avoir une chance sur deux, il faut l'afficher ${shift(mid)} `
+        + `(intervalle à 90 % : ${interval(lo, hi)}).`;
     }
     const at = all ? "A jacket" : `${/^[AEIOU]/.test(name) ? "An" : "A"} ${name}`;
     return `<b>${shown}</b>, ${num(n)} tracked listings. ${at} at the usual price sells within a day `
@@ -1096,8 +1079,8 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   // ---- Price × speed matrix (SPEED above).
   const SPEED_ROWS = ["30% or more below", "10 to 30% below", "within 10%", "10 to 30% above", "30% or more above"];
   const SPEED_COLS = [
-    ["30min", { fr: "en 30 minutes", en: "within 30 minutes" }], ["7h", { fr: "en 7 heures", en: "within 7 hours" }],
-    ["1d", { fr: "en un jour", en: "within a day" }], ["2d", { fr: "en 2 jours", en: "within 2 days" }],
+    ["30min", { fr: "en moins de 30 minutes", en: "within 30 minutes" }], ["7h", { fr: "en moins de 7 heures", en: "within 7 hours" }],
+    ["1d", { fr: "dans la journée", en: "within a day" }], ["2d", { fr: "en moins de 2 jours", en: "within 2 days" }],
   ];
   const speedBody = $("speed-body");
   const pctText = (x) => pc(Math.round(x * 100));
@@ -1126,12 +1109,12 @@ footer p { color: var(--soft); font-size: 0.92rem; }
         }
         const parts = SPEED_COLS.map(([h, words]) => {
           const ci = r.ci90?.[h];
-          const range = ci ? (lang === "fr" ? ` (90 % : ${pctText(ci[0])} à ${pctText(ci[1])})` : ` (90%: ${pctText(ci[0])} to ${pctText(ci[1])})`) : "";
+          const range = ci ? (lang === "fr" ? ` (intervalle à 90 % : ${Math.round(ci[0] * 100)} à ${pctText(ci[1])})` : ` (90%: ${pctText(ci[0])} to ${pctText(ci[1])})`) : "";
           return r.sold[h] == null ? null : `${pctText(r.sold[h])} ${L(words)}${range}`;
         }).filter(Boolean);
         const placeholder = data?.placeholder ? (lang === "fr" ? "Chiffres provisoires. " : "Placeholder figures. ") : "";
         $("speed-detail").innerHTML = lang === "fr"
-          ? `${placeholder}<b>Prix demandé ${shown}</b>, ${num(r.n)} annonces${r.thin ? ", un petit échantillon" : ""} : ${parts.join(", ")}.`
+          ? `${placeholder}<b>Prix affiché ${shown}</b>, ${num(r.n)} annonces${r.thin ? ", un petit échantillon" : ""} : ${parts.join(", ")}.`
           : `${placeholder}<b>Asking price ${shown}</b>, ${num(r.n)} listings${r.thin ? ", a thin sample" : ""}: ${parts.join(", ")}.`;
       };
       tr.addEventListener("click", select);
@@ -1150,6 +1133,43 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     drawSpark(EXAMPLES[current]);
   }
 
+  // ---- Seller side: asking price against the chance of selling within a day. Per-brand logistic curves from
+  // `flair eval speed` (the ones `flair sell` reads): P = σ(a + b·log(price / usual price)).
+  const CURVES = {"all": {"n": 15901, "a": -0.9883, "b": -2.0475}, "carhartt": {"n": 4429, "a": -0.6887, "b": -2.4824}, "barbour": {"n": 3910, "a": -0.8035, "b": -2.3365}, "alpha industries": {"n": 1614, "a": -0.9396, "b": -2.2209}, "belstaff": {"n": 1157, "a": -1.9135, "b": -2.2638}, "arc'teryx": {"n": 1120, "a": -0.3219, "b": -3.2055}, "sandro": {"n": 1869, "a": -1.7179, "b": -1.876}};
+  let sellBrand = "all";
+  const shiftInput = $("price-shift");
+  const odds = (c, v) => 1 / (1 + Math.exp(-(c.a + c.b * Math.log1p(v / 100))));
+  function shiftText(v) {
+    if (v === 0) return lang === "fr" ? "au prix habituel" : "at the usual price";
+    if (lang === "fr") return `${pc(Math.abs(v))} ${v < 0 ? "sous le" : "au-dessus du"} prix habituel`;
+    return `${pc(Math.abs(v))} ${v < 0 ? "below" : "above"} the usual price`;
+  }
+  function renderPricer() {
+    const c = CURVES[sellBrand];
+    const v = Number(shiftInput.value);
+    $("shift-out").textContent = shiftText(v);
+    shiftInput.setAttribute("aria-valuetext", shiftText(v));
+    $("odds-out").textContent = pc(Math.round(odds(c, v) * 100));
+    $("half-label").textContent = lang === "fr" ? "1 chance sur 2" : "even odds";
+    const x = (u) => 10 + ((u + 40) / 80) * 240;
+    const y = (u) => 88 - odds(c, u) * 80;
+    let d = "";
+    for (let u = -40; u <= 40; u += 2) d += `${u === -40 ? "M" : "L"}${x(u).toFixed(1)} ${y(u).toFixed(1)} `;
+    $("odds-path").setAttribute("d", d);
+    $("odds-dot").setAttribute("cx", x(v).toFixed(1));
+    $("odds-dot").setAttribute("cy", y(v).toFixed(1));
+    const even = Math.round(Math.expm1(-c.a / c.b) * 100);
+    $("even-out").textContent = lang === "fr"
+      ? `Pour une chance sur deux, il faut l'afficher ${even === 0 ? "à son prix habituel" : `${pc(Math.abs(even))} ${even < 0 ? "sous" : "au-dessus de"} son prix habituel`} (${num(c.n)} annonces suivies).`
+      : `Even odds take a price ${even === 0 ? "at the usual one" : `${pc(Math.abs(even))} ${even < 0 ? "below" : "above"} the usual one`} (${num(c.n)} tracked listings).`;
+  }
+  shiftInput.addEventListener("input", renderPricer);
+  document.querySelectorAll(".brand-pick button").forEach((b) => b.addEventListener("click", () => {
+    sellBrand = b.dataset.brand;
+    document.querySelectorAll(".brand-pick button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    renderPricer();
+  }));
+
   // ---- Language switch: every static text is written twice (lang="fr", lang="en") and CSS shows one; the
   // texts built here are rebuilt. The choice is remembered on this device when storage is available.
   function setLang(next) {
@@ -1164,6 +1184,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     sw.setAttribute("aria-label", lang === "fr" ? "Read this page in English" : "Lire cette page en français");
     try { localStorage.setItem("flair-lang", lang); } catch (e) { /* storage unavailable: the choice lasts this visit */ }
     renderBrands();
+    renderPricer();
     setSpeedData(speedData);
     fill(EXAMPLES[current]);
   }

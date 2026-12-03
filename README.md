@@ -45,6 +45,17 @@ listings ──► extraction ──► photos ──► expected price ──�
 
 Measurements use listings that were not used for tuning, a temporal split, and my own reviews as ground truth.
 
+## Three decisions, measured
+
+- **The model observes, the code decides the condition.** Picking the condition itself, the vision model said
+  "good" 87 times in 100 and was right on 22% of worn jackets. It now only lists defects and the code works out the
+  condition: 74%. Limit: always answering "very good" scores the same, since light wear barely shows on photos.
+- **Photos alone can't price a jacket.** From photos alone, comparable listings err by 47% and the full price model
+  does no better; with the seller's text, the error drops to 25%. The comparables stay: as accurate, simpler,
+  explained in one sentence.
+- **Same verdicts, ten times faster.** Running Qwen3-VL with MLX on the Mac's GPU instead of Ollama takes a hundred
+  listings from 78 to 7.9 minutes, with comparable verdicts: the shortlist is checked every two hours.
+
 `flair eval figures` recomputes every figure of the project page in under a second, next to its published value, and
 names where each comes from: a query on the databases, the last MLflow run of `flair price --test` or
 `flair sale --test`, or a saved `flair eval sell` run rescored without calling the model. A figure that no longer

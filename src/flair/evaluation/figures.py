@@ -1,4 +1,5 @@
-"""Every figure published on the project page, recomputed from the data and set beside its published value.
+"""Every figure published on the project page and in the README, recomputed from the data and set beside its
+published value.
 
 A figure comes from one of three places: a query on the collector and agent databases, the last MLflow run of a
 training command, or a saved evaluation run rescored without calling the model again. Nothing here trains a model or
@@ -172,6 +173,7 @@ def seller(paths: Paths) -> list[Figure]:
         src = f"flair eval sell --n 100 --seed 1 --until 2026-11-20T17:00 ({run.name}, rescored)"
         figures += [
             Figure("sell: brand read as declared", "92%", share(hits["marque juste"]), src),
+            Figure("sell: seconds to fill in a listing", "5", f"{np.mean([r['seconds'] for r in rows]):.0f}", src),
             Figure("sell: size right", "52%", share(hits["taille juste"]), src),
             Figure("sell: condition right, worn jackets", "74%", share(hits["état juste (annonces non neuves)"]), src),
             Figure("sell: price error, comparables", "47%", pct(np.median(errors["prix depuis les photos"])), src),
@@ -180,13 +182,13 @@ def seller(paths: Paths) -> list[Figure]:
     first = paths.eval / SELL_RUN_V1
     if first.exists():
         rows = [json.loads(line) for line in first.read_text().splitlines()]
-        read = [r for r in rows if r["sheet"]]
+        worn = [r for r in rows if r["sheet"] and r["condition"] in sell_eval.CONDITIONS[:3]]
         src = f"flair eval sell, first version ({first.name})"
         figures += [
             Figure(
-                "sell v1: condition chosen by the model, right, all listings",
-                "19%",
-                share(r["sheet"]["condition"] == r["condition"] for r in read),
+                "sell v1: condition chosen by the model, right on worn jackets",
+                "22%",
+                share(r["sheet"]["condition"] == r["condition"] for r in worn),
                 src,
             ),
             Figure(
@@ -199,12 +201,18 @@ def seller(paths: Paths) -> list[Figure]:
     return figures
 
 
+def scale(db: sqlite3.Connection) -> list[Figure]:
+    (n,) = db.execute("SELECT count(*) FROM listings WHERE source = 'vinted'").fetchone()
+    return [Figure("listings read, rounded down to 10,000", "150,000", f"{n // 10_000 * 10_000:,}", "listings table")]
+
+
 def collect(paths: Paths, agent_db: Path) -> list[Figure]:
     db = sqlite3.connect(f"file:{paths.db}?mode=ro", uri=True)
     agent = sqlite3.connect(f"file:{agent_db}?mode=ro", uri=True)
     sections: list[Callable[[], list[Figure]]] = [
         lambda: price(paths),
         lambda: sale(paths),
+        lambda: scale(db),
         lambda: sales(db, agent),
         lambda: reviews(agent),
         lambda: speed(agent),
