@@ -35,14 +35,20 @@ listings ──► extraction ──► photos ──► expected price ──�
 - **Expected asking price**: median error of 25% on the test set (49% for the global median), 42% of listings within
   ±20%. An asking price is hard to predict exactly (same jacket, different sellers), hence quantiles rather than a
   point price.
-- **The market agrees with the score**: over the reviewed passes, 16% of the 287 listings the price model found
-  cheaper than usual sold within a day; 52% of the shortlist (price × sale speed); 59% of the agent's "deals".
+- **The market agrees with the score**: read at the revisit a day after listing, on every shortlist since early
+  November, 30% of all tracked jackets sold within a day; 59% of those the price model finds cheaper than usual; 66% of
+  the shortlist (price × sale speed, 881 listings); 71% of the agent's "deals".
 - **Agent, on a fresh shortlist reviewed blind** (50 listings never used for tuning, agent opinion hidden during the
   review): 34 of its 37 "deals" were real deals (92%). A small sample: the earlier, larger reviews gave 75 to 81%.
 - **Speed**: moving the vision model from Ollama to MLX brings a 100-listing review pass from about 1 h 35 to 11.5 min,
   at comparable quality.
 
 Measurements use listings that were not used for tuning, a temporal split, and my own reviews as ground truth.
+
+`flair eval figures` recomputes every figure of the project page in under a second, next to its published value, and
+names where each comes from: a query on the databases, the last MLflow run of `flair price --test` or
+`flair sale --test`, or a saved `flair eval sell` run rescored without calling the model. A figure that no longer
+matches is marked `≠`.
 
 ## Known limits
 

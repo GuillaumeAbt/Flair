@@ -482,7 +482,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
       <h3 class="sub" id="h-numbers">Four numbers</h3>
       <dl class="figures">
         <div class="figure"><dt>25%</dt><dd>median error on the expected asking price</dd></div>
-        <div class="figure accent"><dt>52%</dt><dd>of the shortlist sold within a day, against 30% of all tracked jackets</dd></div>
+        <div class="figure accent"><dt>66%</dt><dd>of the shortlist sold within a day, against 30% of all tracked jackets</dd></div>
         <div class="figure"><dt>34/37</dt><dd>of the agent's deals confirmed on a fresh, blind review</dd></div>
         <div class="figure"><dt>11.5<small>min</small></dt><dd>to inspect a hundred listings on one laptop</dd></div>
       </dl>
@@ -491,8 +491,9 @@ footer p { color: var(--soft); font-size: 0.92rem; }
         <ul class="method">
           <li><b>Price.</b> Test set split by date. A single global median is off by 49%; 42% of listings land within 20%.
             The model predicts a range because the same jacket is listed at different prices.</li>
-          <li><b>Sales.</b> Over the passes I reviewed: 16% of the listings cheaper than usual sold within a day, 52% of the
-            shortlist, 59% of the agent's deals. Sale speed comes from revisiting a sample of listings.</li>
+          <li><b>Sales.</b> Read at the revisit a day after listing, on every shortlist since early November: 30% of all
+            tracked jackets sold within a day, 59% of those cheaper than usual, 66% of the shortlist (881 listings), 71% of
+            the agent's deals. Sale speed comes from revisiting a random sample of listings and every shortlisted one.</li>
           <li><b>Sale speed.</b> The classifier ranks sales within a day with an AUC of 0.76 on the validation set,
             against 0.71 for the relative price alone. Its raw probabilities run high, so the page shows a rank.</li>
           <li><b>Agent.</b> Fifty listings never used for tuning, reviewed with the agent's opinion hidden. A small sample:

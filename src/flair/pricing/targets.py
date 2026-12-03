@@ -69,14 +69,19 @@ def sale_speed(conn: sqlite3.Connection) -> dict[int, str]:
     return out
 
 
-def sold_within(conn: sqlite3.Connection, horizon_h: int) -> dict[int, bool]:
+def sold_within(
+    conn: sqlite3.Connection, horizon_h: int, tables: tuple[str, ...] = ("liquidity_checks",)
+) -> dict[int, bool]:
     """Listings revisited at the elapsed horizon: sold (or reserved), or still online.
-    Listings gone without a sale signal are ignored."""
+    Listings gone without a sale signal are ignored. `liquidity_checks` is the random tracking sample;
+    `watch_checks` holds the revisits of the shortlisted listings."""
+    mature = _snapshot(conn) - CHECK_LAG_H * 3600
     return {
         lid: state in ("sold", "reserved")
+        for table in tables
         for lid, state in conn.execute(
-            "SELECT listing_id, state FROM liquidity_checks WHERE source = 'vinted' AND horizon_h = ? "
+            f"SELECT listing_id, state FROM {table} WHERE source = 'vinted' AND horizon_h = ? "
             "AND state IN ('sold', 'reserved', 'active') AND due_at <= ?",
-            (horizon_h, _snapshot(conn) - CHECK_LAG_H * 3600),
+            (horizon_h, mature),
         )
     }
