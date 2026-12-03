@@ -5,7 +5,7 @@ sample of the test period, never used for tuning, is read from its photos alone 
 The price is checked on the seller's own asking price: comparables found from the photos (model read) against
 the brand median alone, both on listings seen before it.
 
-    uv run flair eval sell --n 100 --seed 1      # → data/eval/sell_v2.jsonl
+    uv run flair eval sell --n 100 --seed 1 --until 2026-11-20T17:00    # → data/eval/sell_v2.jsonl
 """
 
 from __future__ import annotations
@@ -29,14 +29,18 @@ from flair.text import normalize
 CONDITIONS = ("Satisfaisant", "Bon état", "Très bon état", "Neuf sans étiquette", "Neuf avec étiquette")
 
 
-def sample(conn: sqlite3.Connection, images: Path, n: int, seed: int) -> list[dict]:
+def sample(conn: sqlite3.Connection, images: Path, n: int, seed: int, until: str | None = None) -> list[dict]:
+    """`n` listings of the test period with at least two photos, drawn with `seed`. `until` (ISO date) keeps only
+    listings first seen before it, so that the same draw can be made again once the database has grown."""
     start = datetime.fromisoformat(SPLIT[1]).timestamp()
+    end = datetime.fromisoformat(until).timestamp() if until else float("inf")
     rows = conn.execute(
         """SELECT l.id, l.first_seen_at, l.brand, l.size, l.condition, l.title FROM listings l
-           WHERE l.source = 'vinted' AND l.first_seen_at >= ?
-             AND (SELECT COUNT(*) FROM item_photos p WHERE p.listing_id = l.id AND p.path IS NOT NULL) >= 2
+           JOIN (SELECT listing_id FROM item_photos WHERE source = 'vinted' AND path IS NOT NULL
+                 GROUP BY listing_id HAVING COUNT(*) >= 2) p ON p.listing_id = l.id
+           WHERE l.source = 'vinted' AND l.first_seen_at >= ? AND l.first_seen_at < ?
            ORDER BY l.id""",
-        (start,),
+        (start, end),
     ).fetchall()
     rows = [r for r in rows if normalize(r[2] or "") in CURVE_BRANDS]
     out = []
@@ -114,6 +118,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--n", type=int, default=60)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--until", default=None, help="draw only among listings first seen before this ISO date")
     ap.add_argument("--out", type=Path, default=None, help="default: <data>/eval/sell_v2.jsonl")
     args = ap.parse_args(argv)
     out = args.out or Paths(args.db).eval / "sell_v2.jsonl"
@@ -121,7 +126,7 @@ def main(argv: list[str] | None = None) -> None:
     cat = sell.catalogue(conn)
     ask = {i: p for i, _, _, _, p in cat}
     rows = []
-    for k, s in enumerate(sample(conn, Paths(args.db).images, args.n, args.seed), 1):
+    for k, s in enumerate(sample(conn, Paths(args.db).images, args.n, args.seed, args.until), 1):
         t0 = time.monotonic()
         sheet, _ = sell.read(s["photos"])
         r = {key: v for key, v in s.items() if key != "photos"} | {

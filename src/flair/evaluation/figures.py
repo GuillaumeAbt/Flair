@@ -163,7 +163,7 @@ def seller(paths: Paths) -> list[Figure]:
     if run.exists():
         rows = [json.loads(line) for line in run.read_text().splitlines()]
         hits, errors = sell_eval.shares(rows), sell_eval.price_errors(rows)
-        src = f"flair eval sell --n 100 --seed 1 ({run.name}, rescored)"
+        src = f"flair eval sell --n 100 --seed 1 --until 2026-11-20T17:00 ({run.name}, rescored)"
         figures += [
             Figure("sell: brand read as declared", "92%", share(hits["marque juste"]), src),
             Figure("sell: size right", "52%", share(hits["taille juste"]), src),
