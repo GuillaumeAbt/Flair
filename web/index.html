@@ -67,7 +67,7 @@ code { font-family: var(--font-code); font-size: 0.8em; color: var(--soft); over
 .masthead a { font-size: 0.95rem; }
 
 /* ---- Hero */
-.hero { padding-block: 96px 88px; }
+.hero { padding-block: 96px 0; }
 .hero h1 {
   font-weight: 800; font-size: clamp(2.5rem, 7.4vw, 6rem); line-height: 0.98; letter-spacing: -0.05em; max-width: 13ch;
 }
@@ -80,7 +80,21 @@ code { font-family: var(--font-code); font-size: 0.8em; color: var(--soft); over
 .btn:hover { border-color: var(--soft); color: var(--text); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .btn.primary:hover { background: #3fcbd3; border-color: #3fcbd3; color: var(--bg); }
-.demo-head { margin-top: 96px; padding-top: 40px; border-top: 1px solid var(--line); }
+.demo-block { padding-block: 56px 88px; }
+
+/* ---- Tabs: buying and selling. The method below them is shared, so it never hides. */
+.tabs { margin-top: 64px; display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tab {
+  font: inherit; text-align: left; cursor: pointer; background: none; border: 0; color: var(--soft);
+  padding: 12px 20px 14px 4px; margin-bottom: -1px; border-bottom: 3px solid transparent; flex: 0 0 auto;
+}
+.tab + .tab { padding-left: 20px; }
+.tab b { display: block; font-weight: 700; font-size: 1.45rem; letter-spacing: -0.02em; }
+.tab span { font-size: 0.95rem; }
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.tab[aria-selected="true"] span { color: var(--dim); }
+[role="tabpanel"] > .part:first-child { border-top: 0; }
 .demo-head h2 { max-width: 22ch; }
 
 /* ---- Demo: one listing as Flair reads it */
@@ -194,6 +208,8 @@ code { font-family: var(--font-code); font-size: 0.8em; color: var(--soft); over
 .sub { font-weight: 700; font-size: 1.3rem; letter-spacing: -0.015em; }
 .results-band + .part { border-top: 0; }
 .brand-fold { margin-top: 36px; max-width: none; }
+.speed-fold { margin-top: 20px; }
+.speed-fold + .brand-fold { margin-top: 14px; }
 .brand-fold .section-intro { margin-top: 14px; }
 .heat td.empty { background: transparent; color: var(--soft); font-weight: 500; border: 1px dashed var(--line); }
 .heat td.thin { opacity: 0.55; }
@@ -323,7 +339,12 @@ footer p { color: var(--soft); font-size: 0.92rem; }
 }
 @media (max-width: 520px) {
   .hero { padding-block: 48px 56px; }
-  .demo-head { margin-top: 64px; }
+  .demo-block { padding-block: 40px 56px; }
+  .tabs { margin-top: 40px; }
+  .tab { flex: 1 1 0; min-width: 0; padding-right: 8px; }
+  .tab + .tab { padding-left: 14px; }
+  .tab b { font-size: 1.2rem; }
+  .tab span { font-size: 0.85rem; }
   .part { padding-block: 56px; }
   .facts { grid-template-columns: minmax(0, 1fr); }
   .figures { grid-template-columns: minmax(0, 1fr); }
@@ -346,12 +367,24 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     <div class="wide">
       <h1>Spot the underpriced jacket before someone else buys it.</h1>
       <p class="lede">Flair reads thousands of second-hand jacket listings a day, works out what each one should cost,
-        and hands a person the fifty best deals.</p>
+        and hands a person the fifty best deals. The other way round, it fills in a listing from a seller's photos and
+        prices it.</p>
       <div class="cta">
         <a class="btn primary" href="#demo">See it read a listing</a>
         <a class="btn" href="https://github.com/GuillaumeAbt/Flair">Source code</a>
       </div>
+      <div class="tabs" role="tablist" aria-label="Two sides of Flair">
+        <button class="tab" type="button" role="tab" id="tab-buy" aria-controls="buy" aria-selected="true">
+          <b>Buying</b><span>find the underpriced jacket</span></button>
+        <button class="tab" type="button" role="tab" id="tab-sell" aria-controls="sell" aria-selected="false" tabindex="-1">
+          <b>Selling</b><span>list a jacket from its photos</span></button>
+      </div>
+    </div>
+  </div>
 
+  <div role="tabpanel" id="buy" aria-labelledby="tab-buy">
+  <div class="demo-block">
+    <div class="wide">
       <div class="demo-head" id="demo">
         <h2>One listing, read the way Flair reads it</h2>
         <p class="section-intro">Pick an example. Flair scans the photo, prices the jacket, checks the brand and the
@@ -506,8 +539,11 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     </div>
       <div class="sub-block" aria-labelledby="h-fast">
       <h3 class="sub" id="h-fast">What sells fast</h3>
-      <p class="section-intro">How quickly jackets sell, by how far their asking price sits from the usual one. Select a
-        row for the number of listings and the uncertainty.</p>
+      <p class="section-intro">How quickly jackets sell, by how far their asking price sits from the usual one: at 30% or
+        more below, 55% go within a day; at the usual price, 31%.</p>
+      <details class="brand-fold speed-fold">
+        <summary id="h-speed">By asking price, before each revisit</summary>
+        <p class="section-intro">Select a row for the number of listings and the uncertainty.</p>
       <div class="heat-scroll">
         <table class="heat" id="speed">
           <caption class="sr-only">Share of tracked listings sold before each revisit, by asking price relative to the usual price</caption>
@@ -521,6 +557,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
       <p class="heat-detail" id="speed-detail" aria-live="polite"></p>
       <p class="heat-note" id="speed-note">Observed shares among tracked listings whose 48-hour horizon has passed, with 90% intervals;
         asking prices, sales inferred from revisits. Computed by <code>flair eval speed</code>.</p>
+      </details>
 
       <details class="brand-fold">
         <summary id="h-brand">By brand, within a day</summary>
@@ -543,12 +580,15 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     </div>
   </section>
 
+  </div>
+
+  <div role="tabpanel" id="sell" aria-labelledby="tab-sell" hidden>
   <section class="part" aria-labelledby="h-sell">
     <div class="wide">
-      <h2 id="h-sell">The other side: selling a jacket</h2>
+      <h2 id="h-sell">Selling a jacket</h2>
       <p class="section-intro">Photograph a jacket, get the listing filled in and a price. <code>flair sell</code> reads the
         photos with the same local vision model; the code sets the condition from the defects seen, the price from past
-        listings of the same model, and the chance of selling within a day from the curves above.</p>
+        listings of the same model, and the chance of selling within a day from the brand curves of the buying side.</p>
       <div class="sells">
         <article class="sell">
           <div class="seen">
@@ -629,11 +669,14 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     </div>
   </section>
 
+  </div>
+
   <section class="part" aria-labelledby="h-split">
     <div class="wide">
       <h2 id="h-split">Where a model, and where not</h2>
       <p class="section-intro">The language model is used where nothing else can read: photos and labels. Everything that
-        decides is code or a measured model, so it can be tested and explained.</p>
+        decides is code or a measured model, so it can be tested and explained. An agent that chose its own close-ups
+        was also built, measured and dropped: it found nothing new.</p>
       <table class="split">
         <thead><tr><th scope="col">Task</th><th scope="col">Done by</th><th scope="col">Why</th></tr></thead>
         <tbody>
@@ -683,22 +726,6 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     </div>
   </section>
 
-  <section class="part" aria-labelledby="h-rules">
-    <div class="wide">
-      <h2 id="h-rules">Built to be trusted</h2>
-      <div class="principles">
-        <div class="principle"><h3>The model reads, the code decides.</h3>
-          <p>The verdict lives in a short module with no model call, so every rule can be read and tested.</p></div>
-        <div class="principle"><h3>Nothing is added without a measurement.</h3>
-          <p>An agent that chose its own close-ups was built, measured and dropped: it found nothing new.</p></div>
-        <div class="principle"><h3>It runs on one laptop.</h3>
-          <p>No paid model, no photo leaves the machine. The tests keep the image and price models in separate processes.</p></div>
-        <div class="principle"><h3>The source is treated with care.</h3>
-          <p>No seller identity is stored, collection is slow and stops if the site pushes back.</p></div>
-      </div>
-    </div>
-  </section>
-
   <section class="part" aria-labelledby="h-run">
     <div class="wide">
       <h2 id="h-run">Run it</h2>
@@ -717,7 +744,8 @@ footer p { color: var(--soft); font-size: 0.92rem; }
 <span class="p">$ </span>uv run flair sell front.jpg back.jpg label.jpg</code></pre>
         </div>
         <div>
-          <p>An Apple Silicon Mac, Python 3.14 and uv. The tests run anywhere, without the heavy parts.</p>
+          <p>An Apple Silicon Mac, Python 3.14 and uv: no paid model, no photo leaves the machine. The tests run anywhere,
+            without the heavy parts.</p>
           <p>SigLIP 2, LightGBM with conformal intervals, LangGraph, Qwen3-VL on MLX, Apple Vision OCR, FastAPI, MLflow.
             CI checks lint, formatting and the architecture rules.</p>
         </div>
@@ -728,7 +756,8 @@ footer p { color: var(--soft); font-size: 0.92rem; }
 
 <footer>
   <div class="wide foot">
-    <p>Flair is a portfolio project by Guillaume, independent and not affiliated with any marketplace.</p>
+    <p>Flair is a portfolio project by Guillaume, independent and not affiliated with any marketplace. No seller identity is stored; collection is
+      slow and stops if the site pushes back.</p>
     <nav class="foot-links" aria-label="Find me">
       <a href="https://github.com/GuillaumeAbt/Flair">Source code</a>
       <a href="https://github.com/GuillaumeAbt">GitHub profile</a>    </nav>
@@ -846,7 +875,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     $("ex-spark-base-label").textContent = `All jackets ${phrase}` + (speedData.placeholder ? " (placeholder)" : "");
     $("ex-spark-dots").innerHTML = pts.map(([x, y], i) =>
       `<g class="spark-dot"><circle cx="${x}" cy="${y.toFixed(1)}" r="4"/><text x="${x}" y="${(y - 9).toFixed(1)}">${Math.round(vals[i] * 100)}%</text></g>`).join("");
-    $("ex-spark-link").onclick = () => speedSelect[label]?.();
+    $("ex-spark-link").onclick = () => { $("speed").closest("details").open = true; speedSelect[label]?.(); };
   }
 
   function play(key) {
@@ -975,6 +1004,41 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   }
   setSpeedData(SPEED);
   play("deal");
+
+  // ---- Buying and selling tabs. A link to anything inside a panel (#sell, #demo, #h-fast…) opens that panel.
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function showTab(tab, focus) {
+    tabs.forEach((t) => {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      $(t.getAttribute("aria-controls")).hidden = !on;
+    });
+    if (focus) tab.focus();
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => {
+      showTab(tab, false);
+      history.replaceState(null, "", `#${tab.getAttribute("aria-controls")}`);
+    });
+    tab.addEventListener("keydown", (e) => {
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      const t = tabs[(next + tabs.length) % tabs.length];
+      showTab(t, true);
+      history.replaceState(null, "", `#${t.getAttribute("aria-controls")}`);
+    });
+  });
+  function followHash() {
+    const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const panel = target && target.closest('[role="tabpanel"]');
+    if (!panel) return;
+    showTab($(panel.getAttribute("aria-labelledby")), false);
+    (target === panel ? document.querySelector('[role="tablist"]') : target).scrollIntoView();
+  }
+  window.addEventListener("hashchange", followHash);
+  followHash();
 
   // ---- The steps light up in order, once, when the track comes into view. Their text never hides.
   const steps = $("steps");

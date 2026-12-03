@@ -154,7 +154,13 @@ def speed_matrix(paths: Paths) -> list[Figure]:
     if not path.exists():
         return [Figure("sale-speed matrix", "15,901", "no run", src)]
     m = json.loads(path.read_text())
-    return [Figure("listings behind the sale-speed matrix", "15,901", f"{m['listings']:,}", f"{src} ({path.name})")]
+    src = f"{src} ({path.name})"
+    day = {r["label"]: r["sold"]["1d"] for r in m["rows"]}
+    return [
+        Figure("listings behind the sale-speed matrix", "15,901", f"{m['listings']:,}", src),
+        Figure("sold within a day, asking 30% or more below", "55%", pct(day["30% or more below"]), src),
+        Figure("sold within a day, asking the usual price", "31%", pct(day["within 10%"]), src),
+    ]
 
 
 def seller(paths: Paths) -> list[Figure]:
