@@ -40,7 +40,7 @@ listings ──► extraction ──► photos ──► expected price ──�
   the shortlist (price × sale speed, 881 listings); 71% of the agent's "deals".
 - **Agent, on a fresh shortlist reviewed blind** (50 listings never used for tuning, agent opinion hidden during the
   review): 34 of its 37 "deals" were real deals (92%). A small sample: the earlier, larger reviews gave 75 to 81%.
-- **Speed**: moving the vision model from Ollama to MLX brings a 100-listing review pass from about 1 h 35 to 11.5 min,
+- **Speed**: moving the vision model from Ollama to MLX brings a 100-listing review pass from about 78 to 7.9 min,
   at comparable quality.
 
 Measurements use listings that were not used for tuning, a temporal split, and my own reviews as ground truth.

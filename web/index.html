@@ -484,7 +484,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
         <div class="figure"><dt>25%</dt><dd>median error on the expected asking price</dd></div>
         <div class="figure accent"><dt>66%</dt><dd>of the shortlist sold within a day, against 30% of all tracked jackets</dd></div>
         <div class="figure"><dt>34/37</dt><dd>of the agent's deals confirmed on a fresh, blind review</dd></div>
-        <div class="figure"><dt>11.5<small>min</small></dt><dd>to inspect a hundred listings on one laptop</dd></div>
+        <div class="figure"><dt>7.9<small>min</small></dt><dd>to inspect a hundred listings on one laptop</dd></div>
       </dl>
       <details>
         <summary>How these were measured</summary>
@@ -494,12 +494,12 @@ footer p { color: var(--soft); font-size: 0.92rem; }
           <li><b>Sales.</b> Read at the revisit a day after listing, on every shortlist since early November: 30% of all
             tracked jackets sold within a day, 59% of those cheaper than usual, 66% of the shortlist (881 listings), 71% of
             the agent's deals. Sale speed comes from revisiting a random sample of listings and every shortlisted one.</li>
-          <li><b>Sale speed.</b> The classifier ranks sales within a day with an AUC of 0.76 on the validation set,
+          <li><b>Sale speed.</b> The classifier ranks sales within a day with an AUC of 0.75 on the validation set,
             against 0.71 for the relative price alone. Its raw probabilities run high, so the page shows a rank.</li>
           <li><b>Agent.</b> Fifty listings never used for tuning, reviewed with the agent's opinion hidden. A small sample:
             earlier, larger reviews gave 75 to 81%.</li>
-          <li><b>Speed.</b> About an hour and a half under Ollama, 11.5 minutes after moving to MLX on an M4, with
-            comparable verdicts.</li>
+          <li><b>Speed.</b> About 78 minutes under Ollama, 7.9 after moving to MLX on an M4: the average time
+            per listing over every pass, for a hundred listings, with comparable verdicts.</li>
           <li><b>Limit.</b> These are asking prices: what a jacket finally sells for is never visible.</li>
         </ul>
       </details>
@@ -536,7 +536,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
         </table>
       </div>
       <p class="heat-detail" id="heat-detail" aria-live="polite"></p>
-      <p class="heat-note">Logistic fit per brand on 10,073 tracked listings, with 90% bootstrap intervals. Descriptive and
+      <p class="heat-note">Logistic fit per brand on 15,901 tracked listings, with 90% bootstrap intervals. Descriptive and
         on asking prices, with sales inferred from revisits; the shortlist itself uses the classifier.</p>
       </details>
     </div>
@@ -673,10 +673,10 @@ footer p { color: var(--soft); font-size: 0.92rem; }
             text, that model errs by 25%. <b>Decision.</b> Keep the comparables: as good, explained in one sentence.</p>
         </div>
         <div class="story">
-          <span class="big">90 <small>→ 11.5 min</small></span>
-          <h3>Same verdicts, eight times faster</h3>
-          <p><b>Problem.</b> Inspecting a hundred listings under Ollama took about an hour and a half. <b>Decision.</b>
-            Move Qwen3-VL to MLX on the Mac's GPU. <b>Measurement.</b> 11.5 minutes, with comparable verdicts on the same
+          <span class="big">78 <small>→ 7.9 min</small></span>
+          <h3>Same verdicts, ten times faster</h3>
+          <p><b>Problem.</b> Inspecting a hundred listings under Ollama took about 78 minutes. <b>Decision.</b>
+            Move Qwen3-VL to MLX on the Mac's GPU. <b>Measurement.</b> 7.9 minutes on average, with comparable verdicts on the same
             listings: a shortlist can now be checked every two hours.</p>
         </div>
       </div>
@@ -739,9 +739,9 @@ footer p { color: var(--soft); font-size: 0.92rem; }
 (() => {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Price × speed matrix measured by `flair eval speed` on 10,073 tracked listings (shares sold before each
+  // Price × speed matrix measured by `flair eval speed` on 15,901 tracked listings (shares sold before each
   // revisit, 90% Wilson intervals).
-  const SPEED = {"rows":[{"label":"30% or more below","n":1912,"thin":false,"sold":{"30min":0.088,"7h":0.428,"1d":0.547,"2d":0.608},"ci90":{"30min":[0.078,0.1],"7h":[0.409,0.447],"1d":[0.528,0.566],"2d":[0.589,0.626]}},{"label":"10 to 30% below","n":2002,"thin":false,"sold":{"30min":0.031,"7h":0.259,"1d":0.407,"2d":0.471},"ci90":{"30min":[0.026,0.039],"7h":[0.243,0.276],"1d":[0.389,0.425],"2d":[0.452,0.489]}},{"label":"within 10%","n":2017,"thin":false,"sold":{"30min":0.012,"7h":0.176,"1d":0.298,"2d":0.372},"ci90":{"30min":[0.009,0.017],"7h":[0.163,0.191],"1d":[0.281,0.315],"2d":[0.354,0.39]}},{"label":"10 to 30% above","n":1488,"thin":false,"sold":{"30min":0.007,"7h":0.111,"1d":0.207,"2d":0.271},"ci90":{"30min":[0.004,0.011],"7h":[0.098,0.125],"1d":[0.19,0.225],"2d":[0.252,0.29]}},{"label":"30% or more above","n":2654,"thin":false,"sold":{"30min":0.003,"7h":0.041,"1d":0.082,"2d":0.115},"ci90":{"30min":[0.002,0.005],"7h":[0.035,0.048],"1d":[0.073,0.091],"2d":[0.105,0.125]}}]};
+  const SPEED = {"rows":[{"label":"30% or more below","n":3006,"thin":false,"sold":{"30min":0.095,"7h":0.432,"1d":0.547,"2d":0.601},"ci90":{"30min":[0.087,0.105],"7h":[0.417,0.447],"1d":[0.532,0.562],"2d":[0.587,0.616]}},{"label":"10 to 30% below","n":3230,"thin":false,"sold":{"30min":0.038,"7h":0.263,"1d":0.411,"2d":0.474},"ci90":{"30min":[0.033,0.044],"7h":[0.25,0.276],"1d":[0.396,0.425],"2d":[0.46,0.489]}},{"label":"within 10%","n":3236,"thin":false,"sold":{"30min":0.017,"7h":0.181,"1d":0.306,"2d":0.364},"ci90":{"30min":[0.014,0.021],"7h":[0.17,0.192],"1d":[0.293,0.319],"2d":[0.35,0.378]}},{"label":"10 to 30% above","n":2277,"thin":false,"sold":{"30min":0.008,"7h":0.108,"1d":0.196,"2d":0.248},"ci90":{"30min":[0.005,0.012],"7h":[0.098,0.12],"1d":[0.183,0.21],"2d":[0.233,0.263]}},{"label":"30% or more above","n":4152,"thin":false,"sold":{"30min":0.004,"7h":0.042,"1d":0.085,"2d":0.115},"ci90":{"30min":[0.003,0.006],"7h":[0.037,0.047],"1d":[0.078,0.092],"2d":[0.107,0.123]}}]};
   let speedData = SPEED;
   let current = "deal";
   const speedSelect = {};
@@ -888,13 +888,13 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   // % sold within a day at 40%/20% below, the usual price, 20%/40% above; then the discount for even odds
   // with its 90% bootstrap interval.
   const BRANDS = [
-    ["All brands", 10073, [52, 37, 27, 20, 15], [-38, -40, -36]],
-    ["Arc'teryx", 716, [79, 61, 43, 30, 21], [-8, -12, -4]],
-    ["Carhartt", 2806, [64, 46, 33, 24, 18], [-24, -27, -22]],
-    ["Barbour", 2426, [59, 43, 31, 23, 17], [-30, -33, -27]],
-    ["Alpha Industries", 1034, [57, 41, 29, 21, 16], [-32, -37, -27]],
-    ["Sandro", 1178, [34, 22, 15, 11, 8], [-57, -62, -52]],
-    ["Belstaff", 743, [29, 18, 11, 8, 6], [-60, -65, -55]],
+    ["All brands", 15901, [51, 37, 27, 20, 16], [-38, -40, -37]],
+    ["Arc'teryx", 1120, [79, 60, 42, 29, 20], [-10, -13, -6]],
+    ["Carhartt", 4429, [64, 47, 33, 24, 18], [-24, -27, -22]],
+    ["Barbour", 3910, [60, 43, 31, 23, 17], [-29, -31, -27]],
+    ["Alpha Industries", 1614, [55, 39, 28, 21, 16], [-34, -38, -30]],
+    ["Sandro", 1869, [32, 21, 15, 11, 9], [-60, -65, -56]],
+    ["Belstaff", 1157, [32, 20, 13, 9, 6], [-57, -61, -53]],
   ];
   const body = $("heat-body");
   const fmtShift = (v) => (v === 0 ? "the usual price" : `${Math.abs(v)}% ${v < 0 ? "below" : "above"} the usual price`);

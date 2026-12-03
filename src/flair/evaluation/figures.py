@@ -90,9 +90,9 @@ def sale(paths: Paths) -> list[Figure]:
     m = last_run_metrics(Path(paths.mlflow_uri.removeprefix("sqlite:///")), SALE_EXPERIMENT)
     src = "flair sale --test (last MLflow run)"
     if not m:
-        return [Figure("sale-speed model", "0.76", "no run", src)]
+        return [Figure("sale-speed model", "0.75", "no run", src)]
     return [
-        Figure("sale speed: AUC within a day, validation", "0.76", f"{m['valid/1d/auc/model']:.2f}", src),
+        Figure("sale speed: AUC within a day, validation", "0.75", f"{m['valid/1d/auc/model']:.2f}", src),
         Figure("sale speed: AUC of the relative price alone", "0.71", f"{m['valid/1d/auc/rel_price']:.2f}", src),
     ]
 
@@ -143,8 +143,8 @@ def speed(agent: sqlite3.Connection) -> list[Figure]:
 
     src = "verdicts table, seconds per listing (flair agent)"
     return [
-        Figure("minutes for 100 listings, MLX", "11.5", f"{minutes_per_hundred(MLX):.1f}", src),
-        Figure("minutes for 100 listings, Ollama", "90", f"{minutes_per_hundred(OLLAMA):.0f}", src),
+        Figure("minutes for 100 listings, MLX", "7.9", f"{minutes_per_hundred(MLX):.1f}", src),
+        Figure("minutes for 100 listings, Ollama", "78", f"{minutes_per_hundred(OLLAMA):.0f}", src),
     ]
 
 
@@ -152,9 +152,9 @@ def speed_matrix(paths: Paths) -> list[Figure]:
     path = paths.eval / "speed_matrix.json"
     src = "flair eval speed"
     if not path.exists():
-        return [Figure("sale-speed matrix", "10,073", "no run", src)]
+        return [Figure("sale-speed matrix", "15,901", "no run", src)]
     m = json.loads(path.read_text())
-    return [Figure("listings behind the sale-speed matrix", "10,073", f"{m['listings']:,}", f"{src} ({path.name})")]
+    return [Figure("listings behind the sale-speed matrix", "15,901", f"{m['listings']:,}", f"{src} ({path.name})")]
 
 
 def seller(paths: Paths) -> list[Figure]:

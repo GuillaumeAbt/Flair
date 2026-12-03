@@ -72,8 +72,9 @@ def matrix(rel: np.ndarray, outcome: list[str]) -> list[dict[str, Any]]:
     return out
 
 
-def curves(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
-    """Per brand (and "all"), the logistic fit of sold within a day on log(price / median): {n, a, b}."""
+def curves(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Per brand (and "all"), the logistic fit of sold within a day on log(price / median): {n, a, b}, and what the
+    page shows: the share sold at each price of `sale.CURVE_GRID`, and the price for even odds with its 90% interval."""
     x, y = np.array([r["rel_price"] for r in rows]), sale.sold_by(rows, "1d")
     brand = np.array([r["brand"] for r in rows])
     out = {}
@@ -81,7 +82,16 @@ def curves(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
         m = np.ones(len(x), bool) if b == "all" else brand == b
         if m.sum() >= sale.MIN_CURVE:
             a, slope = sale.logistic(x[m], y[m])
-            out[b] = {"n": int(m.sum()), "a": a, "b": slope}
+            c = sale.brand_curve(x[m], y[m])
+            out[b] = {
+                "n": int(m.sum()),
+                "a": a,
+                "b": slope,
+                "grid": list(sale.CURVE_GRID),
+                "proba": [round(float(p), 3) for p in c["proba"]],
+                "price_50": round(c["price_50"], 3),
+                "price_50_ci": [round(float(v), 3) for v in c["price_50_ci"]],
+            }
     return out
 
 
