@@ -200,9 +200,11 @@ code { font-family: var(--font-code); font-size: 0.8em; color: var(--soft); over
   transition: color 0.4s, border-color 0.4s, background 0.4s;
 }
 .icon svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .icon svg * { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.7s ease; }
-.steps.armed .icon svg * { stroke-dashoffset: 1; }
-.steps.run .step .icon svg * { stroke-dashoffset: 0; transition-delay: calc(var(--i) * 210ms); }
+/* Lists marked "draw" trace their icons in order (--i) once they come into view. */
+.draw.armed .icon svg * { stroke-dashoffset: 1; }
+.draw.run .icon svg * { stroke-dashoffset: 0; transition-delay: calc(var(--i, 0) * 210ms); }
 .steps.run .step .icon { color: var(--text); border-color: #35474a; transition-delay: calc(var(--i) * 210ms); }
 .steps.run .step.person .icon { color: var(--bg); background: var(--accent); border-color: var(--accent); }
 .step.person .icon { color: var(--accent); }
@@ -322,6 +324,11 @@ details[open] summary::before { background: linear-gradient(var(--accent), var(-
 .odds-curve .dot { fill: var(--accent); stroke: var(--raise); stroke-width: 3; transition: cx 0.2s, cy 0.2s; }
 .pricer .even { margin-top: 8px; color: var(--dim); font-size: 0.95rem; }
 .pricer-note { font-size: 0.85rem; color: var(--soft); }
+/* Pieces shared by the cards of the selling and finding tabs. */
+.card-head { padding: 16px 20px; background: var(--bg); border-bottom: 1px solid var(--line); display: grid; gap: 8px; align-content: start; }
+.eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
+.lesson { border-top: 1px solid var(--line); color: var(--dim); font-size: 0.93rem; line-height: 1.5; }
+q:lang(fr) { quotes: "«\00a0" "\00a0»"; }
 .sell-steps { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .sell-steps li { display: grid; gap: 8px; align-content: start; min-width: 0; }
 .sell-steps h3 { margin-top: 6px; font-weight: 700; font-size: 1.02rem; letter-spacing: -0.01em; }
@@ -329,9 +336,6 @@ details[open] summary::before { background: linear-gradient(var(--accent), var(-
 .sell-steps code { font-size: 0.72rem; }
 .sell-steps .icon { color: var(--text); }
 .sell { background: var(--raise); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; min-width: 0; }
-.sell .seen { padding: 16px 20px; background: var(--bg); border-bottom: 1px solid var(--line); display: grid; gap: 8px; align-content: start; }
-.sell q:lang(fr) { quotes: "«\00a0" "\00a0»"; }
-.sell .seen .label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
 .sell .seen ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 0.92rem; color: var(--dim); line-height: 1.45; }
 .sell .seen li { padding-left: 14px; position: relative; }
 .sell .seen li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
@@ -350,13 +354,10 @@ details[open] summary::before { background: linear-gradient(var(--accent), var(-
 .sell .odds { display: flex; gap: 6px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
 .sell .odds > span { padding: 3px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); font-size: 0.88rem; }
 .sell .odds > span b { font-weight: 700; color: var(--accent); }
-.sell .lesson { padding-top: 12px; border-top: 1px solid var(--line); color: var(--dim); font-size: 0.93rem; line-height: 1.5; }
+.sell .lesson { padding-top: 12px; }
 .sell-figures .figure dd b { color: var(--text); font-weight: 600; }
 .find-trace { margin-top: 24px; background: var(--raise); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.find-trace .find-ask { padding: 16px 20px; background: var(--bg); border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
-.find-trace .label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
-.find-trace .req:lang(en) { quotes: "“" "”"; }
-.find-trace .req { font-size: 1.12rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.4; quotes: "«\00a0" "\00a0»"; }
+.find-trace .req { font-size: 1.12rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.4; }
 .find-trace ol { list-style: none; margin: 0; padding: 0 20px; }
 .find-trace ol > li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
 .find-trace ol > li:first-child { border-top: 0; }
@@ -368,7 +369,7 @@ details[open] summary::before { background: linear-gradient(var(--accent), var(-
 .find-trace .answer ul li { padding-left: 18px; position: relative; }
 .find-trace .answer ul li::before { content: "✓"; position: absolute; left: 0; color: var(--good); font-weight: 700; }
 .find-trace .answer small { color: var(--soft); margin-left: 6px; white-space: nowrap; }
-.find-trace .lesson { margin: 0; padding: 14px 20px 16px; border-top: 1px solid var(--line); color: var(--dim); font-size: 0.93rem; line-height: 1.5; }
+.find-trace .lesson { padding: 14px 20px 16px; }
 .find-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .find-verdict { max-width: 46rem; }
 .find-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -385,8 +386,6 @@ details[open] summary::before { background: linear-gradient(var(--accent), var(-
 .find-trace .checks i { width: 9px; height: 9px; border-radius: 50%; background: var(--good); border: 1.5px solid var(--good); transition: background 0.25s, border-color 0.25s, transform 0.25s cubic-bezier(.3,1.6,.5,1); }
 .find-trace .checks.wait i { background: none; border-color: var(--line); }
 .find-trace .checks.wait i.on { background: var(--good); border-color: var(--good); transform: scale(1.25); }
-.find-tools.armed .icon svg * { stroke-dashoffset: 1; }
-.find-tools.run li .icon svg * { stroke-dashoffset: 0; transition-delay: calc(var(--i) * 210ms); }
 
 /* Where a model, where not */
 .split { margin-top: 36px; width: 100%; border-collapse: collapse; font-size: 0.97rem; }
@@ -450,6 +449,19 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 </style>
+
+<!-- Step icons, drawn once and centred in their 44×44 box; each list uses them by reference. -->
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-read" viewBox="0 0 44 44"><path pathLength="1" d="M8 13h20l8 9-8 9H8z"/><path pathLength="1" d="M13 19h11M13 25h7"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 44 44"><rect pathLength="1" x="5" y="12" width="22" height="18" rx="2"/><path pathLength="1" d="M7 27l6-7 5 5 3-3 5 5"/><path pathLength="1" d="M32 14h7M32 20h7M32 26h7M32 32h7"/></symbol>
+  <symbol id="i-price" viewBox="0 0 44 44"><path pathLength="1" d="M5 22h34"/><rect pathLength="1" x="17" y="16" width="16" height="12" rx="2"/><circle pathLength="1" cx="10" cy="22" r="3.5"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 44 44"><circle pathLength="1" cx="22" cy="24.5" r="12"/><path pathLength="1" d="M22 24.5l6-6M18 7.5h8M22 7.5v5"/></symbol>
+  <symbol id="i-funnel" viewBox="0 0 44 44"><path pathLength="1" d="M7 8.5h30L26 21.5v10l-8 4V21.5z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 44 44"><path pathLength="1" d="M6 14V8h6M32 8h6v6M38 30v6h-6M12 36H6v-6"/><path pathLength="1" d="M10 22q12-10 24 0q-12 10-24 0z"/><circle pathLength="1" cx="22" cy="22" r="3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 44 44"><circle pathLength="1" cx="22" cy="22" r="14"/><path pathLength="1" d="M15 22l5 5 9-10"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 44 44"><rect pathLength="1" x="6" y="13.5" width="32" height="22" rx="3"/><circle pathLength="1" cx="22" cy="24.5" r="6"/><path pathLength="1" d="M16 13.5l3-5h6l3 5"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 44 44"><path pathLength="1" d="M8 8h14l14 14-14 14L8 22z"/><circle pathLength="1" cx="15" cy="15" r="2.5"/></symbol>
+</svg>
 
 <header class="masthead">
   <div class="wide">
@@ -576,33 +588,33 @@ footer p { color: var(--soft); font-size: 0.92rem; }
       <h2 id="h-how"><span lang="fr">Sept étapes, un seul appel au modèle</span><span lang="en">Seven steps, one model call</span></h2>
       <p class="section-intro"><span lang="fr">L'essentiel du travail repose sur des règles et des encodeurs pré-entraînés. Le modèle de vision n'intervient que sur la shortlist, et c'est un humain qui tranche.</span><span lang="en">Rules and frozen encoders do the heavy lifting. The vision model
         only sees the shortlist, and a person has the last word.</span></p>
-      <ol class="steps" id="steps">
+      <ol class="steps draw" id="steps">
         <li class="step" style="--i:0">
-          <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M8 13h20l8 9-8 9H8z"/><path pathLength="1" d="M13 19h11M13 25h7"/></svg></span>
+          <span class="icon" aria-hidden="true"><svg><use href="#i-read"/></svg></span>
           <h3><span lang="fr">Lire</span><span lang="en">Read</span></h3><p><span lang="fr">Marque, modèle, matière et défauts signalés, tirés du texte et des étiquettes cousues.</span><span lang="en">Brand, model, material and admitted defects, from the text and the sewn-in labels.</span></p>
           <code>extract/</code></li>
         <li class="step" style="--i:1">
-          <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><g transform="translate(0 2)"><rect pathLength="1" x="5" y="10" width="22" height="18" rx="2"/><path pathLength="1" d="M7 25l6-7 5 5 3-3 5 5"/><path pathLength="1" d="M32 12h7M32 18h7M32 24h7M32 30h7"/></g></svg></span>
+          <span class="icon" aria-hidden="true"><svg><use href="#i-photo"/></svg></span>
           <h3><span lang="fr">Voir</span><span lang="en">See</span></h3><p><span lang="fr">Un encodeur SigLIP pré-entraîné résume les photos de chaque annonce en un vecteur.</span><span lang="en">A frozen SigLIP encoder turns the photos into one vector per listing.</span></p>
           <code>features/</code></li>
         <li class="step" style="--i:2">
-          <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><g transform="translate(0 -4)"><path pathLength="1" d="M5 26h34"/><rect pathLength="1" x="17" y="20" width="16" height="12" rx="2"/><circle pathLength="1" cx="10" cy="26" r="3.5"/></g></svg></span>
+          <span class="icon" aria-hidden="true"><svg><use href="#i-price"/></svg></span>
           <h3><span lang="fr">Prix</span><span lang="en">Price</span></h3><p><span lang="fr">Un premier LightGBM prédit la fourchette de prix habituelle, calibrée pour être juste 80&nbsp;% du temps.</span><span lang="en">A first LightGBM predicts the usual asking range, calibrated to hold 80% of the time.</span></p>
           <code>pricing/model.py</code></li>
         <li class="step" style="--i:3">
-          <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><g transform="translate(0 -0.5)"><circle pathLength="1" cx="22" cy="25" r="12"/><path pathLength="1" d="M22 25l6-6M18 8h8M22 8v5"/></g></svg></span>
+          <span class="icon" aria-hidden="true"><svg><use href="#i-speed"/></svg></span>
           <h3><span lang="fr">Vitesse</span><span lang="en">Speed</span></h3><p><span lang="fr">Un second LightGBM estime la probabilité qu'elle se vende dans la journée, selon son prix et sa marque.</span><span lang="en">A second LightGBM, a classifier, estimates the chance it sells within a day from its price and brand.</span></p>
           <code>pricing/sale.py</code></li>
         <li class="step" style="--i:4">
-          <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><g transform="translate(0 -1.5)"><path pathLength="1" d="M7 10h30L26 23v10l-8 4V23z"/></g></svg></span>
+          <span class="icon" aria-hidden="true"><svg><use href="#i-funnel"/></svg></span>
           <h3>Shortlist</h3><p><span lang="fr">Les cinquante annonces les plus bradées et les plus susceptibles de partir vite.</span><span lang="en">The fifty listings furthest below their price and quickest to sell.</span></p>
           <code>pricing/score.py</code></li>
         <li class="step" style="--i:5">
-          <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M6 14V8h6M32 8h6v6M38 30v6h-6M12 36H6v-6"/><path pathLength="1" d="M10 22q12-10 24 0q-12 10-24 0z"/><circle pathLength="1" cx="22" cy="22" r="3"/></svg></span>
+          <span class="icon" aria-hidden="true"><svg><use href="#i-eye"/></svg></span>
           <h3><span lang="fr">Inspecter</span><span lang="en">Inspect</span></h3><p><span lang="fr">Qwen3-VL répond à des questions factuelles&nbsp;; le code en tire un verdict.</span><span lang="en">Qwen3-VL answers factual questions. Code turns the answers into a verdict.</span></p>
           <code>agent/</code></li>
         <li class="step person" style="--i:6">
-          <span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><circle pathLength="1" cx="22" cy="22" r="14"/><path pathLength="1" d="M15 22l5 5 9-10"/></svg></span>
+          <span class="icon" aria-hidden="true"><svg><use href="#i-check"/></svg></span>
           <h3><span lang="fr">Décider</span><span lang="en">Decide</span></h3><p><span lang="fr">Un humain passe la shortlist en revue. Chaque décision sert de référence pour la suite.</span><span lang="en">A person reviews the shortlist. Each decision becomes ground truth.</span></p>
           <code>app/review.py</code></li>
       </ol>
@@ -734,17 +746,17 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     </div>
 
       <h3 class="sub sell-divider"><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3>
-      <ol class="sell-steps">
-        <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><g transform="translate(0 0.5)"><rect pathLength="1" x="6" y="13" width="32" height="22" rx="3"/><circle pathLength="1" cx="22" cy="24" r="6"/><path pathLength="1" d="M16 13l3-5h6l3 5"/></g></svg></span><h3><span lang="fr">Photos</span><span lang="en">Photos</span></h3><p><span lang="fr">Le vendeur photographie sa veste, étiquettes comprises.</span><span lang="en">The seller photographs the jacket, labels included.</span></p></li>
-        <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M6 14V8h6M32 8h6v6M38 30v6h-6M12 36H6v-6"/><path pathLength="1" d="M10 22q12-10 24 0q-12 10-24 0z"/><circle pathLength="1" cx="22" cy="22" r="3"/></svg></span><h3><span lang="fr">Lire</span><span lang="en">Read</span></h3><p><span lang="fr">Qwen3-VL relève la marque, le modèle, la taille et les défauts visibles.</span><span lang="en">Qwen3-VL reads the brand, model, size and visible defects.</span></p><code>agent/sell.py</code></li>
-        <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M8 8h14l14 14-14 14L8 22z"/><circle pathLength="1" cx="15" cy="15" r="2.5"/></svg></span><h3><span lang="fr">Décider</span><span lang="en">Decide</span></h3><p><span lang="fr">Le code fixe l'état, le prix d'après des annonces comparables et la chance de vendre à ce prix.</span><span lang="en">The code sets the condition, the price from comparable listings, and the chance of selling at that price.</span></p><code>agent/sell.py</code></li>
+      <ol class="sell-steps draw">
+        <li style="--i:0"><span class="icon" aria-hidden="true"><svg><use href="#i-camera"/></svg></span><h3><span lang="fr">Photos</span><span lang="en">Photos</span></h3><p><span lang="fr">Le vendeur photographie sa veste, étiquettes comprises.</span><span lang="en">The seller photographs the jacket, labels included.</span></p></li>
+        <li style="--i:1"><span class="icon" aria-hidden="true"><svg><use href="#i-eye"/></svg></span><h3><span lang="fr">Lire</span><span lang="en">Read</span></h3><p><span lang="fr">Qwen3-VL relève la marque, le modèle, la taille et les défauts visibles.</span><span lang="en">Qwen3-VL reads the brand, model, size and visible defects.</span></p><code>agent/sell.py</code></li>
+        <li style="--i:2"><span class="icon" aria-hidden="true"><svg><use href="#i-tag"/></svg></span><h3><span lang="fr">Décider</span><span lang="en">Decide</span></h3><p><span lang="fr">Le code fixe l'état, le prix d'après des annonces comparables et la chance de vendre à ce prix.</span><span lang="en">The code sets the condition, the price from comparable listings, and the chance of selling at that price.</span></p><code>agent/sell.py</code></li>
       </ol>
 
       <h3 class="sub sells-head sell-divider"><span lang="fr">Sur de vraies annonces</span><span lang="en">On real listings</span></h3>
       <div class="sells">
         <article class="sell">
-          <div class="seen">
-            <span class="label"><span lang="fr">Les photos du vendeur</span><span lang="en">The seller's photos</span></span>
+          <div class="seen card-head">
+            <span class="eyebrow"><span lang="fr">Les photos du vendeur</span><span lang="en">The seller's photos</span></span>
             <ul>
               <li><span lang="fr">Une parka bleu marine à capuche doublée polaire, posée à plat</span><span lang="en">A navy parka with a fleece-lined hood, laid flat</span></li>
               <li><span lang="fr">L'étiquette d'entretien&nbsp;:</span><span lang="en">The care label:</span> <q>Carhartt Work in Progress, Mentley Jacket</q></li>
@@ -762,8 +774,8 @@ footer p { color: var(--soft); font-size: 0.92rem; }
           </div>
         </article>
         <article class="sell">
-          <div class="seen">
-            <span class="label"><span lang="fr">Les photos du vendeur</span><span lang="en">The seller's photos</span></span>
+          <div class="seen card-head">
+            <span class="eyebrow"><span lang="fr">Les photos du vendeur</span><span lang="en">The seller's photos</span></span>
             <ul>
               <li><span lang="fr">Une parka N-3B kaki à capuche, vue de face</span><span lang="en">A khaki N-3B parka with a hood, front view</span></li>
               <li><span lang="fr">Les poches, chacune avec une patte en cuir foncé</span><span lang="en">The pockets, each with a dark leather tab</span></li>
@@ -812,8 +824,8 @@ footer p { color: var(--soft); font-size: 0.92rem; }
       <p class="section-intro"><span lang="fr">Plutôt que des filtres, une phrase. Un agent choisit ses outils&nbsp;: chercher dans le texte des annonces, chercher par l'apparence des photos, inspecter une annonce. Il répond avec cinq annonces et la raison de chaque choix. Tout tourne en local.</span><span lang="en">One sentence instead of filters. An agent picks its tools: search the listings' text, search by how the photos look, inspect a listing. It answers with five listings and a reason for each. Everything runs locally.</span></p>
 
       <div class="find-trace" id="find-trace">
-        <div class="find-ask">
-          <div class="find-head"><span class="label"><span lang="fr">La demande</span><span lang="en">The request</span></span>
+        <div class="card-head">
+          <div class="find-head"><span class="eyebrow"><span lang="fr">La demande</span><span lang="en">The request</span></span>
             <button type="button" class="replay" id="find-replay"><span lang="fr">Rejouer</span><span lang="en">Replay</span></button></div>
           <q class="req"><span lang="fr">Une veste de travail en toile marron façon Detroit, n'importe quelle marque, moins de 70&nbsp;€</span><span lang="en">A brown canvas work jacket like a Detroit, any brand, under €70</span></q>
         </div>
@@ -833,11 +845,11 @@ footer p { color: var(--soft); font-size: 0.92rem; }
       </div>
 
       <h3 class="sub sell-divider"><span lang="fr">Quatre outils, un garde-fou en code</span><span lang="en">Four tools, one safeguard in code</span></h3>
-      <ol class="sell-steps find-tools" id="find-tools">
-        <li style="--i:0"><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><g transform="translate(0 -1.5)"><path pathLength="1" d="M7 10h30L26 23v10l-8 4V23z"/></g></svg></span><h3><span lang="fr">Chercher</span><span lang="en">Search</span></h3><p><span lang="fr">Les filtres du site&nbsp;: marque, mots, taille, prix, tri par prix ou par affaire. Chaque annonce arrive avec son prix habituel.</span><span lang="en">The site's own filters: brand, words, size, price, sorted by price or by deal. Each listing comes with its usual price.</span></p><code>agent/search.py</code></li>
-        <li style="--i:1"><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><g transform="translate(0 2)"><rect pathLength="1" x="5" y="10" width="22" height="18" rx="2"/><path pathLength="1" d="M7 25l6-7 5 5 3-3 5 5"/><path pathLength="1" d="M32 12h7M32 18h7M32 24h7M32 30h7"/></g></svg></span><h3><span lang="fr">Décrire</span><span lang="en">Describe</span></h3><p><span lang="fr">Une description de l'apparence, comparée aux photos par SigLIP&nbsp;: ce que les titres ne disent pas.</span><span lang="en">A description of the look, matched against the photos by SigLIP: what titles leave out.</span></p><code>agent/find.py</code></li>
-        <li style="--i:2"><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M6 14V8h6M32 8h6v6M38 30v6h-6M12 36H6v-6"/><path pathLength="1" d="M10 22q12-10 24 0q-12 10-24 0z"/><circle pathLength="1" cx="22" cy="22" r="3"/></svg></span><h3><span lang="fr">Inspecter</span><span lang="en">Inspect</span></h3><p><span lang="fr">Une question fermée sur les photos d'une annonce. Une annonce jugée «&nbsp;non&nbsp;» ne peut plus être proposée.</span><span lang="en">A yes-or-no question on a listing's photos. A listing judged “no” can no longer be offered.</span></p><code>agent/mlx_vision.py</code></li>
-        <li style="--i:3"><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><circle pathLength="1" cx="22" cy="22" r="14"/><path pathLength="1" d="M15 22l5 5 9-10"/></svg></span><h3><span lang="fr">Répondre</span><span lang="en">Answer</span></h3><p><span lang="fr">Cinq annonces et leurs raisons. Le code écarte ce que l'agent n'a pas vu ou ce qui sort de la demande, et complète avec ses recherches.</span><span lang="en">Five listings and the reasons. Code drops what the agent never saw or what breaks the request, and fills up from its searches.</span></p><code>agent/find.py</code></li>
+      <ol class="sell-steps find-tools draw">
+        <li style="--i:0"><span class="icon" aria-hidden="true"><svg><use href="#i-funnel"/></svg></span><h3><span lang="fr">Chercher</span><span lang="en">Search</span></h3><p><span lang="fr">Les filtres du site&nbsp;: marque, mots, taille, prix, tri par prix ou par affaire. Chaque annonce arrive avec son prix habituel.</span><span lang="en">The site's own filters: brand, words, size, price, sorted by price or by deal. Each listing comes with its usual price.</span></p><code>agent/search.py</code></li>
+        <li style="--i:1"><span class="icon" aria-hidden="true"><svg><use href="#i-photo"/></svg></span><h3><span lang="fr">Décrire</span><span lang="en">Describe</span></h3><p><span lang="fr">Une description de l'apparence, comparée aux photos par SigLIP&nbsp;: ce que les titres ne disent pas.</span><span lang="en">A description of the look, matched against the photos by SigLIP: what titles leave out.</span></p><code>agent/find.py</code></li>
+        <li style="--i:2"><span class="icon" aria-hidden="true"><svg><use href="#i-eye"/></svg></span><h3><span lang="fr">Inspecter</span><span lang="en">Inspect</span></h3><p><span lang="fr">Une question fermée sur les photos d'une annonce. Une annonce jugée «&nbsp;non&nbsp;» ne peut plus être proposée.</span><span lang="en">A yes-or-no question on a listing's photos. A listing judged “no” can no longer be offered.</span></p><code>agent/mlx_vision.py</code></li>
+        <li style="--i:3"><span class="icon" aria-hidden="true"><svg><use href="#i-check"/></svg></span><h3><span lang="fr">Répondre</span><span lang="en">Answer</span></h3><p><span lang="fr">Cinq annonces et leurs raisons. Le code écarte ce que l'agent n'a pas vu ou ce qui sort de la demande, et complète avec ses recherches.</span><span lang="en">Five listings and the reasons. Code drops what the agent never saw or what breaks the request, and fills up from its searches.</span></p><code>agent/find.py</code></li>
       </ol>
 
       <h3 class="sub sell-divider"><span lang="fr">Premier test, à l'aveugle</span><span lang="en">First test, judged blind</span></h3>
@@ -1364,7 +1376,6 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   // turn, the four inspections answer yes, the five listings check in. "Replay" plays it again. Without motion,
   // or before it plays below the fold, everything stays visible.
   const trace = $("find-trace");
-  const tools = $("find-tools");
   const traceTimers = [];
   const soon = (ms, fn) => traceTimers.push(setTimeout(fn, ms));
   function traceParts() {
@@ -1410,42 +1421,33 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     t.answers.forEach((a, i) => soon(4000 + i * 170, () => a.classList.remove("wait")));
     soon(5000, () => t.lesson.classList.remove("wait"));
   }
-  $("find-replay").addEventListener("click", () => { if (!reduce) playTrace(); });
-  if (!reduce && "IntersectionObserver" in window) {
-    armTrace();
-    tools.classList.add("armed");
-    const seen = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (!e.isIntersecting) return;
-        if (e.target === trace) playTrace();
-        else tools.classList.add("run");
-        seen.unobserve(e.target);
-      });
-    }, { threshold: 0.35 });
-    seen.observe(trace);
-    seen.observe(tools);
+  $("find-replay").addEventListener("click", playTrace);
+
+  // ---- Animations that start once, when their element first comes into view. An element already on screen
+  // starts at once; one below the fold or in a hidden tab waits for it. Without motion, nothing moves.
+  const animate = !reduce && "IntersectionObserver" in window;
+  const sighted = new Map();
+  const watcher = animate && new IntersectionObserver((entries) => {
+    entries.filter((e) => e.isIntersecting).forEach((e) => {
+      watcher.unobserve(e.target);
+      sighted.get(e.target)();
+    });
+  }, { threshold: 0.35 });
+  function whenSeen(el, start, arm) {
+    const waiting = el.offsetParent === null || el.getBoundingClientRect().top > window.innerHeight;
+    if (!waiting) return start();
+    arm();
+    sighted.set(el, start);
+    watcher.observe(el);
+  }
+  if (animate) {
+    document.querySelectorAll(".draw").forEach((list) =>
+      whenSeen(list, () => list.classList.add("run"), () => list.classList.add("armed")));
+    whenSeen(trace, playTrace, armTrace);
   } else {
+    document.querySelectorAll(".draw").forEach((list) => list.classList.add("run"));
     $("find-replay").hidden = true;
   }
 
-  // ---- The steps light up in order, once, when the track comes into view. Their text never hides.
-  const steps = $("steps");
-  if (!reduce && "IntersectionObserver" in window) {
-    const box = steps.getBoundingClientRect();
-    if (box.top > window.innerHeight) {
-      steps.classList.add("armed");
-      const io = new IntersectionObserver((entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          steps.classList.add("run");
-          io.disconnect();
-        }
-      }, { threshold: 0.35 });
-      io.observe(steps);
-    } else {
-      steps.classList.add("run");
-    }
-  } else {
-    steps.classList.add("run");
-  }
 })();
 </script>
