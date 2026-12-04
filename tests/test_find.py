@@ -57,8 +57,9 @@ def test_search_describe_inspect_then_answer(tmp_path):
         ),
     )
     answer = run("Detroit marron en L", cat, plan, lambda lid, q: asked.append((lid, q)) or "oui : marron")
-    assert answer.listings == [3, 1]  # an unseen listing is dropped, duplicates too
-    assert answer.reasons == ["toile marron", "Detroit marron"]
+    assert answer.listings[:2] == [3, 1] and answer.chosen == 2  # an unseen listing is dropped, duplicates too
+    assert answer.reasons[:2] == ["toile marron", "Detroit marron"]
+    assert answer.listings[2:] == [2] and answer.reasons[2:] == [""]  # completed with what the searches found
     obs = [s.observation for s in answer.steps]
     assert "[2]" in obs[0] and "[1]" in obs[0] and "[3]" not in obs[0]
     assert "indice 1.8" in obs[0]  # expected price and deal score come with every listing
@@ -87,7 +88,7 @@ def test_the_first_search_limits_are_enforced_on_the_answer(tmp_path):
         Action(pensee="p", outil="repondre", choix=[pick(1, "trop chère"), pick(2, "ok"), pick(3, "ok aussi")]),
     )
     answer = run("Carhartt en L, moins de 70 €", cat, plan, lambda lid, q: "")
-    assert answer.listings == [2, 3] and answer.reasons == ["ok", "ok aussi"]
+    assert answer.listings == [2, 3] and answer.reasons == ["ok", "ok aussi"]  # 1 is never added back either
 
 
 def test_unseen_listings_cannot_be_used_and_inspections_are_capped(tmp_path):
@@ -137,4 +138,18 @@ def test_a_listing_the_inspection_rejected_is_never_returned_and_no_photo_is_not
     )
     answer = run("Carhartt marron", cat, plan, lambda lid, q: "non : noire")
     assert answer.steps[1].observation.startswith("pas de photo")
-    assert answer.listings == [2]  # 1 was judged "non"; 2 was never inspected
+    assert answer.listings == [2]  # 1 was judged "non", even the completion leaves it out; 2 was never inspected
+
+
+def test_an_answer_shorter_than_five_is_completed_with_the_searches_results(tmp_path):
+    cat = catalogue(tmp_path)
+    plan, _ = scripted(
+        Action(pensee="p", outil="chercher", marque="carhartt", tri="prix"),  # 2 (60 €) then 1 (80 €)
+        Action(pensee="p", outil="decrire", description="brown canvas jacket"),
+        Action(pensee="p", outil="repondre", choix=[]),  # "nothing fits": the searches still answer
+    )
+    cat.describe = lambda text: np.array([1.0, 0.0])
+    answer = run("Une Carhartt", cat, plan, lambda lid, q: "")
+    assert answer.listings == [2, 1, 3, 4] and answer.chosen == 0  # first search first, then the look search
+    plan, _ = scripted(Action(pensee="p", outil="chercher", marque="carhartt"))  # then an empty answer
+    assert run("Une Carhartt", cat, plan, lambda lid, q: "").listings == [2, 1]

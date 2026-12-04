@@ -7,6 +7,10 @@ yes/no question about a listing's photos, then answer. Each listing shown carrie
 It has `MAX_STEPS` steps, `MAX_INSPECTIONS` of them on photos; when they run out it has to answer. Listings it never
 saw cannot be inspected or returned.
 
+The answer starts with the model's own choices; when it gives fewer than `ANSWER`, the code completes it with the
+listings its searches found, in the order they appeared, leaving out those the inspection rejected or that break the
+request's limits. The model's choices add to its searches, they never shrink them.
+
 The tools work on a `Catalogue`: the collected listings of a time window. Searching the site itself is a later
 source behind the same tool.
 """
@@ -29,6 +33,7 @@ from flair.agent.search import Filters, Hit, candidates, matches
 
 MAX_STEPS = 6
 MAX_INSPECTIONS = 4
+ANSWER = 5  # listings in an answer
 SHOWN = 12  # listings listed in one observation
 INSPECT_PHOTOS = 4
 TOOLS = ("chercher", "decrire", "inspecter", "repondre")
@@ -37,8 +42,9 @@ SYSTEM = """Tu aides un acheteur à trouver une veste d'occasion parmi des annon
 étape tu en choisis un seul, et tu réponds avec ses paramètres.
 
 Outils :
-- chercher : filtre les annonces par leur texte. Paramètres : marque (une marque seulement, pas un modèle), mots (peu \
-nombreux : ils doivent tous figurer dans le titre ou la description), tailles (ex. ["M"]), prix_max (en €), tri \
+- chercher : filtre les annonces par leur texte. Paramètres : marque (une marque seulement, pas un modèle), mots (un ou \
+deux, écrits comme dans les titres, souvent en français : « bomber », « cirée » ; ils doivent tous figurer dans le \
+titre ou la description, donc jamais traduits en anglais), tailles (ex. ["M"]), prix_max (en €), tri \
 ("recent", "prix" pour les moins chères d'abord, "affaire" pour les meilleures affaires d'abord). Mets null pour tout \
 ce que la demande ne précise pas : n'invente jamais une taille, un prix ou une marque. Si trop peu de résultats, \
 relance avec moins de mots.
@@ -50,7 +56,9 @@ sont demandés.
 (« Est-elle bleu marine ? », « L'étiquette indique-t-elle Barbour ? », « A-t-elle un défaut visible ? »). \
 Paramètres : annonce, question. Coûteux : réserve-le aux meilleures candidates, avec photos.
 - repondre : termine avec au plus 5 choix, du plus pertinent au moins pertinent ; chaque choix est une annonce et \
-la raison courte pour laquelle elle convient. Paramètre : choix (liste vide si aucune annonce ne convient).
+la raison courte pour laquelle elle convient. Paramètre : choix. Mets en premier ce que tu as trouvé ou vérifié \
+au-delà d'une simple recherche (par l'apparence, l'indice d'affaire ou l'inspection) ; la réponse est complétée \
+ensuite par les résultats de tes recherches.
 
 Chaque annonce affichée donne son prix, son prix habituel estimé et un indice d'affaire quand il est connu (au-dessus \
 de 1 : moins chère que 90 % des vestes comparables).
@@ -69,7 +77,7 @@ inspecter les premières pour vérifier que c'est bien une Beta en bon état, pu
 
 Règles : ne cite que des numéros d'annonces apparus dans les observations. Une annonce que l'inspection a jugée \
 « non » ne sera pas retenue. Une annonce qui ne respecte pas la demande (marque, modèle, taille, prix, couleur, état) \
-ne doit pas être proposée. Mieux vaut moins de 5 annonces qu'une annonce qui ne convient pas."""
+ne doit pas être proposée : si l'inspection montre qu'elle ne convient pas, elle est écartée."""
 
 INSPECT = """Tu regardes les photos d'une annonce de veste d'occasion pour répondre à une question précise, posée \
 pour la demande d'un acheteur. Réponds \
@@ -241,9 +249,10 @@ class Step:
 @dataclass
 class Answer:
     listings: list[int]
-    reasons: list[str]
+    reasons: list[str]  # empty for the listings the code added
     steps: list[Step]
     seconds: float
+    chosen: int = 0  # how many of the listings the model chose itself; the rest complete the answer
 
 
 class Session:
@@ -257,9 +266,11 @@ class Session:
         self.sizes: tuple[str, ...] = ()  # the request's hard limits, set by the first search, enforced in code
         self.max_price: float | None = None
         self.rejected: set[int] = set()  # listings the inspection answered "non" for: never returned
+        self.found: list[int] = []  # every listing the searches returned, in order of appearance
 
     def _listed(self, hits: list[Hit], extra: list[str] | None = None) -> str:
         self.shown |= {h.listing_id for h in hits}
+        self.found += [h.listing_id for h in hits if h.listing_id not in self.found]
         extra = extra or [""] * len(hits)
         return "".join(f"\n{line(h, self.cat, e)}" for h, e in zip(hits, extra))
 
@@ -268,6 +279,19 @@ class Session:
         if listing_id not in self.shown or h is None or listing_id in self.rejected:
             return False
         return (not self.sizes or h.size in self.sizes) and (self.max_price is None or h.price <= self.max_price)
+
+    def answer(self, choices: list[Choice], steps: list[Step], t0: float) -> Answer:
+        """The model's allowed choices first, then the searches' allowed results until the answer is full."""
+        reasons = {c.annonce: c.raison for c in reversed(choices)}  # first reason wins
+        picked = [lid for lid in dict.fromkeys(c.annonce for c in choices) if self.allowed(lid)][:ANSWER]
+        filled = [lid for lid in self.found if lid not in picked and self.allowed(lid)][: ANSWER - len(picked)]
+        return Answer(
+            picked + filled,
+            [reasons.get(lid, "") for lid in picked] + [""] * len(filled),
+            steps,
+            round(time.monotonic() - t0, 1),
+            chosen=len(picked),
+        )
 
     def act(self, a: Action) -> str:
         if a.outil == "chercher":
@@ -323,14 +347,11 @@ def run(request: str, cat: Catalogue, plan: Callable[[int, str], Action], inspec
             steps.append(Step({"outil": "?"}, "réponse illisible", round(time.monotonic() - t, 1)))
             continue
         if a.outil == "repondre":
-            reasons = {c.annonce: c.raison for c in reversed(a.choix or [])}  # first reason wins
-            given = list(dict.fromkeys(c.annonce for c in a.choix or []))
-            picked = [lid for lid in given if session.allowed(lid)][:5]
             steps.append(Step(a.model_dump(exclude_none=True), "fin", round(time.monotonic() - t, 1)))
-            return Answer(picked, [reasons.get(lid, "") for lid in picked], steps, round(time.monotonic() - t0, 1))
+            return session.answer(a.choix or [], steps, t0)
         obs = session.act(a)
         steps.append(Step(a.model_dump(exclude_none=True), obs, round(time.monotonic() - t, 1)))
-    return Answer([], [], steps, round(time.monotonic() - t0, 1))
+    return session.answer([], steps, t0)
 
 
 class Agent:

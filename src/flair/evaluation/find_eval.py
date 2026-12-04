@@ -44,10 +44,15 @@ def summary(rows: list[dict]) -> str:
 
 def score(requests: list[dict], runs: dict[str, list[dict]], verdicts: dict[tuple[int, int], bool], k: int = 5) -> str:
     """Precision at k (relevant answers / k: a missing answer counts as a miss), share of right answers among those
-    given, and mean time; per system, overall and per request type. Unjudged answers are counted apart."""
+    given, right answers no other system gave ("alone"), and mean time; per system, overall and per request type.
+    Unjudged answers are counted apart."""
     types = sorted({r["type"] for r in requests})
-    lines = [f"{'system':<9}{'type':<9}{'P@' + str(k):>6}{'right':>8}{'given':>7}{'unjudged':>10}{'s':>8}"]
+    lines = [f"{'system':<9}{'type':<9}{'P@' + str(k):>6}{'right':>8}{'given':>7}{'alone':>7}{'unjudged':>10}{'s':>8}"]
+    top = {
+        name: {(row["id"], x["listing_id"]) for row in run for x in row["results"][:k]} for name, run in runs.items()
+    }
     for name, run in runs.items():
+        others = set().union(*(v for n, v in top.items() if n != name))
         by_id = {row["id"]: row for row in run}
         for t in ["all", *types]:
             rows = [by_id[r["id"]] for r in requests if r["id"] in by_id and t in ("all", r["type"])]
@@ -57,8 +62,11 @@ def score(requests: list[dict], runs: dict[str, list[dict]], verdicts: dict[tupl
             known = [verdicts[g] for g in given if g in verdicts]
             p = sum(known) / (k * len(rows))
             right = f"{sum(known) / len(known):.0%}" if known else "-"
+            alone = sum(1 for g in given if verdicts.get(g) and g not in others)
             secs = sum(row["seconds"] for row in rows) / len(rows)
-            lines.append(f"{name:<9}{t:<9}{p:>6.0%}{right:>8}{len(given):>7}{len(given) - len(known):>10}{secs:>8.1f}")
+            lines.append(
+                f"{name:<9}{t:<9}{p:>6.0%}{right:>8}{len(given):>7}{alone:>7}{len(given) - len(known):>10}{secs:>8.1f}"
+            )
     return "\n".join(lines)
 
 
@@ -107,7 +115,7 @@ def main(argv: list[str] | None = None) -> None:
                 {"listing_id": lid, "title": known[lid].title, "price": known[lid].price, "size": known[lid].size}
                 for lid in answer.listings
             ]
-            extra = {"reasons": answer.reasons, "steps": [vars(s) for s in answer.steps]}
+            extra = {"reasons": answer.reasons, "chosen": answer.chosen, "steps": [vars(s) for s in answer.steps]}
             print(f"{request['id']:>3} {len(answer.steps)} étapes, {answer.seconds} s : {request['text']}", flush=True)
         seconds = round(time.monotonic() - t0, 2)
         rows.append({**request, "system": args.system, "results": results, "seconds": seconds, **extra})
