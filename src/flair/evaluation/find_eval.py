@@ -107,7 +107,9 @@ def main(argv: list[str] | None = None) -> None:
                 from flair.agent.find import load_catalogue
 
                 p = Paths(args.db)
-                catalogues[key] = load_catalogue(conn, request["window"], p.images, p.embeddings, p.agent_db)
+                lo, hi = request["window"]
+                prices = p.eval / f"prices_{lo}_{hi}.json"  # `flair score --window lo hi`
+                catalogues[key] = load_catalogue(conn, request["window"], p.images, p.embeddings, p.agent_db, prices)
             cat = catalogues[key]
             answer = agent(request["text"], cat)
             known = cat.by_id()

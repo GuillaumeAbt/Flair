@@ -22,6 +22,7 @@ Three processes (torch and LightGBM do not coexist):
 from __future__ import annotations
 
 import argparse
+import json
 import pickle
 import sqlite3
 import time
@@ -175,11 +176,27 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--agent-db", type=Path, default=None, help="défaut : <db>/../agent.sqlite")
     ap.add_argument("--hours", type=float, default=WINDOW_H)
     ap.add_argument("--now", type=datetime.fromisoformat, default=None, help="rejouer un passage passé")
+    ap.add_argument(
+        "--window",
+        nargs=2,
+        metavar=("FROM", "TO"),
+        default=None,
+        help="price every listing first seen in [FROM, TO) with a model fitted before FROM, write them to --out "
+        "and nothing else (no shortlist, no candidates): the expected prices `flair find` shows for that window",
+    )
+    ap.add_argument("--out", type=Path, default=None, help="with --window: default <data>/eval/prices_FROM_TO.json")
     args = ap.parse_args(argv)
     cache = Paths(args.db).features_cache
     if not cache.exists():
         raise SystemExit(f"{cache} absent : lancer d'abord flair features")
     conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+    if args.window:
+        lo, hi = (datetime.fromisoformat(x).timestamp() for x in args.window)
+        rows, _ = score(T.Data(**pickle.loads(cache.read_bytes())), conn, hi, (hi - lo) / 3600)
+        out = args.out or Paths(args.db).eval / f"prices_{args.window[0]}_{args.window[1]}.json"
+        out.write_text(json.dumps({r["listing_id"]: [r["p50"], round(r["deal_score"], 3)] for r in rows}))
+        print(f"{len(rows)} annonces notées → {out}")
+        return
     agent = decisions.connect(args.agent_db or Paths(args.db).agent_db)
     now = args.now.timestamp() if args.now else time.time()
     t0 = time.monotonic()

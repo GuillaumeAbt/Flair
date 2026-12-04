@@ -199,7 +199,16 @@ class Catalogue:
         ]
 
 
-def load_catalogue(db: sqlite3.Connection, window, images: Path, emb: Path | None, agent_db: Path | None) -> Catalogue:
+def load_catalogue(
+    db: sqlite3.Connection,
+    window,
+    images: Path,
+    emb: Path | None,
+    agent_db: Path | None,
+    window_prices: Path | None = None,
+) -> Catalogue:
+    """Expected prices come from `window_prices` (`flair score --window`: every listing of the window, priced by a
+    model fitted before it) when that file exists, else from the passes' candidates (the listings they scored)."""
     cat = Catalogue(db, window, images)
     ids = [h.listing_id for h in cat.listings()]
     if emb is not None and emb.exists():
@@ -207,7 +216,14 @@ def load_catalogue(db: sqlite3.Connection, window, images: Path, emb: Path | Non
 
         vids, mat = listing_vectors(sqlite3.connect(f"file:{emb}?mode=ro", uri=True), "vinted", "siglip2", ids)
         cat.vectors = dict(zip(vids, mat))
-    if agent_db is not None and agent_db.exists():
+    if window_prices is not None and window_prices.exists():
+        wanted = set(ids)
+        cat.prices = {
+            int(lid): (p50, score)
+            for lid, (p50, score) in json.loads(window_prices.read_text()).items()
+            if int(lid) in wanted
+        }
+    elif agent_db is not None and agent_db.exists():
         conn = sqlite3.connect(f"file:{agent_db}?mode=ro", uri=True)
         wanted = set(ids)
         cat.prices = {

@@ -1,9 +1,11 @@
+import json
+import sqlite3
 from pathlib import Path
 
 import numpy as np
 
 from flair.agent import find
-from flair.agent.find import MAX_INSPECTIONS, MAX_STEPS, Action, Catalogue, Choice, run
+from flair.agent.find import MAX_INSPECTIONS, MAX_STEPS, Action, Catalogue, Choice, load_catalogue, run
 from test_search import WEEK, collector
 
 
@@ -153,3 +155,15 @@ def test_an_answer_shorter_than_five_is_completed_with_the_searches_results(tmp_
     assert answer.listings == [2, 1, 3, 4] and answer.chosen == 0  # first search first, then the look search
     plan, _ = scripted(Action(pensee="p", outil="chercher", marque="carhartt"))  # then an empty answer
     assert run("Une Carhartt", cat, plan, lambda lid, q: "").listings == [2, 1]
+
+
+def test_window_prices_replace_the_passes_prices(tmp_path):
+    collector(
+        tmp_path, [(1, "Barbour Bedale", "Barbour", "M", 1, 50, ""), (2, "Barbour Beaufort", "Barbour", "M", 2, 60, "")]
+    )
+    db = sqlite3.connect(tmp_path / "v.sqlite")
+    prices = tmp_path / "prices.json"
+    prices.write_text(json.dumps({"1": [100.0, 1.5], "2": [80.0, 0.4], "99": [10.0, 9.0]}))
+    cat = load_catalogue(db, WEEK, tmp_path / "img", None, None, prices)
+    assert cat.prices == {1: (100.0, 1.5), 2: (80.0, 0.4)}  # listings outside the window are left out
+    assert load_catalogue(db, WEEK, tmp_path / "img", None, None, tmp_path / "absent.json").prices == {}
