@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 
 from flair.agent import find
-from flair.agent.find import MAX_INSPECTIONS, MAX_STEPS, Action, Catalogue, run
+from flair.agent.find import MAX_INSPECTIONS, MAX_STEPS, Action, Catalogue, Choice, run
 from test_search import WEEK, collector
 
 
@@ -28,6 +28,10 @@ def catalogue(tmp_path):
     return cat
 
 
+def pick(listing, reason="ok"):
+    return Choice(annonce=listing, raison=reason)
+
+
 def scripted(*actions):
     """A planner that plays the given actions in order, then answers with nothing."""
     queue = list(actions)
@@ -35,7 +39,7 @@ def scripted(*actions):
 
     def plan(k, text):
         seen.append(text)
-        return queue.pop(0) if queue else Action(pensee="fin", outil="repondre", annonces=[])
+        return queue.pop(0) if queue else Action(pensee="fin", outil="repondre", choix=[])
 
     return plan, seen
 
@@ -48,7 +52,9 @@ def test_search_describe_inspect_then_answer(tmp_path):
         Action(pensee="p", outil="chercher", marque="carhartt", mots="detroit", tailles=["L"]),
         Action(pensee="p", outil="decrire", description="brown canvas work jacket", tailles=["L"]),
         Action(pensee="p", outil="inspecter", annonce=3, question="Est-elle marron ?"),
-        Action(pensee="p", outil="repondre", annonces=[3, 1, 99, 3], raisons=["toile marron", "Detroit marron", "x"]),
+        Action(
+            pensee="p", outil="repondre", choix=[pick(3, "toile marron"), pick(1, "Detroit marron"), pick(99), pick(3)]
+        ),
     )
     answer = run("Detroit marron en L", cat, plan, lambda lid, q: asked.append((lid, q)) or "oui : marron")
     assert answer.listings == [3, 1]  # an unseen listing is dropped, duplicates too
@@ -78,7 +84,7 @@ def test_the_first_search_limits_are_enforced_on_the_answer(tmp_path):
     plan, _ = scripted(
         Action(pensee="p", outil="chercher", marque="carhartt", tailles=["L"], prix_max=70),
         Action(pensee="p", outil="chercher", mots="marron"),  # a wider search later does not lift the limits
-        Action(pensee="p", outil="repondre", annonces=[1, 2, 3], raisons=["trop chère", "ok", "ok aussi"]),
+        Action(pensee="p", outil="repondre", choix=[pick(1, "trop chère"), pick(2, "ok"), pick(3, "ok aussi")]),
     )
     answer = run("Carhartt en L, moins de 70 €", cat, plan, lambda lid, q: "")
     assert answer.listings == [2, 3] and answer.reasons == ["ok", "ok aussi"]
@@ -98,12 +104,16 @@ def test_unseen_listings_cannot_be_used_and_inspections_are_capped(tmp_path):
     assert obs.count("oui : ok") == MAX_STEPS - 2
 
 
-def test_the_first_step_searches_and_the_last_answers():
-    first, middle, last = find._schema("chercher"), find._schema(), find._schema("repondre")
-    assert first["properties"]["outil"]["enum"] == ["chercher"]
-    assert last["properties"]["outil"]["enum"] == ["repondre"]
-    assert set(middle["properties"]["outil"]["enum"]) == set(find.TOOLS)
-    assert set(middle["required"]) == set(middle["properties"])  # every parameter must be written
+def test_each_tool_has_its_own_parameters_all_required():
+    first, middle, last = find._schema(("chercher", "decrire")), find._schema(), find._schema(("repondre",))
+    assert [v["properties"]["outil"]["enum"] for v in first["anyOf"]] == [["chercher"], ["decrire"]]
+    assert "$defs" in last  # the choices are objects (listing, reason)
+    assert last["properties"]["outil"]["enum"] == ["repondre"] and "anyOf" not in last
+    assert {v["properties"]["outil"]["enum"][0] for v in middle["anyOf"]} == set(find.TOOLS)
+    for v in middle["anyOf"]:
+        assert set(v["required"]) == set(v["properties"]) and v["additionalProperties"] is False
+    search = next(v for v in middle["anyOf"] if v["properties"]["outil"]["enum"] == ["chercher"])
+    assert "description" not in search["properties"] and "annonce" not in search["properties"]
 
 
 def test_limits_the_request_does_not_state_are_not_enforced(tmp_path):
@@ -111,7 +121,7 @@ def test_limits_the_request_does_not_state_are_not_enforced(tmp_path):
     plan, _ = scripted(
         Action(pensee="p", outil="chercher", marque="carhartt", tailles=["M"], prix_max=50),  # invented by the model
         Action(pensee="p", outil="chercher", marque="carhartt"),
-        Action(pensee="p", outil="repondre", annonces=[1, 2]),
+        Action(pensee="p", outil="repondre", choix=[pick(1), pick(2)]),
     )
     assert run("Une Carhartt Detroit", cat, plan, lambda lid, q: "").listings == [1, 2]
 
@@ -123,7 +133,7 @@ def test_a_listing_the_inspection_rejected_is_never_returned_and_no_photo_is_not
         Action(pensee="p", outil="chercher", marque="carhartt"),
         Action(pensee="p", outil="inspecter", annonce=2, question="Est-elle marron ?"),
         Action(pensee="p", outil="inspecter", annonce=1, question="Est-elle marron ?"),
-        Action(pensee="p", outil="repondre", annonces=[1, 2]),
+        Action(pensee="p", outil="repondre", choix=[pick(1), pick(2)]),
     )
     answer = run("Carhartt marron", cat, plan, lambda lid, q: "non : noire")
     assert answer.steps[1].observation.startswith("pas de photo")

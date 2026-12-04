@@ -1,8 +1,8 @@
 """`flair find`: an agent that answers a request in plain words ("a brown Detroit in L") with listings.
 
 The model (Qwen3-VL 8B under MLX) chooses one tool per step and the code runs it. Each step's answer is guided by a
-JSON schema, so it is always a valid action. The first step must be a search, whose filters the model sets from the
-request; after that it can search again, search by look (a description matched against the photos by SigLIP), ask a
+JSON schema, so it is always a valid action. The first step must be a search, by text or by look, whose filters the
+model sets from the request; after that it can search again, search by look (a description matched against the photos by SigLIP), ask a
 yes/no question about a listing's photos, then answer. Each listing shown carries its expected price and deal score.
 It has `MAX_STEPS` steps, `MAX_INSPECTIONS` of them on photos; when they run out it has to answer. Listings it never
 saw cannot be inspected or returned.
@@ -49,11 +49,15 @@ sont demandés.
 - inspecter : pose une question fermée, à laquelle on répond par oui ou non, sur les photos d'une annonce \
 (« Est-elle bleu marine ? », « L'étiquette indique-t-elle Barbour ? », « A-t-elle un défaut visible ? »). \
 Paramètres : annonce, question. Coûteux : réserve-le aux meilleures candidates, avec photos.
-- repondre : termine avec au plus 5 annonces, de la plus pertinente à la moins pertinente, et une raison courte \
-pour chacune. Paramètres : annonces, raisons.
+- repondre : termine avec au plus 5 choix, du plus pertinent au moins pertinent ; chaque choix est une annonce et \
+la raison courte pour laquelle elle convient. Paramètre : choix (liste vide si aucune annonce ne convient).
 
 Chaque annonce affichée donne son prix, son prix habituel estimé et un indice d'affaire quand il est connu (au-dessus \
 de 1 : moins chère que 90 % des vestes comparables).
+
+Pour choisir le premier outil : si la demande nomme un modèle ou une marque précise, commence par chercher ; si elle \
+décrit surtout un style, une couleur ou une matière (« n'importe quelle marque », « style… », « façon… »), commence \
+par decrire.
 
 Exemples de démarche :
 - « Une Barbour Beaufort verte en L » : chercher (marque Barbour, mots "beaufort", tailles ["L"]), puis inspecter les \
@@ -73,6 +77,11 @@ pour la demande d'un acheteur. Réponds \
 vois."""
 
 
+class Choice(BaseModel):
+    annonce: int
+    raison: str = Field(max_length=160)
+
+
 class Action(BaseModel):
     pensee: str = Field(description="une phrase courte : pourquoi cet outil", max_length=160)
     outil: Literal["chercher", "decrire", "inspecter", "repondre"]
@@ -83,9 +92,8 @@ class Action(BaseModel):
     tri: Literal["recent", "prix", "affaire"] | None = None
     description: str | None = Field(default=None, max_length=120)
     annonce: int | None = None
-    annonces: list[int] | None = Field(default=None, max_length=SHOWN)
     question: str | None = None
-    raisons: list[str] | None = Field(default=None, max_length=5)
+    choix: list[Choice] | None = Field(default=None, max_length=5)
 
 
 class Seen(BaseModel):
@@ -93,15 +101,25 @@ class Seen(BaseModel):
     detail: str = Field(max_length=200)
 
 
-def _schema(only: str | None = None) -> dict[str, Any]:
-    """The action schema; `only` restricts the tool (the first step must search, the last must answer)."""
-    s = Action.model_json_schema()
-    s["required"] = list(
-        s["properties"]
-    )  # every parameter is written, null when unused: optional, the model skips them
-    if only:
-        s["properties"]["outil"] = {"type": "string", "enum": [only]}
-    return s
+PARAMS = {
+    "chercher": ["marque", "mots", "tailles", "prix_max", "tri"],
+    "decrire": ["description", "tailles", "prix_max"],
+    "inspecter": ["annonce", "question"],
+    "repondre": ["choix"],
+}
+
+
+def _schema(tools: tuple[str, ...] = TOOLS) -> dict[str, Any]:
+    """One object per tool, with that tool's parameters only, all of them written (null when unused): with a single
+    object holding every parameter, the model filled them all and put a description into a search."""
+    full = Action.model_json_schema()
+    variants = []
+    for tool in tools:
+        keys = ["pensee", "outil", *PARAMS[tool]]
+        props = {k: full["properties"][k] for k in keys} | {"outil": {"type": "string", "enum": [tool]}}
+        variants.append({"type": "object", "properties": props, "required": keys, "additionalProperties": False})
+    schema = variants[0] if len(variants) == 1 else {"anyOf": variants}
+    return schema | ({"$defs": full["$defs"]} if "$defs" in full else {})
 
 
 @dataclass
@@ -263,6 +281,8 @@ class Session:
             return f"{len(hits)} annonces{self._listed(hits)}"
         if a.outil == "decrire":
             f = Filters(sizes=tuple(a.tailles or ()), max_price=a.prix_max)
+            if not self.shown and not self.sizes and self.max_price is None:
+                self.sizes, self.max_price = stated_limits(self.request, f)
             found = self.cat.by_look(a.description or "", f, SHOWN) if a.description else []
             if not found:
                 return "aucune annonce : donne une description de l'apparence, en anglais"
@@ -291,7 +311,7 @@ def transcript(request: str, steps: list[Step], k: int, inspections: int) -> str
 
 
 def run(request: str, cat: Catalogue, plan: Callable[[int, str], Action], inspect: Callable[[int, str], str]) -> Answer:
-    """`plan(step, transcript)` returns the next action (step 0 must search, the last must answer)."""
+    """`plan(step, transcript)` returns the next action (step 0 must search or describe, the last must answer)."""
     t0 = time.monotonic()
     session = Session(cat, inspect, request)
     steps: list[Step] = []
@@ -303,8 +323,8 @@ def run(request: str, cat: Catalogue, plan: Callable[[int, str], Action], inspec
             steps.append(Step({"outil": "?"}, "réponse illisible", round(time.monotonic() - t, 1)))
             continue
         if a.outil == "repondre":
-            given = list(dict.fromkeys(a.annonces or []))
-            reasons = dict(zip(given, a.raisons or []))
+            reasons = {c.annonce: c.raison for c in reversed(a.choix or [])}  # first reason wins
+            given = list(dict.fromkeys(c.annonce for c in a.choix or []))
             picked = [lid for lid in given if session.allowed(lid)][:5]
             steps.append(Step(a.model_dump(exclude_none=True), "fin", round(time.monotonic() - t, 1)))
             return Answer(picked, [reasons.get(lid, "") for lid in picked], steps, round(time.monotonic() - t0, 1))
@@ -321,9 +341,9 @@ class Agent:
         from flair.agent.mlx_vision import Inspector
 
         self.planners = {
-            "first": Inspector(SYSTEM, _schema("chercher")),
+            "first": Inspector(SYSTEM, _schema(("decrire", "chercher"))),
             "next": Inspector(SYSTEM, _schema()),
-            "last": Inspector(SYSTEM, _schema("repondre")),
+            "last": Inspector(SYSTEM, _schema(("repondre",))),
         }
         self.looker = Inspector(INSPECT, Seen.model_json_schema())
         from flair.features.embed import HFEncoder  # SigLIP's text tower, for `decrire` (torch beside MLX)
