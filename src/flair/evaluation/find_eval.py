@@ -5,6 +5,9 @@ filters a person would set on the site. A system answers each request with its f
 every system are then pooled and judged blind, relevant or not, and scored by precision at 5 and response time.
 
     uv run flair eval find --system filters      # → data/eval/find_v1.filters.jsonl
+    uv run flair eval find --system agent        # → data/eval/find_v1.agent.jsonl (MLX, a few minutes per request)
+    uv run flair eval judge                       # blind judging page → data/eval/find_v1.judged.jsonl
+    uv run flair eval find --score                # precision at 5 per system and request type
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ from pathlib import Path
 from flair.agent.search import Filters, search
 from flair.config import Paths
 
-SYSTEMS = ("filters",)
+SYSTEMS = ("filters", "agent")
 
 
 def load(path: Path) -> list[dict]:
@@ -39,21 +42,74 @@ def summary(rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def score(requests: list[dict], runs: dict[str, list[dict]], verdicts: dict[tuple[int, int], bool], k: int = 5) -> str:
+    """Precision at k (relevant answers / k: a missing answer counts as a miss), share of right answers among those
+    given, and mean time; per system, overall and per request type. Unjudged answers are counted apart."""
+    types = sorted({r["type"] for r in requests})
+    lines = [f"{'system':<9}{'type':<9}{'P@' + str(k):>6}{'right':>8}{'given':>7}{'unjudged':>10}{'s':>8}"]
+    for name, run in runs.items():
+        by_id = {row["id"]: row for row in run}
+        for t in ["all", *types]:
+            rows = [by_id[r["id"]] for r in requests if r["id"] in by_id and t in ("all", r["type"])]
+            if not rows:
+                continue
+            given = [(row["id"], x["listing_id"]) for row in rows for x in row["results"][:k]]
+            known = [verdicts[g] for g in given if g in verdicts]
+            p = sum(known) / (k * len(rows))
+            right = f"{sum(known) / len(known):.0%}" if known else "-"
+            secs = sum(row["seconds"] for row in rows) / len(rows)
+            lines.append(f"{name:<9}{t:<9}{p:>6.0%}{right:>8}{len(given):>7}{len(given) - len(known):>10}{secs:>8.1f}")
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Answer the find requests with one system and save its top results.")
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--set", type=Path, default=None, help="default: <data>/eval/find_v1.jsonl")
     ap.add_argument("--system", choices=SYSTEMS, default="filters")
     ap.add_argument("--k", type=int, default=5)
+    ap.add_argument("--only", type=int, nargs="*", default=None, help="request ids to play (default: all)")
     ap.add_argument("--out", type=Path, default=None, help="default: next to the set, <set>.<system>.jsonl")
+    ap.add_argument("--score", action="store_true", help="score the saved runs with the blind verdicts")
     args = ap.parse_args(argv)
     path = args.set or Paths(args.db).eval / "find_v1.jsonl"
+    if args.score:
+        from flair.app.judge import judged
+
+        runs = {s: load(path.with_suffix(f".{s}.jsonl")) for s in SYSTEMS if path.with_suffix(f".{s}.jsonl").exists()}
+        print(score(load(path), runs, judged(path.with_suffix(".judged.jsonl")), args.k))
+        return
     out = args.out or path.with_suffix(f".{args.system}.jsonl")
     conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+    requests = [r for r in load(path) if args.only is None or r["id"] in args.only]
+    agent, catalogues = None, {}
+    if args.system == "agent":
+        from flair.agent.find import Agent
+
+        agent = Agent()
     rows = []
-    for request in load(path):
+    for request in requests:
         t0 = time.monotonic()
-        results = run_filters(conn, request, args.k)
-        rows.append({**request, "system": args.system, "results": results, "seconds": round(time.monotonic() - t0, 2)})
+        extra: dict = {}
+        if agent is None:
+            results = run_filters(conn, request, args.k)
+        else:
+            key = tuple(request["window"])
+            if key not in catalogues:
+                from flair.agent.find import load_catalogue
+
+                p = Paths(args.db)
+                catalogues[key] = load_catalogue(conn, request["window"], p.images, p.embeddings, p.agent_db)
+            cat = catalogues[key]
+            answer = agent(request["text"], cat)
+            known = cat.by_id()
+            results = [
+                {"listing_id": lid, "title": known[lid].title, "price": known[lid].price, "size": known[lid].size}
+                for lid in answer.listings
+            ]
+            extra = {"reasons": answer.reasons, "steps": [vars(s) for s in answer.steps]}
+            print(f"{request['id']:>3} {len(answer.steps)} étapes, {answer.seconds} s : {request['text']}", flush=True)
+        seconds = round(time.monotonic() - t0, 2)
+        rows.append({**request, "system": args.system, "results": results, "seconds": seconds, **extra})
     out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
     print(summary(rows) + f"\n→ {out}")

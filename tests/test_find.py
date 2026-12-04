@@ -1,0 +1,119 @@
+from pathlib import Path
+
+import numpy as np
+
+from flair.agent import find
+from flair.agent.find import MAX_INSPECTIONS, MAX_STEPS, Action, Catalogue, run
+from test_search import WEEK, collector
+
+
+def catalogue(tmp_path):
+    conn = collector(
+        tmp_path,
+        [
+            (1, "Carhartt Detroit marron", "Carhartt", "L", 1, 80, ""),
+            (2, "Carhartt Detroit noire", "Carhartt", "L", 2, 60, ""),
+            (3, "Veste de travail toile marron", "Dickies", "L", 3, 40, ""),
+            (4, "Barbour Bedale", "Barbour", "M", 4, 90, ""),
+        ],
+    )
+    cat = Catalogue(conn, WEEK, Path("img"))
+    cat.vectors = {
+        1: np.array([1.0, 0.0]),
+        2: np.array([0.0, 1.0]),
+        3: np.array([0.9, 0.1]),
+        4: np.array([0.5, 0.5]),
+    }
+    cat.prices = {1: (120.0, 1.8), 2: (100.0, 0.6)}
+    return cat
+
+
+def scripted(*actions):
+    """A planner that plays the given actions in order, then answers with nothing."""
+    queue = list(actions)
+    seen = []
+
+    def plan(k, text):
+        seen.append(text)
+        return queue.pop(0) if queue else Action(pensee="fin", outil="repondre", annonces=[])
+
+    return plan, seen
+
+
+def test_search_similar_price_inspect_then_answer(tmp_path):
+    cat = catalogue(tmp_path)
+    asked = []
+    plan, transcripts = scripted(
+        Action(pensee="p", outil="chercher", marque="carhartt", mots="detroit", tailles=["L"]),
+        Action(pensee="p", outil="ressemblantes", annonce=1),
+        Action(pensee="p", outil="prix", annonces=[1, 3]),
+        Action(pensee="p", outil="inspecter", annonce=3, question="Est-elle marron ?"),
+        Action(pensee="p", outil="repondre", annonces=[3, 1, 99, 3], raisons=["toile marron", "Detroit marron", "x"]),
+    )
+    answer = run("Detroit marron en L", cat, plan, lambda lid, q: asked.append((lid, q)) or "oui : marron")
+    assert answer.listings == [3, 1]  # an unseen listing is dropped, duplicates too
+    assert answer.reasons == ["toile marron", "Detroit marron"]
+    obs = [s.observation for s in answer.steps]
+    assert "[2]" in obs[0] and "[1]" in obs[0] and "[3]" not in obs[0]
+    assert obs[1].index("[3]") < obs[1].index("[4]") < obs[1].index("[2]")  # the closest photos first
+    assert "indice 1.8" in obs[2] and "[3] prix habituel inconnu" in obs[2]
+    assert asked == [(3, "Est-elle marron ?")] and obs[3] == "oui : marron"
+    assert transcripts[0].startswith("Demande : Detroit marron en L")
+    assert "Étape 1 :" in transcripts[1] and "→ 2 annonces" in transcripts[1]
+
+
+def test_the_first_search_limits_are_enforced_on_the_answer(tmp_path):
+    cat = catalogue(tmp_path)
+    plan, _ = scripted(
+        Action(pensee="p", outil="chercher", marque="carhartt", tailles=["L"], prix_max=70),
+        Action(pensee="p", outil="chercher", mots="marron"),  # a wider search later does not lift the limits
+        Action(pensee="p", outil="repondre", annonces=[1, 2, 3], raisons=["trop chère", "ok", "ok aussi"]),
+    )
+    answer = run("Carhartt en L, moins de 70 €", cat, plan, lambda lid, q: "")
+    assert answer.listings == [2, 3] and answer.reasons == ["ok", "ok aussi"]
+
+
+def test_unseen_listings_cannot_be_used_and_inspections_are_capped(tmp_path):
+    cat = catalogue(tmp_path)
+    plan, _ = scripted(
+        Action(pensee="p", outil="inspecter", annonce=4, question="?"),  # never shown
+        Action(pensee="p", outil="chercher", marque="barbour"),
+        *[Action(pensee="p", outil="inspecter", annonce=4, question="?") for _ in range(MAX_INSPECTIONS + 1)],
+    )
+    answer = run("Barbour", cat, plan, lambda lid, q: "oui : ok")
+    obs = [s.observation for s in answer.steps]
+    assert obs[0].startswith("annonce inconnue")
+    assert len(answer.steps) == MAX_STEPS  # the budget runs out before the scripted actions
+    assert obs.count("oui : ok") == MAX_STEPS - 2
+
+
+def test_the_first_step_searches_and_the_last_answers():
+    first, middle, last = find._schema("chercher"), find._schema(), find._schema("repondre")
+    assert first["properties"]["outil"]["enum"] == ["chercher"]
+    assert last["properties"]["outil"]["enum"] == ["repondre"]
+    assert set(middle["properties"]["outil"]["enum"]) == set(find.TOOLS)
+    assert set(middle["required"]) == set(middle["properties"])  # every parameter must be written
+
+
+def test_limits_the_request_does_not_state_are_not_enforced(tmp_path):
+    cat = catalogue(tmp_path)
+    plan, _ = scripted(
+        Action(pensee="p", outil="chercher", marque="carhartt", tailles=["M"], prix_max=50),  # invented by the model
+        Action(pensee="p", outil="chercher", marque="carhartt"),
+        Action(pensee="p", outil="repondre", annonces=[1, 2]),
+    )
+    assert run("Une Carhartt Detroit", cat, plan, lambda lid, q: "").listings == [1, 2]
+
+
+def test_a_listing_the_inspection_rejected_is_never_returned_and_no_photo_is_not_counted(tmp_path):
+    cat = catalogue(tmp_path)
+    cat.vectors.pop(2)  # listing 2 has no photo
+    plan, _ = scripted(
+        Action(pensee="p", outil="chercher", marque="carhartt"),
+        Action(pensee="p", outil="inspecter", annonce=2, question="Est-elle marron ?"),
+        Action(pensee="p", outil="inspecter", annonce=1, question="Est-elle marron ?"),
+        Action(pensee="p", outil="repondre", annonces=[1, 2]),
+    )
+    answer = run("Carhartt marron", cat, plan, lambda lid, q: "non : noire")
+    assert answer.steps[1].observation.startswith("pas de photo")
+    assert answer.listings == [2]  # 1 was judged "non"; 2 was never inspected

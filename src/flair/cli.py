@@ -38,6 +38,7 @@ EVAL: dict[str, tuple[str, str]] = {
     "sell": ("flair.evaluation.sell_eval:main", "seller side against what sellers declared"),
     "figures": ("flair.evaluation.figures:main", "every figure of the project page, recomputed"),
     "find": ("flair.evaluation.find_eval:main", "answer the find requests with one system"),
+    "judge": ("flair.app.judge:main", "blind judging page for the find answers"),
     "annotate": ("flair.app.annotate:main", "blind annotation web app"),
 }
 PIPELINE = ("embed", "features", "score", "agent")  # one pass; torch stages first, then LightGBM, then MLX

@@ -1,0 +1,324 @@
+"""`flair find`: an agent that answers a request in plain words ("a brown Detroit in L") with listings.
+
+The model (Qwen3-VL 8B under MLX) chooses one tool per step and the code runs it. Each step's answer is guided by a
+JSON schema, so it is always a valid action. The first step must be a search, whose filters the model sets from the
+request; after that it can look for look-alikes, check prices, ask a question about a listing's photos, then answer.
+It has `MAX_STEPS` steps, `MAX_INSPECTIONS` of them on photos; when they run out it has to answer. Listings it never
+saw cannot be inspected or returned.
+
+The tools work on a `Catalogue`: the collected listings of a time window. Searching the site itself is a later
+source behind the same tool.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Literal
+
+import numpy as np
+from pydantic import BaseModel, Field
+
+from flair.agent.search import Filters, Hit, candidates, matches
+
+MAX_STEPS = 6
+MAX_INSPECTIONS = 4
+SHOWN = 12  # listings listed in one observation
+INSPECT_PHOTOS = 4
+TOOLS = ("chercher", "ressemblantes", "prix", "inspecter", "repondre")
+
+SYSTEM = """Tu aides un acheteur à trouver une veste d'occasion parmi des annonces. Tu disposes d'outils ; à chaque \
+étape tu en choisis un seul, et tu réponds avec ses paramètres.
+
+Outils :
+- chercher : filtre les annonces. Paramètres : marque (une marque seulement, pas un modèle), mots (peu nombreux : \
+ils doivent tous figurer dans le titre ou la description), tailles (ex. ["M"]), prix_max (en €), tri ("recent" ou \
+"prix"). Mets null pour tout ce que la demande ne précise pas : n'invente jamais une taille, un prix ou une marque. \
+Si trop peu de résultats, relance avec moins de mots.
+- ressemblantes : les annonces dont les photos ressemblent le plus à celles d'une annonce. Paramètre : annonce (numéro).
+- prix : pour des annonces, leur prix habituel estimé et un indice d'affaire (au-dessus de 1 : moins chère que 90 % \
+des vestes comparables). Paramètre : annonces (numéros).
+- inspecter : pose une question fermée, à laquelle on répond par oui ou non, sur les photos d'une annonce \
+(« Est-elle bleu marine ? », « L'étiquette indique-t-elle Barbour ? », « A-t-elle un défaut visible ? »). \
+Paramètres : annonce, question. Coûteux : réserve-le aux meilleures candidates, avec photos.
+- repondre : termine avec au plus 5 annonces, de la plus pertinente à la moins pertinente, et une raison courte \
+pour chacune. Paramètres : annonces, raisons.
+
+Règles : ne cite que des numéros d'annonces apparus dans les observations. Une annonce que l'inspection a jugée \
+« non » ne sera pas retenue. Une annonce qui ne respecte pas la \
+demande (marque, modèle, taille, prix, couleur, état) ne doit pas être proposée. Mieux vaut moins de 5 annonces \
+qu'une annonce qui ne convient pas."""
+
+INSPECT = """Tu regardes les photos d'une annonce de veste d'occasion pour répondre à une question précise, posée \
+pour la demande d'un acheteur. Réponds \
+« oui », « non » ou « incertain » si les photos ne permettent pas de trancher, puis un détail court sur ce que tu \
+vois."""
+
+
+class Action(BaseModel):
+    pensee: str = Field(description="une phrase courte : pourquoi cet outil", max_length=160)
+    outil: Literal["chercher", "ressemblantes", "prix", "inspecter", "repondre"]
+    marque: str | None = None
+    mots: str | None = None
+    tailles: list[str] | None = Field(default=None, max_length=4)
+    prix_max: float | None = None
+    tri: Literal["recent", "prix"] | None = None
+    annonce: int | None = None
+    annonces: list[int] | None = Field(default=None, max_length=SHOWN)
+    question: str | None = None
+    raisons: list[str] | None = Field(default=None, max_length=5)
+
+
+class Seen(BaseModel):
+    reponse: Literal["oui", "non", "incertain"]
+    detail: str = Field(max_length=200)
+
+
+def _schema(only: str | None = None) -> dict[str, Any]:
+    """The action schema; `only` restricts the tool (the first step must search, the last must answer)."""
+    s = Action.model_json_schema()
+    s["required"] = list(
+        s["properties"]
+    )  # every parameter is written, null when unused: optional, the model skips them
+    if only:
+        s["properties"]["outil"] = {"type": "string", "enum": [only]}
+    return s
+
+
+@dataclass
+class Catalogue:
+    """The collected listings of a window, with what the tools need: photos, SigLIP vectors, expected prices."""
+
+    db: sqlite3.Connection
+    window: tuple[str, str] | list[str] | None
+    images: Path
+    vectors: dict[int, np.ndarray] = field(default_factory=dict)
+    prices: dict[int, tuple[float, float]] = field(default_factory=dict)  # listing → (expected price, deal score)
+    _all: list[Hit] | None = None
+
+    def listings(self) -> list[Hit]:
+        if self._all is None:
+            self._all = candidates(self.db, Filters(), self.window)
+        return self._all
+
+    def by_id(self) -> dict[int, Hit]:
+        return {h.listing_id: h for h in self.listings()}
+
+    def search(self, f: Filters, limit: int) -> list[Hit]:
+        hits = [h for h in self.listings() if (not f.sizes or h.size in f.sizes)]
+        hits = [h for h in hits if (f.max_price is None or h.price <= f.max_price) and matches(h, f)]
+        hits.sort(key=(lambda h: (h.price, -h.first_seen_at)) if f.sort == "price" else (lambda h: -h.first_seen_at))
+        return hits[:limit]
+
+    def similar(self, listing_id: int, limit: int) -> list[tuple[Hit, float]]:
+        if listing_id not in self.vectors:
+            return []
+        known = self.by_id()
+        ids = [i for i in self.vectors if i != listing_id and i in known]
+        if not ids:
+            return []
+        sims = np.stack([self.vectors[i] for i in ids]) @ self.vectors[listing_id]
+        return [(known[ids[j]], float(sims[j])) for j in np.argsort(-sims)[:limit]]
+
+    def photos(self, listing_id: int) -> list[Path]:
+        return [
+            self.images / p
+            for (p,) in self.db.execute(
+                "SELECT path FROM item_photos WHERE source = 'vinted' AND listing_id = ? AND path IS NOT NULL "
+                "ORDER BY position",
+                (listing_id,),
+            )
+        ]
+
+
+def load_catalogue(db: sqlite3.Connection, window, images: Path, emb: Path | None, agent_db: Path | None) -> Catalogue:
+    cat = Catalogue(db, window, images)
+    ids = [h.listing_id for h in cat.listings()]
+    if emb is not None and emb.exists():
+        from flair.features.embed import listing_vectors
+
+        vids, mat = listing_vectors(sqlite3.connect(f"file:{emb}?mode=ro", uri=True), "vinted", "siglip2", ids)
+        cat.vectors = dict(zip(vids, mat))
+    if agent_db is not None and agent_db.exists():
+        conn = sqlite3.connect(f"file:{agent_db}?mode=ro", uri=True)
+        wanted = set(ids)
+        cat.prices = {
+            lid: (p50, score)
+            for lid, p50, score in conn.execute("SELECT listing_id, p50, deal_score FROM candidates")
+            if lid in wanted
+        }
+    return cat
+
+
+SIZES = re.compile(r"\b(XXXL|XXL|XL|XS|XXS|S|M|L)\b")
+EUROS = re.compile(r"(\d+)\s*€")
+
+
+def stated_limits(request: str, f: Filters) -> tuple[tuple[str, ...], float | None]:
+    """The first search's size and price limits, kept only if the request states them: the model is asked to leave
+    unset what the request does not say, and sometimes fills it anyway."""
+    sizes = tuple(sz for sz in f.sizes if sz in SIZES.findall(request))
+    euros = {float(x) for x in EUROS.findall(request)}
+    return sizes, f.max_price if f.max_price in euros else None
+
+
+def line(h: Hit, cat: Catalogue, extra: str = "") -> str:
+    price = f"{h.price:.0f} €"
+    if h.listing_id in cat.prices:
+        price += f" (habituel ~{cat.prices[h.listing_id][0]:.0f} €)"
+    photos = "" if h.listing_id in cat.vectors else " · sans photo"
+    return f"[{h.listing_id}] {h.title[:80]} · taille {h.size or '?'} · {price}{photos}{extra}"
+
+
+@dataclass
+class Step:
+    action: dict[str, Any]
+    observation: str
+    seconds: float
+
+
+@dataclass
+class Answer:
+    listings: list[int]
+    reasons: list[str]
+    steps: list[Step]
+    seconds: float
+
+
+class Session:
+    """One request: runs the actions the model chooses and keeps track of what it has seen."""
+
+    def __init__(self, cat: Catalogue, inspect: Callable[[int, str], str], request: str = ""):
+        self.cat, self.inspect, self.request = cat, inspect, request
+        self.known = cat.by_id()
+        self.shown: set[int] = set()
+        self.inspections = 0
+        self.sizes: tuple[str, ...] = ()  # the request's hard limits, set by the first search, enforced in code
+        self.max_price: float | None = None
+        self.rejected: set[int] = set()  # listings the inspection answered "non" for: never returned
+
+    def _listed(self, hits: list[Hit], extra: list[str] | None = None) -> str:
+        self.shown |= {h.listing_id for h in hits}
+        extra = extra or [""] * len(hits)
+        return "".join(f"\n{line(h, self.cat, e)}" for h, e in zip(hits, extra))
+
+    def allowed(self, listing_id: int) -> bool:
+        h = self.known.get(listing_id)
+        if listing_id not in self.shown or h is None or listing_id in self.rejected:
+            return False
+        return (not self.sizes or h.size in self.sizes) and (self.max_price is None or h.price <= self.max_price)
+
+    def act(self, a: Action) -> str:
+        if a.outil == "chercher":
+            f = Filters(a.marque or None, a.mots or "", tuple(a.tailles or ()), a.prix_max, a.tri or "recent")
+            if not self.shown and not self.sizes and self.max_price is None:
+                self.sizes, self.max_price = stated_limits(self.request, f)
+            hits = self.cat.search(f, SHOWN)
+            if not hits:
+                return "aucune annonce : relance avec moins de mots, ou sans marque si ce n'en est pas une"
+            return f"{len(hits)} annonces{self._listed(hits)}"
+        if a.outil in ("ressemblantes", "inspecter") and a.annonce not in self.shown:
+            return "annonce inconnue : choisis un numéro déjà vu"
+        if a.outil == "ressemblantes":
+            sims = self.cat.similar(a.annonce, SHOWN)
+            return self._listed([h for h, _ in sims], [f" · ressemblance {v:.2f}" for _, v in sims]) or "pas de photo"
+        if a.outil == "inspecter":
+            if self.inspections >= MAX_INSPECTIONS:
+                return "plus d'inspection possible : réponds"
+            if a.annonce not in self.cat.vectors:  # no photo: nothing to look at, not counted
+                return "pas de photo pour cette annonce : choisis-en une autre"
+            self.inspections += 1
+            seen = self.inspect(a.annonce, a.question or "La veste correspond-elle à la demande ?")
+            if seen.startswith("non"):
+                self.rejected.add(a.annonce)
+            return seen
+        if a.outil == "prix":
+            rows = []
+            for lid in (a.annonces or [])[:SHOWN]:
+                if lid not in self.shown:
+                    rows.append(f"[{lid}] inconnue")
+                elif lid in self.cat.prices:
+                    p50, score = self.cat.prices[lid]
+                    rows.append(
+                        f"[{lid}] affichée {self.known[lid].price:.0f} €, habituel ~{p50:.0f} €, indice {score:.1f}"
+                    )
+                else:
+                    rows.append(f"[{lid}] prix habituel inconnu")
+            return "\n".join(rows) or "aucune annonce donnée"
+        raise ValueError(a.outil)
+
+
+def transcript(request: str, steps: list[Step], k: int, inspections: int) -> str:
+    done = [
+        f"Étape {i + 1} : {json.dumps(s.action, ensure_ascii=False)}\n→ {s.observation}" for i, s in enumerate(steps)
+    ]
+    tail = f"Étape {k + 1} sur {MAX_STEPS}. Inspections restantes : {MAX_INSPECTIONS - inspections}."
+    return "\n".join([f"Demande : {request}", "", *done, "", tail])
+
+
+def run(request: str, cat: Catalogue, plan: Callable[[int, str], Action], inspect: Callable[[int, str], str]) -> Answer:
+    """`plan(step, transcript)` returns the next action (step 0 must search, the last must answer)."""
+    t0 = time.monotonic()
+    session = Session(cat, inspect, request)
+    steps: list[Step] = []
+    for k in range(MAX_STEPS):
+        t = time.monotonic()
+        try:
+            a = plan(k, transcript(request, steps, k, session.inspections))
+        except ValueError:  # unreadable answer (cut off): the step is lost, not the request
+            steps.append(Step({"outil": "?"}, "réponse illisible", round(time.monotonic() - t, 1)))
+            continue
+        if a.outil == "repondre":
+            given = list(dict.fromkeys(a.annonces or []))
+            reasons = dict(zip(given, a.raisons or []))
+            picked = [lid for lid in given if session.allowed(lid)][:5]
+            steps.append(Step(a.model_dump(exclude_none=True), "fin", round(time.monotonic() - t, 1)))
+            return Answer(picked, [reasons.get(lid, "") for lid in picked], steps, round(time.monotonic() - t0, 1))
+        obs = session.act(a)
+        steps.append(Step(a.model_dump(exclude_none=True), obs, round(time.monotonic() - t, 1)))
+    return Answer([], [], steps, round(time.monotonic() - t0, 1))
+
+
+class Agent:
+    """Qwen3-VL under MLX: the planner and the photo inspector share one loaded model; each set of instructions is
+    read once."""
+
+    def __init__(self) -> None:
+        from flair.agent.mlx_vision import Inspector
+
+        self.planners = {
+            "first": Inspector(SYSTEM, _schema("chercher")),
+            "next": Inspector(SYSTEM, _schema()),
+            "last": Inspector(SYSTEM, _schema("repondre")),
+        }
+        self.looker = Inspector(INSPECT, Seen.model_json_schema())
+
+    def plan(self, k: int, text: str) -> Action:
+        which = "first" if k == 0 else "last" if k == MAX_STEPS - 1 else "next"
+        raw, _ = self.planners[which](text, [])
+        return Action.model_validate_json(raw)
+
+    def look(self, cat: Catalogue, listing_id: int, question: str, request: str = "") -> str:
+        from PIL import Image
+
+        from flair.agent.mlx_vision import PHOTO_SIDE, sized
+
+        paths = cat.photos(listing_id)[:INSPECT_PHOTOS]
+        if not paths:
+            return "pas de photo pour cette annonce"
+        images = []
+        for path in paths:
+            with Image.open(path) as im:
+                images.append(sized(im, PHOTO_SIDE))
+        text = f"Demande de l'acheteur : {request}\nAnnonce : {cat.by_id()[listing_id].title}\nQuestion : {question}"
+        raw, _ = self.looker(text, images)
+        seen = Seen.model_validate_json(raw)
+        return f"{seen.reponse} : {seen.detail}"
+
+    def __call__(self, request: str, cat: Catalogue) -> Answer:
+        return run(request, cat, self.plan, lambda lid, q: self.look(cat, lid, q, request))
