@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from flair.agent import find
-from flair.agent.find import MAX_INSPECTIONS, MAX_STEPS, Action, Catalogue, Choice, load_catalogue, run
+from flair.agent.find import MAX_INSPECTIONS, MAX_STEPS, Action, Catalogue, Choice, Seen, load_catalogue, run
 from test_search import WEEK, collector
 
 
@@ -28,6 +28,12 @@ def catalogue(tmp_path):
     }
     cat.prices = {1: (120.0, 1.8), 2: (100.0, 0.6)}
     return cat
+
+
+def seen(answer, thing="veste ou manteau", brand=""):
+    """What the inspector sees: "oui : marron" → a jacket, no label read, answer "oui"."""
+    reponse, _, detail = answer.partition(" : ")
+    return Seen(objet=thing, marque=brand, reponse=reponse or "incertain", detail=detail)
 
 
 def pick(listing, reason="ok"):
@@ -58,7 +64,7 @@ def test_search_describe_inspect_then_answer(tmp_path):
             pensee="p", outil="repondre", choix=[pick(3, "toile marron"), pick(1, "Detroit marron"), pick(99), pick(3)]
         ),
     )
-    answer = run("Detroit marron en L", cat, plan, lambda lid, q: asked.append((lid, q)) or "oui : marron")
+    answer = run("Detroit marron en L", cat, plan, lambda lid, q: asked.append((lid, q)) or seen("oui : marron"))
     assert answer.listings[:2] == [3, 1] and answer.chosen == 2  # an unseen listing is dropped, duplicates too
     assert answer.reasons[:2] == ["toile marron", "Detroit marron"]
     assert answer.listings[2:] == [2] and answer.reasons[2:] == [""]  # completed with what the searches found
@@ -74,11 +80,11 @@ def test_search_describe_inspect_then_answer(tmp_path):
 def test_deal_sort_puts_the_best_score_first_and_unknown_last(tmp_path):
     cat = catalogue(tmp_path)
     plan, _ = scripted(Action(pensee="p", outil="chercher", marque="carhartt", tri="affaire"))
-    obs = run("La meilleure affaire sur une Carhartt", cat, plan, lambda lid, q: "").steps[0].observation
+    obs = run("La meilleure affaire sur une Carhartt", cat, plan, lambda lid, q: seen("")).steps[0].observation
     assert obs.index("[1]") < obs.index("[2]")  # 1.8 before 0.6
     cat.prices = {2: (100.0, 0.6)}
     plan, _ = scripted(Action(pensee="p", outil="chercher", marque="carhartt", tri="affaire"))
-    obs = run("La meilleure affaire sur une Carhartt", cat, plan, lambda lid, q: "").steps[0].observation
+    obs = run("La meilleure affaire sur une Carhartt", cat, plan, lambda lid, q: seen("")).steps[0].observation
     assert obs.index("[2]") < obs.index("[1]")  # no score: last
 
 
@@ -89,7 +95,7 @@ def test_the_first_search_limits_are_enforced_on_the_answer(tmp_path):
         Action(pensee="p", outil="chercher", mots="marron"),  # a wider search later does not lift the limits
         Action(pensee="p", outil="repondre", choix=[pick(1, "trop chère"), pick(2, "ok"), pick(3, "ok aussi")]),
     )
-    answer = run("Carhartt en L, moins de 70 €", cat, plan, lambda lid, q: "")
+    answer = run("Carhartt en L, moins de 70 €", cat, plan, lambda lid, q: seen(""))
     assert answer.listings == [2, 3] and answer.reasons == ["ok", "ok aussi"]  # 1 is never added back either
 
 
@@ -97,14 +103,14 @@ def test_unseen_listings_cannot_be_used_and_inspections_are_capped(tmp_path):
     cat = catalogue(tmp_path)
     plan, _ = scripted(
         Action(pensee="p", outil="inspecter", annonce=4, question="?"),  # never shown
-        Action(pensee="p", outil="chercher", marque="barbour"),
-        *[Action(pensee="p", outil="inspecter", annonce=4, question="?") for _ in range(MAX_INSPECTIONS + 1)],
+        Action(pensee="p", outil="chercher"),  # shows all four
+        *[Action(pensee="p", outil="inspecter", annonce=lid, question="?") for lid in (1, 2, 3, 4, 1)],
     )
-    answer = run("Barbour", cat, plan, lambda lid, q: "oui : ok")
+    answer = run("Barbour", cat, plan, lambda lid, q: seen("oui : ok"))
     obs = [s.observation for s in answer.steps]
     assert obs[0].startswith("annonce inconnue")
     assert len(answer.steps) == MAX_STEPS  # the budget runs out before the scripted actions
-    assert obs.count("oui : ok") == MAX_STEPS - 2
+    assert obs.count("oui : ok") == MAX_INSPECTIONS
 
 
 def test_each_tool_has_its_own_parameters_all_required():
@@ -126,7 +132,7 @@ def test_limits_the_request_does_not_state_are_not_enforced(tmp_path):
         Action(pensee="p", outil="chercher", marque="carhartt"),
         Action(pensee="p", outil="repondre", choix=[pick(1), pick(2)]),
     )
-    assert run("Une Carhartt Detroit", cat, plan, lambda lid, q: "").listings == [1, 2]
+    assert run("Une Carhartt Detroit", cat, plan, lambda lid, q: seen("")).listings == [1, 2]
 
 
 def test_a_listing_the_inspection_rejected_is_never_returned_and_no_photo_is_not_counted(tmp_path):
@@ -138,7 +144,7 @@ def test_a_listing_the_inspection_rejected_is_never_returned_and_no_photo_is_not
         Action(pensee="p", outil="inspecter", annonce=1, question="Est-elle marron ?"),
         Action(pensee="p", outil="repondre", choix=[pick(1), pick(2)]),
     )
-    answer = run("Carhartt marron", cat, plan, lambda lid, q: "non : noire")
+    answer = run("Carhartt marron", cat, plan, lambda lid, q: seen("non : noire"))
     assert answer.steps[1].observation.startswith("pas de photo")
     assert answer.listings == [2]  # 1 was judged "non", even the completion leaves it out; 2 was never inspected
 
@@ -151,10 +157,10 @@ def test_an_answer_shorter_than_five_is_completed_with_the_searches_results(tmp_
         Action(pensee="p", outil="repondre", choix=[]),  # "nothing fits": the searches still answer
     )
     cat.describe = lambda text: np.array([1.0, 0.0])
-    answer = run("Une Carhartt", cat, plan, lambda lid, q: "")
+    answer = run("Une Carhartt", cat, plan, lambda lid, q: seen(""))
     assert answer.listings == [2, 1, 3, 4] and answer.chosen == 0  # first search first, then the look search
     plan, _ = scripted(Action(pensee="p", outil="chercher", marque="carhartt"))  # then an empty answer
-    assert run("Une Carhartt", cat, plan, lambda lid, q: "").listings == [2, 1]
+    assert run("Une Carhartt", cat, plan, lambda lid, q: seen("")).listings == [2, 1]
 
 
 def test_window_prices_replace_the_passes_prices(tmp_path):
@@ -167,3 +173,26 @@ def test_window_prices_replace_the_passes_prices(tmp_path):
     cat = load_catalogue(db, WEEK, tmp_path / "img", None, None, prices)
     assert cat.prices == {1: (100.0, 1.5), 2: (80.0, 0.4)}  # listings outside the window are left out
     assert load_catalogue(db, WEEK, tmp_path / "img", None, None, tmp_path / "absent.json").prices == {}
+
+
+def test_every_inspection_checks_for_a_whole_jacket_and_the_searched_brand(tmp_path):
+    cat = catalogue(tmp_path)
+    looks = {
+        1: seen("oui : étiquette", thing="étiquette seule"),
+        2: seen("oui : ok", brand="BLUSTAFF"),
+        3: seen("oui : ok", brand="C"),
+    }
+    plan, _ = scripted(
+        Action(pensee="p", outil="chercher", marque="carhartt"),  # shows 1 and 2, searched as Carhartt
+        Action(pensee="p", outil="decrire", description="brown jacket"),  # shows 3, no brand searched
+        Action(pensee="p", outil="inspecter", annonce=1, question="?"),
+        Action(pensee="p", outil="inspecter", annonce=2, question="?"),
+        Action(pensee="p", outil="inspecter", annonce=3, question="?"),
+        Action(pensee="p", outil="inspecter", annonce=3, question="?"),
+    )
+    cat.describe = lambda text: np.array([1.0, 0.0])
+    answer = run("Une Carhartt", cat, plan, lambda lid, q: looks[lid])
+    obs = [s.observation for s in answer.steps]
+    assert obs[2] == "non : étiquette seule, pas une veste" and obs[3].startswith("non : l'étiquette indique")
+    assert obs[4] == "oui : ok" and obs[5] == "déjà inspectée : oui : ok"  # looked at once, the second is free
+    assert 1 not in answer.listings and 2 not in answer.listings and 3 in answer.listings

@@ -30,6 +30,7 @@ import numpy as np
 from pydantic import BaseModel, Field
 
 from flair.agent.search import Filters, Hit, candidates, matches
+from flair.text import normalize
 
 MAX_STEPS = 6
 MAX_INSPECTIONS = 4
@@ -52,9 +53,11 @@ relance avec moins de mots.
 écrite en anglais (« khaki military bomber jacket », « brown canvas work jacket »). Utile quand la demande porte sur un \
 style, une couleur ou une matière que les titres ne disent pas. Paramètres : description, et tailles, prix_max s'ils \
 sont demandés.
-- inspecter : pose une question fermée, à laquelle on répond par oui ou non, sur les photos d'une annonce \
-(« Est-elle bleu marine ? », « L'étiquette indique-t-elle Barbour ? », « A-t-elle un défaut visible ? »). \
-Paramètres : annonce, question. Coûteux : réserve-le aux meilleures candidates, avec photos.
+- inspecter : pose une question fermée, à laquelle on répond par oui ou non, sur les photos d'une annonce. La \
+question reprend tous les critères visibles de la demande à la fois (« Est-elle kaki, avec une capuche bordée de \
+fourrure ? », « Est-ce une Beaufort verte, sans défaut visible ? »). Le code vérifie en plus, à chaque inspection, \
+que c'est bien une veste entière et que l'étiquette porte la marque cherchée. Paramètres : annonce, question. \
+Coûteux : réserve-le aux meilleures candidates, avec photos, et n'inspecte pas deux fois la même annonce.
 - repondre : termine avec au plus 5 choix, du plus pertinent au moins pertinent ; chaque choix est une annonce et \
 la raison courte pour laquelle elle convient. Paramètre : choix. Mets en premier ce que tu as trouvé ou vérifié \
 au-delà d'une simple recherche (par l'apparence, l'indice d'affaire ou l'inspection) ; la réponse est complétée \
@@ -79,10 +82,12 @@ Règles : ne cite que des numéros d'annonces apparus dans les observations. Une
 « non » ne sera pas retenue. Une annonce qui ne respecte pas la demande (marque, modèle, taille, prix, couleur, état) \
 ne doit pas être proposée : si l'inspection montre qu'elle ne convient pas, elle est écartée."""
 
-INSPECT = """Tu regardes les photos d'une annonce de veste d'occasion pour répondre à une question précise, posée \
-pour la demande d'un acheteur. Réponds \
-« oui », « non » ou « incertain » si les photos ne permettent pas de trancher, puis un détail court sur ce que tu \
-vois."""
+INSPECT = """Tu regardes les photos d'une annonce de veste d'occasion pour la demande d'un acheteur. Dis d'abord ce \
+que montrent les photos, quel que soit le titre de l'annonce : une veste ou un manteau, une étiquette seule (sans \
+le vêtement), un accessoire, ou un autre vêtement (pull, sweat, gilet sans manches). Recopie ensuite la marque \
+écrite sur l'étiquette ou le logo telle que tu la lis, ou rien si aucune n'est lisible. Réponds enfin à la \
+question : « oui », « non », ou « incertain » si les photos ne permettent pas de trancher, avec un détail court sur \
+ce que tu vois."""
 
 
 class Choice(BaseModel):
@@ -105,8 +110,26 @@ class Action(BaseModel):
 
 
 class Seen(BaseModel):
+    objet: Literal["veste ou manteau", "étiquette seule", "accessoire", "autre vêtement"]
+    marque: str = Field(max_length=40)  # as written on the label or logo, empty if none is readable
     reponse: Literal["oui", "non", "incertain"]
     detail: str = Field(max_length=200)
+
+
+def same_brand(searched: str, label: str) -> bool:
+    """A label read as "Carhartt WIP" or "ALPHA" fits a search for Carhartt or Alpha Industries; "BLUSTAFF" does not
+    fit Belstaff. A label too short to tell ("C") fits anything."""
+    a, b = (re.sub(r"[^a-z0-9]", "", normalize(x)) for x in (searched, label))
+    return len(b) < 4 or a in b or b in a
+
+
+def verdict(seen: Seen, searched_brand: str | None) -> tuple[bool, str]:
+    """(rejected, observation) for one inspection: the two fixed checks first, then the model's own question."""
+    if seen.objet != "veste ou manteau":
+        return True, f"non : {seen.objet}, pas une veste"
+    if searched_brand and seen.marque.strip() and not same_brand(searched_brand, seen.marque):
+        return True, f"non : l'étiquette indique « {seen.marque} », pas {searched_brand}"
+    return seen.reponse == "non", f"{seen.reponse} : {seen.detail}"
 
 
 PARAMS = {
@@ -274,7 +297,7 @@ class Answer:
 class Session:
     """One request: runs the actions the model chooses and keeps track of what it has seen."""
 
-    def __init__(self, cat: Catalogue, inspect: Callable[[int, str], str], request: str = ""):
+    def __init__(self, cat: Catalogue, inspect: Callable[[int, str], Seen], request: str = ""):
         self.cat, self.inspect, self.request = cat, inspect, request
         self.known = cat.by_id()
         self.shown: set[int] = set()
@@ -283,9 +306,14 @@ class Session:
         self.max_price: float | None = None
         self.rejected: set[int] = set()  # listings the inspection answered "non" for: never returned
         self.found: list[int] = []  # every listing the searches returned, in order of appearance
+        self.via_brand: dict[int, str] = {}  # the brand of the search that first showed a listing
+        self.looked: dict[int, str] = {}  # each inspection's observation, so a listing is looked at once
 
-    def _listed(self, hits: list[Hit], extra: list[str] | None = None) -> str:
+    def _listed(self, hits: list[Hit], brand: str | None = None, extra: list[str] | None = None) -> str:
         self.shown |= {h.listing_id for h in hits}
+        if brand:
+            for h in hits:
+                self.via_brand.setdefault(h.listing_id, brand)
         self.found += [h.listing_id for h in hits if h.listing_id not in self.found]
         extra = extra or [""] * len(hits)
         return "".join(f"\n{line(h, self.cat, e)}" for h, e in zip(hits, extra))
@@ -318,7 +346,7 @@ class Session:
             hits = self.cat.search(f, SHOWN)
             if not hits:
                 return "aucune annonce : relance avec moins de mots, ou sans marque si ce n'en est pas une"
-            return f"{len(hits)} annonces{self._listed(hits)}"
+            return f"{len(hits)} annonces{self._listed(hits, f.brand)}"
         if a.outil == "decrire":
             f = Filters(sizes=tuple(a.tailles or ()), max_price=a.prix_max)
             if not self.shown and not self.sizes and self.max_price is None:
@@ -330,15 +358,22 @@ class Session:
         if a.outil == "inspecter" and a.annonce not in self.shown:
             return "annonce inconnue : choisis un numéro déjà vu"
         if a.outil == "inspecter":
+            if a.annonce in self.looked:  # already looked at: the same answer, not counted
+                return f"déjà inspectée : {self.looked[a.annonce]}"
             if self.inspections >= MAX_INSPECTIONS:
                 return "plus d'inspection possible : réponds"
             if a.annonce not in self.cat.vectors:  # no photo: nothing to look at, not counted
                 return "pas de photo pour cette annonce : choisis-en une autre"
             self.inspections += 1
-            seen = self.inspect(a.annonce, a.question or "La veste correspond-elle à la demande ?")
-            if seen.startswith("non"):
+            try:
+                seen = self.inspect(a.annonce, a.question or "La veste correspond-elle à la demande ?")
+            except ValueError:  # unreadable answer (cut off): the inspection is spent, nothing is learnt
+                return "inspection illisible : inspecte une autre annonce, ou réponds"
+            rejected, obs = verdict(seen, self.via_brand.get(a.annonce))
+            if rejected:
                 self.rejected.add(a.annonce)
-            return seen
+            self.looked[a.annonce] = obs
+            return obs
         raise ValueError(a.outil)
 
 
@@ -350,7 +385,9 @@ def transcript(request: str, steps: list[Step], k: int, inspections: int) -> str
     return "\n".join([f"Demande : {request}", "", *done, "", tail])
 
 
-def run(request: str, cat: Catalogue, plan: Callable[[int, str], Action], inspect: Callable[[int, str], str]) -> Answer:
+def run(
+    request: str, cat: Catalogue, plan: Callable[[int, str], Action], inspect: Callable[[int, str], Seen]
+) -> Answer:
     """`plan(step, transcript)` returns the next action (step 0 must search or describe, the last must answer)."""
     t0 = time.monotonic()
     session = Session(cat, inspect, request)
@@ -392,22 +429,19 @@ class Agent:
         raw, _ = self.planners[which](text, [])
         return Action.model_validate_json(raw)
 
-    def look(self, cat: Catalogue, listing_id: int, question: str, request: str = "") -> str:
+    def look(self, cat: Catalogue, listing_id: int, question: str, request: str = "") -> Seen:
         from PIL import Image
 
         from flair.agent.mlx_vision import PHOTO_SIDE, sized
 
         paths = cat.photos(listing_id)[:INSPECT_PHOTOS]
-        if not paths:
-            return "pas de photo pour cette annonce"
         images = []
         for path in paths:
             with Image.open(path) as im:
                 images.append(sized(im, PHOTO_SIDE))
         text = f"Demande de l'acheteur : {request}\nAnnonce : {cat.by_id()[listing_id].title}\nQuestion : {question}"
         raw, _ = self.looker(text, images)
-        seen = Seen.model_validate_json(raw)
-        return f"{seen.reponse} : {seen.detail}"
+        return Seen.model_validate_json(raw)
 
     def __call__(self, request: str, cat: Catalogue) -> Answer:
         if cat.describe is None:
