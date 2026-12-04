@@ -20,6 +20,7 @@ import json
 import sqlite3
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -31,6 +32,8 @@ from flair.pricing import targets
 PRICE_EXPERIMENT, SALE_EXPERIMENT = "price_v1", "sale_v1"  # flair.pricing.train / flair.pricing.sale
 BLIND_REVIEW_DAY = "2026-11-13"  # the review of the shortlist the agent was not tuned on, its opinion hidden
 SELL_RUN, SELL_RUN_V1 = "sell_v2.jsonl", "sell_v1.jsonl"  # the condition set in code, and chosen by the model
+# The figures drawn from the live collection stop at this date, so that they do not move as it goes on.
+UNTIL = "2026-12-04"
 FIND_SET = "find_v1.jsonl"  # the first blind test of `flair find`, judged on 2026-12-04
 MLX = "mlx-community/Qwen3-VL-8B-Instruct-4bit"
 OLLAMA = "qwen3-vl:8b-instruct"
@@ -99,20 +102,33 @@ def sale(paths: Paths) -> list[Figure]:
     ]
 
 
+def until() -> float:
+    return datetime.fromisoformat(UNTIL).timestamp()
+
+
 def verdicts(agent: sqlite3.Connection) -> dict[int, str]:
-    """Latest verdict of each listing the agent inspected: every shortlisted listing since the agent runs."""
+    """Latest verdict of each listing the agent inspected before UNTIL: every shortlisted listing since the agent
+    runs."""
     return {
         lid: json.loads(v)["verdict"]
-        for lid, v in agent.execute("SELECT listing_id, verdict FROM verdicts WHERE error IS NULL ORDER BY created_at")
+        for lid, v in agent.execute(
+            "SELECT listing_id, verdict FROM verdicts WHERE error IS NULL AND created_at < ? ORDER BY created_at",
+            (until(),),
+        )
     }
 
 
 def sales(db: sqlite3.Connection, agent: sqlite3.Connection) -> list[Figure]:
-    tracked = targets.sold_within(db, 24)
-    every = targets.sold_within(db, 24, ("liquidity_checks", "watch_checks"))
-    cheap = {lid for (lid,) in agent.execute("SELECT listing_id FROM candidates WHERE deal_score >= 1")}
+    tracked = targets.sold_within(db, 24, until=until())
+    every = targets.sold_within(db, 24, ("liquidity_checks", "watch_checks"), until=until())
+    cheap = {
+        lid
+        for (lid,) in agent.execute(
+            "SELECT listing_id FROM candidates WHERE deal_score >= 1 AND scored_at < ?", (until(),)
+        )
+    }
     seen = verdicts(agent)
-    src = "listings revisited at 24 h (collector)"
+    src = f"listings revisited at 24 h (collector), until {UNTIL}"
 
     def group(ids: Iterable[int], pool: dict[int, bool]) -> list[bool]:
         return [pool[i] for i in ids if i in pool]
@@ -121,9 +137,10 @@ def sales(db: sqlite3.Connection, agent: sqlite3.Connection) -> list[Figure]:
         ("sold within a day: all tracked jackets", "30%", list(tracked.values())),
         ("sold within a day: cheaper than usual (score ≥ 1)", "59%", group(cheap, tracked)),
         ("sold within a day: the shortlist", "66%", group(seen, every)),
-        ("sold within a day: the agent's deals", "72%", group([i for i, v in seen.items() if v == "affaire"], every)),
+        ("sold within a day: the agent's deals", "71%", group([i for i, v in seen.items() if v == "affaire"], every)),
     ]
-    return [Figure(f"{what} (n={len(hits)})", pub, share(hits), src) for what, pub, hits in rows]
+    figures = [Figure(f"{what} (n={len(hits)})", pub, share(hits), src) for what, pub, hits in rows]
+    return figures + [Figure("shortlist: listings revisited at 24 h", "922", f"{len(group(seen, every))}", src)]
 
 
 def reviews(agent: sqlite3.Connection) -> list[Figure]:
@@ -139,14 +156,14 @@ def reviews(agent: sqlite3.Connection) -> list[Figure]:
 def speed(agent: sqlite3.Connection) -> list[Figure]:
     def minutes_per_hundred(model: str) -> float:
         (mean,) = agent.execute(
-            "SELECT avg(seconds) FROM verdicts WHERE model = ? AND error IS NULL", (model,)
+            "SELECT avg(seconds) FROM verdicts WHERE model = ? AND error IS NULL AND created_at < ?", (model, until())
         ).fetchone()
         return (mean or float("nan")) * 100 / 60
 
-    src = "verdicts table, seconds per listing (flair agent)"
+    src = f"verdicts table, seconds per listing (flair agent), until {UNTIL}"
     return [
-        Figure("minutes for 100 listings, MLX", "8.0", f"{minutes_per_hundred(MLX):.1f}", src),
-        Figure("minutes for 100 listings, Ollama", "75", f"{minutes_per_hundred(OLLAMA):.0f}", src),
+        Figure("minutes for 100 listings, MLX", "7.9", f"{minutes_per_hundred(MLX):.1f}", src),
+        Figure("minutes for 100 listings, Ollama", "78", f"{minutes_per_hundred(OLLAMA):.0f}", src),
     ]
 
 

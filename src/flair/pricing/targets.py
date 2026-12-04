@@ -70,12 +70,18 @@ def sale_speed(conn: sqlite3.Connection) -> dict[int, str]:
 
 
 def sold_within(
-    conn: sqlite3.Connection, horizon_h: int, tables: tuple[str, ...] = ("liquidity_checks",)
+    conn: sqlite3.Connection,
+    horizon_h: int,
+    tables: tuple[str, ...] = ("liquidity_checks",),
+    until: float | None = None,
 ) -> dict[int, bool]:
     """Listings revisited at the elapsed horizon: sold (or reserved), or still online.
     Listings gone without a sale signal are ignored. `liquidity_checks` is the random tracking sample;
-    `watch_checks` holds the revisits of the shortlisted listings."""
+    `watch_checks` holds the revisits of the shortlisted listings. `until` keeps only the revisits due before it,
+    so that a published figure stays the same as the collection goes on."""
     mature = _snapshot(conn) - CHECK_LAG_H * 3600
+    if until is not None:
+        mature = min(mature, until)
     return {
         lid: state in ("sold", "reserved")
         for table in tables

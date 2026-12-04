@@ -4,6 +4,7 @@ import sqlite3
 from flair import decisions
 from flair.evaluation.figures import BLIND_REVIEW_DAY, Figure, last_run_metrics, reviews, sales, table_text
 from flair.ingest import store
+from flair.pricing import targets
 
 DAY = 86400
 
@@ -52,7 +53,18 @@ def test_sold_within_a_day_by_stage_reads_both_revisit_tables(tmp_path):
         "cheaper than usual (score ≥ 1)": "100%",
         "the shortlist": "67%",
         "the agent's deals": "50%",
+        "listings revisited at 24 h": "3",
     }
+
+
+def test_sold_within_stops_at_until(tmp_path):
+    db = store.connect(tmp_path / "v.sqlite")
+    check(db, "liquidity_checks", 1, "sold", due=0)
+    check(db, "liquidity_checks", 2, "active", due=DAY)  # due after the cut: left out
+    check(db, "liquidity_checks", 99, "active", due=5 * DAY, checked=5 * DAY)  # sets the snapshot
+    db.commit()
+    assert targets.sold_within(db, 24) == {1: True, 2: False}
+    assert targets.sold_within(db, 24, until=DAY / 2) == {1: True}
 
 
 def test_blind_review_counts_the_agent_deals_of_that_day(tmp_path):
