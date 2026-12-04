@@ -37,10 +37,10 @@ listings ──► extraction ──► photos ──► expected price ──�
   point price.
 - **The market agrees with the score**: read at the revisit a day after listing, on every shortlist since early
   November, 30% of all tracked jackets sold within a day; 59% of those the price model finds cheaper than usual; 66% of
-  the shortlist (price × sale speed, 881 listings); 71% of the agent's "deals".
+  the shortlist (price × sale speed, 881 listings); 72% of the agent's "deals".
 - **Agent, on a fresh shortlist reviewed blind** (50 listings never used for tuning, agent opinion hidden during the
   review): 34 of its 37 "deals" were real deals (92%). A small sample: the earlier, larger reviews gave 75 to 81%.
-- **Speed**: moving the vision model from Ollama to MLX brings a 100-listing review pass from about 78 to 7.9 min,
+- **Speed**: moving the vision model from Ollama to MLX brings a 100-listing review pass from about 75 to 8.0 min,
   at comparable quality.
 
 Measurements use listings that were not used for tuning, a temporal split, and my own reviews as ground truth.
@@ -54,7 +54,7 @@ Measurements use listings that were not used for tuning, a temporal split, and m
   does no better; with the seller's text, the error drops to 25%. The comparables stay: as accurate, simpler,
   explained in one sentence.
 - **Same verdicts, ten times faster.** Running Qwen3-VL with MLX on the Mac's GPU instead of Ollama takes a hundred
-  listings from 78 to 7.9 minutes, with comparable verdicts: the shortlist is checked every two hours.
+  listings from 75 to 8.0 minutes, with comparable verdicts: the shortlist is checked every two hours.
 
 `flair eval figures` recomputes every figure of the project page in under a second, next to its published value, and
 names where each comes from: a query on the databases, the last MLflow run of `flair price --test` or

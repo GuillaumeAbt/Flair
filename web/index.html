@@ -347,6 +347,41 @@ details[open] summary::before { content: "–"; }
 .sell .odds > span b { font-weight: 700; color: var(--accent); }
 .sell .lesson { padding-top: 12px; border-top: 1px solid var(--line); color: var(--dim); font-size: 0.93rem; line-height: 1.5; }
 .sell-figures .figure dd b { color: var(--text); font-weight: 600; }
+.find-trace { margin-top: 24px; background: var(--raise); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.find-trace .find-ask { padding: 16px 20px; background: var(--bg); border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+.find-trace .label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
+.find-trace .req { font-size: 1.12rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.4; quotes: "«\00a0" "\00a0»"; }
+.find-trace .gloss { color: var(--soft); font-size: 0.92rem; }
+.find-trace ol { list-style: none; margin: 0; padding: 0 20px; }
+.find-trace ol > li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.find-trace ol > li:first-child { border-top: 0; }
+.find-trace .tool { font-family: var(--font-code); font-size: 0.85rem; color: var(--accent); padding-top: 2px; }
+.find-trace ol > li > div { display: grid; gap: 4px; min-width: 0; }
+.find-trace ol > li b { font-weight: 600; }
+.find-trace .obs { color: var(--soft); font-size: 0.92rem; line-height: 1.5; }
+.find-trace .answer ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.find-trace .answer ul li { padding-left: 18px; position: relative; }
+.find-trace .answer ul li::before { content: "✓"; position: absolute; left: 0; color: var(--good); font-weight: 700; }
+.find-trace .answer small { color: var(--soft); margin-left: 6px; white-space: nowrap; }
+.find-trace .lesson { margin: 0; padding: 14px 20px 16px; border-top: 1px solid var(--line); color: var(--dim); font-size: 0.93rem; line-height: 1.5; }
+.find-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.find-verdict { max-width: 46rem; }
+.find-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.replay { font: inherit; font-size: 0.82rem; font-weight: 600; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--text); cursor: pointer; }
+.replay:hover { border-color: var(--soft); }
+.find-trace .req.typing::after { content: "▍"; color: var(--accent); margin-left: 1px; }
+.find-trace ol > li, .find-trace .obs, .find-trace .answer ul li, .find-trace .lesson { transition: opacity 0.35s ease, transform 0.35s ease; }
+.find-trace ol > li.wait, .find-trace .lesson.wait { opacity: 0; transform: translateY(6px); }
+.find-trace .obs.wait { opacity: 0; }
+.find-trace .answer ul li.wait { opacity: 0; transform: translateX(-8px); }
+.find-trace li.busy .tool::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%; background: var(--accent); vertical-align: middle; animation: busy 0.55s ease-in-out infinite alternate; }
+@keyframes busy { from { opacity: 0.25; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
+.find-trace .checks { display: flex; gap: 5px; margin: 2px 0 2px; }
+.find-trace .checks i { width: 9px; height: 9px; border-radius: 50%; background: var(--good); border: 1.5px solid var(--good); transition: background 0.25s, border-color 0.25s, transform 0.25s cubic-bezier(.3,1.6,.5,1); }
+.find-trace .checks.wait i { background: none; border-color: var(--line); }
+.find-trace .checks.wait i.on { background: var(--good); border-color: var(--good); transform: scale(1.25); }
+.find-tools.armed .icon svg * { stroke-dashoffset: 1; }
+.find-tools.run li .icon svg * { stroke-dashoffset: 0; transition-delay: calc(var(--i) * 210ms); }
 
 /* Where a model, where not */
 .split { margin-top: 36px; width: 100%; border-collapse: collapse; font-size: 0.97rem; }
@@ -377,6 +412,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sells { grid-template-columns: minmax(0, 1fr); max-width: 34rem; }
   .pricer-body, .sell-steps { grid-template-columns: minmax(0, 1fr); }
+  .find-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pricer, .fast-block { padding: 20px; }
   .fast-bar { grid-template-columns: 8.5rem minmax(0, 1fr) 3rem; gap: 10px; font-size: 0.85rem; }
 }
@@ -402,9 +438,11 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   .facts { grid-template-columns: minmax(0, 1fr); }
   .figures { grid-template-columns: minmax(0, 1fr); }
   .ask { font-size: 2.7rem; }
+  .find-trace ol > li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .find-tools { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 </style>
 
@@ -430,11 +468,13 @@ footer p { color: var(--soft); font-size: 0.92rem; }
         <a class="btn primary" href="#demo"><span lang="fr">Voir la démo</span><span lang="en">See it read a listing</span></a>
         <a class="btn" href="https://github.com/GuillaumeAbt/Flair"><span lang="fr">Code source</span><span lang="en">Source code</span></a>
       </div>
-      <div class="tabs" role="tablist" aria-label="Les deux côtés de Flair" data-aria-en="Two sides of Flair">
+      <div class="tabs" role="tablist" aria-label="Ce que fait Flair" data-aria-en="What Flair does">
         <button class="tab" type="button" role="tab" id="tab-buy" aria-controls="buy" aria-selected="true">
           <b><span lang="fr">Acheter</span><span lang="en">Buying</span></b><span class="tab-sub"><span lang="fr">repérer les annonces sous leur prix</span><span lang="en">spot listings below their price</span></span></button>
         <button class="tab" type="button" role="tab" id="tab-sell" aria-controls="sell" aria-selected="false" tabindex="-1">
           <b><span lang="fr">Vendre</span><span lang="en">Selling</span></b><span class="tab-sub"><span lang="fr">remplir l'annonce à partir des photos</span><span lang="en">list a jacket from its photos</span></span></button>
+        <button class="tab" type="button" role="tab" id="tab-find" aria-controls="find" aria-selected="false" tabindex="-1">
+          <b><span lang="fr">Chercher</span><span lang="en">Finding</span></b><span class="tab-sub"><span lang="fr">une veste décrite en une phrase</span><span lang="en">a jacket described in one sentence</span></span></button>
       </div>
     </div>
   </div>
@@ -573,27 +613,27 @@ footer p { color: var(--soft); font-size: 0.92rem; }
       <h3 class="sub" id="h-numbers"><span lang="fr">En quatre chiffres</span><span lang="en">Four numbers</span></h3>
       <dl class="figures">
         <div class="figure"><dt><span lang="fr">25&nbsp;%</span><span lang="en">25%</span></dt><dd><span lang="fr">d'écart médian entre le prix prédit et le prix affiché</span><span lang="en">median error on the expected asking price</span></dd></div>
-        <div class="figure accent"><dt><span lang="fr">71&nbsp;%</span><span lang="en">71%</span></dt><dd><span lang="fr">des affaires retenues par l'agent vendues dans la journée, contre 30&nbsp;% pour l'ensemble des vestes suivies</span><span lang="en">of the agent's deals sold within a day, against 30% of all tracked jackets</span></dd></div>
+        <div class="figure accent"><dt><span lang="fr">72&nbsp;%</span><span lang="en">72%</span></dt><dd><span lang="fr">des affaires retenues par l'agent vendues dans la journée, contre 30&nbsp;% pour l'ensemble des vestes suivies</span><span lang="en">of the agent's deals sold within a day, against 30% of all tracked jackets</span></dd></div>
         <div class="figure"><dt><span lang="fr">150&nbsp;000</span><span lang="en">150,000</span></dt><dd><span lang="fr">annonces analysées depuis octobre, dont les 50 meilleures sont retenues toutes les 2 heures</span><span lang="en">listings read since October; the best 50 kept every 2 hours</span></dd></div>
-        <div class="figure"><dt><span lang="fr">7,9</span><span lang="en">7.9</span><small>min</small></dt><dd><span lang="fr">pour analyser cent annonces sur un simple ordinateur portable</span><span lang="en">to inspect a hundred listings on one laptop</span></dd></div>
+        <div class="figure"><dt><span lang="fr">8,0</span><span lang="en">8.0</span><small>min</small></dt><dd><span lang="fr">pour analyser cent annonces sur un simple ordinateur portable</span><span lang="en">to inspect a hundred listings on one laptop</span></dd></div>
       </dl>
       <details>
         <summary><span lang="fr">Méthode de mesure</span><span lang="en">How these were measured</span></summary>
         <ul class="method">
           <li><span lang="fr"><b>Prix.</b> Jeu de test découpé dans le temps. Une simple médiane globale se trompe de 49&nbsp;%&nbsp;; ici, 42&nbsp;% des annonces sont estimées à 20&nbsp;% près. Le modèle prédit une fourchette, car une même veste s'affiche à des prix très différents.</span><span lang="en"><b>Price.</b> Test set split by date. A single global median is off by 49%; 42% of listings
             land within 20%. The model predicts a range because the same jacket is listed at different prices.</span></li>
-          <li><span lang="fr"><b>Ventes.</b> État relevé 24 heures après la mise en ligne, sur toutes les shortlists depuis début novembre&nbsp;: 30&nbsp;% des vestes suivies sont vendues dans la journée, 59&nbsp;% de celles affichées sous leur prix habituel, 66&nbsp;% de la shortlist (881 annonces) et 71&nbsp;% des affaires retenues par l'agent. Les ventes sont observées en revisitant un échantillon aléatoire d'annonces, ainsi que toutes celles de la shortlist.</span><span lang="en"><b>Sales.</b>
+          <li><span lang="fr"><b>Ventes.</b> État relevé 24 heures après la mise en ligne, sur toutes les shortlists depuis début novembre&nbsp;: 30&nbsp;% des vestes suivies sont vendues dans la journée, 59&nbsp;% de celles affichées sous leur prix habituel, 66&nbsp;% de la shortlist (881 annonces) et 72&nbsp;% des affaires retenues par l'agent. Les ventes sont observées en revisitant un échantillon aléatoire d'annonces, ainsi que toutes celles de la shortlist.</span><span lang="en"><b>Sales.</b>
             Read at the revisit a day after listing, on every shortlist since early November: 30% of all tracked jackets
-            sold within a day, 59% of those cheaper than usual, 66% of the shortlist (881 listings), 71% of the agent's
+            sold within a day, 59% of those cheaper than usual, 66% of the shortlist (881 listings), 72% of the agent's
             deals. Sale speed comes from revisiting a random sample of listings and every shortlisted one.</span></li>
           <li><span lang="fr"><b>Vitesse de vente.</b> Pour prédire une vente dans la journée, le classifieur atteint une AUC de 0,75 en validation, contre 0,71 avec le seul prix relatif. Ses probabilités brutes étant surestimées, la page affiche un classement plutôt qu'une probabilité.</span><span lang="en"><b>Sale speed.</b> The classifier ranks sales within a day with an AUC of 0.75 on the validation
             set, against 0.71 for the relative price alone. Its raw probabilities run high, so the page shows a rank.</span></li>
-          <li><span lang="fr"><b>Agent.</b> Sur une shortlist de cinquante annonces jamais utilisées pour le réglage, revue sans voir l'avis de l'agent, 34 de ses 37 «&nbsp;affaires&nbsp;» ont été confirmées. L'échantillon est petit&nbsp;: des revues précédentes, plus larges, donnaient 75 à 81&nbsp;%. Côté marché, 71&nbsp;% de ces affaires partent dans la journée, contre 66&nbsp;% pour l'ensemble de la shortlist.</span><span lang="en"><b>Agent.</b> On a shortlist of fifty listings never
+          <li><span lang="fr"><b>Agent.</b> Sur une shortlist de cinquante annonces jamais utilisées pour le réglage, revue sans voir l'avis de l'agent, 34 de ses 37 «&nbsp;affaires&nbsp;» ont été confirmées. L'échantillon est petit&nbsp;: des revues précédentes, plus larges, donnaient 75 à 81&nbsp;%. Côté marché, 72&nbsp;% de ces affaires partent dans la journée, contre 66&nbsp;% pour l'ensemble de la shortlist.</span><span lang="en"><b>Agent.</b> On a shortlist of fifty listings never
             used for tuning, reviewed with the agent's opinion hidden, 34 of its 37 “deals” were confirmed. A small sample:
-            earlier, larger reviews gave 75 to 81%. The market buys 71% of them within a day, against 66% for the whole
+            earlier, larger reviews gave 75 to 81%. The market buys 72% of them within a day, against 66% for the whole
             shortlist.</span></li>
-          <li><span lang="fr"><b>Rapidité.</b> Environ 78 minutes avec Ollama, 7,9 après le passage à MLX sur un M4 (temps moyen par annonce sur l'ensemble des passages, ramené à cent annonces), pour des verdicts comparables.</span><span lang="en"><b>Speed.</b> About 78
-            minutes under Ollama, 7.9 after moving to MLX on an M4: the average time per listing over every pass, for a
+          <li><span lang="fr"><b>Rapidité.</b> Environ 75 minutes avec Ollama, 8,0 après le passage à MLX sur un M4 (temps moyen par annonce sur l'ensemble des passages, ramené à cent annonces), pour des verdicts comparables.</span><span lang="en"><b>Speed.</b> About 75
+            minutes under Ollama, 8.0 after moving to MLX on an M4: the average time per listing over every pass, for a
             hundred listings, with comparable verdicts.</span></li>
           <li><span lang="fr"><b>Limite.</b> Il s'agit de prix affichés&nbsp;: le prix de vente final n'est jamais visible.</span><span lang="en"><b>Limit.</b> These are asking prices: what a jacket finally sells for is never visible.</span></li>
         </ul>
@@ -690,9 +730,9 @@ footer p { color: var(--soft); font-size: 0.92rem; }
 
       <h3 class="sub sell-divider"><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3>
       <ol class="sell-steps">
-        <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><rect x="6" y="13" width="32" height="22" rx="3"/><circle cx="22" cy="24" r="6"/><path d="M16 13l3-5h6l3 5"/></svg></span><h3><span lang="fr">Photos</span><span lang="en">Photos</span></h3><p><span lang="fr">Le vendeur photographie sa veste, étiquettes comprises.</span><span lang="en">The seller photographs the jacket, labels included.</span></p></li>
-        <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path d="M6 14V8h6M32 8h6v6M38 30v6h-6M12 36H6v-6"/><path d="M10 22q12-10 24 0q-12 10-24 0z"/><circle cx="22" cy="22" r="3"/></svg></span><h3><span lang="fr">Lire</span><span lang="en">Read</span></h3><p><span lang="fr">Qwen3-VL relève la marque, le modèle, la taille et les défauts visibles.</span><span lang="en">Qwen3-VL reads the brand, model, size and visible defects.</span></p><code>agent/sell.py</code></li>
-        <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path d="M8 8h14l14 14-14 14L8 22z"/><circle cx="15" cy="15" r="2.5"/></svg></span><h3><span lang="fr">Décider</span><span lang="en">Decide</span></h3><p><span lang="fr">Le code fixe l'état, le prix d'après des annonces comparables et la chance de vendre à ce prix.</span><span lang="en">The code sets the condition, the price from comparable listings, and the chance of selling at that price.</span></p><code>agent/sell.py</code></li>
+        <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><rect pathLength="1" x="6" y="13" width="32" height="22" rx="3"/><circle pathLength="1" cx="22" cy="24" r="6"/><path pathLength="1" d="M16 13l3-5h6l3 5"/></svg></span><h3><span lang="fr">Photos</span><span lang="en">Photos</span></h3><p><span lang="fr">Le vendeur photographie sa veste, étiquettes comprises.</span><span lang="en">The seller photographs the jacket, labels included.</span></p></li>
+        <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M6 14V8h6M32 8h6v6M38 30v6h-6M12 36H6v-6"/><path pathLength="1" d="M10 22q12-10 24 0q-12 10-24 0z"/><circle pathLength="1" cx="22" cy="22" r="3"/></svg></span><h3><span lang="fr">Lire</span><span lang="en">Read</span></h3><p><span lang="fr">Qwen3-VL relève la marque, le modèle, la taille et les défauts visibles.</span><span lang="en">Qwen3-VL reads the brand, model, size and visible defects.</span></p><code>agent/sell.py</code></li>
+        <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M8 8h14l14 14-14 14L8 22z"/><circle pathLength="1" cx="15" cy="15" r="2.5"/></svg></span><h3><span lang="fr">Décider</span><span lang="en">Decide</span></h3><p><span lang="fr">Le code fixe l'état, le prix d'après des annonces comparables et la chance de vendre à ce prix.</span><span lang="en">The code sets the condition, the price from comparable listings, and the chance of selling at that price.</span></p><code>agent/sell.py</code></li>
       </ol>
 
       <h3 class="sub sells-head sell-divider"><span lang="fr">Sur de vraies annonces</span><span lang="en">On real listings</span></h3>
@@ -758,6 +798,62 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     </div>
   </section>
 
+  </div>
+
+  <div role="tabpanel" id="find" aria-labelledby="tab-find" hidden>
+  <section class="part" aria-labelledby="h-find">
+    <div class="wide">
+      <h2 id="h-find"><span lang="fr">Chercher en une phrase</span><span lang="en">Searching in one sentence</span></h2>
+      <p class="section-intro"><span lang="fr">Plutôt que des filtres, une phrase. Un agent choisit ses outils&nbsp;: chercher dans le texte des annonces, chercher par l'apparence des photos, inspecter une annonce. Il répond avec cinq annonces et la raison de chaque choix. Tout tourne en local.</span><span lang="en">One sentence instead of filters. An agent picks its tools: search the listings' text, search by how the photos look, inspect a listing. It answers with five listings and a reason for each. Everything runs locally.</span></p>
+
+      <div class="find-trace" id="find-trace">
+        <div class="find-ask">
+          <div class="find-head"><span class="label"><span lang="fr">La demande</span><span lang="en">The request</span></span>
+            <button type="button" class="replay" id="find-replay"><span lang="fr">Rejouer</span><span lang="en">Replay</span></button></div>
+          <q class="req">Une veste de travail en toile marron façon Detroit, n'importe quelle marque, moins de 70&nbsp;€</q>
+          <span lang="en" class="gloss">“A brown canvas work jacket like a Detroit, any brand, under €70”</span>
+        </div>
+        <ol>
+          <li><span class="tool">decrire</span><div><b>«&nbsp;brown canvas work jacket&nbsp;», ≤&nbsp;70&nbsp;€</b><span class="obs"><span lang="fr">SigLIP compare la description aux photos&nbsp;: 12 annonces, dont les titres sont en italien ou en espagnol et ne disent pas «&nbsp;toile&nbsp;».</span><span lang="en">SigLIP matches the description against the photos: 12 listings, titled in Italian or Spanish, none saying “canvas”.</span></span></div></li>
+          <li><span class="tool">inspecter <span class="count">×4</span></span><div><b><span lang="fr">«&nbsp;Est-ce une veste de travail en toile marron façon Detroit&nbsp;?&nbsp;»</span><span lang="en">“Is it a brown canvas work jacket like a Detroit?”</span></b><span class="checks" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="obs"><span lang="fr">Qwen3-VL regarde quatre photos de chaque annonce et répond quatre fois oui, par exemple&nbsp;: «&nbsp;toile marron, col en velours côtelé&nbsp;».</span><span lang="en">Qwen3-VL looks at four photos of each and says yes four times, for instance: “brown canvas, corduroy collar”.</span></span></div></li>
+          <li class="answer"><span class="tool">repondre</span><div>
+            <ul>
+              <li>Veste Carhartt Detroit OG Camel Duck Canvas <small>M · 58&nbsp;€</small></li>
+              <li>Carhartt Rugged Flex, toile de canard, marron <small>L · 68&nbsp;€</small></li>
+              <li>Giacca Carhartt Classica <small>S · 45&nbsp;€</small></li>
+              <li>Chaqueta Carhartt WIP Detroit <small>M · 68&nbsp;€</small></li>
+              <li>Carhartt Reworked Detroit Jacket Marrone <small>L · 49&nbsp;€</small></li>
+            </ul></div></li>
+        </ol>
+        <p class="lesson"><span lang="fr">Cinq annonces sur cinq jugées bonnes, à l'aveugle. Une recherche par filtres «&nbsp;veste travail toile marron&nbsp;» n'en trouvait qu'une. 104&nbsp;s sur un portable.</span><span lang="en">Five out of five judged right, blind. A filter search for “work jacket brown canvas” found one. 104 s on a laptop.</span></p>
+      </div>
+
+      <h3 class="sub sell-divider"><span lang="fr">Quatre outils, un garde-fou en code</span><span lang="en">Four tools, checked in code</span></h3>
+      <ol class="sell-steps find-tools" id="find-tools">
+        <li style="--i:0"><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M7 10h30L26 23v10l-8 4V23z"/></svg></span><h3><span lang="fr">Chercher</span><span lang="en">Search</span></h3><p><span lang="fr">Les filtres du site&nbsp;: marque, mots, taille, prix, tri par prix ou par affaire. Chaque annonce arrive avec son prix habituel.</span><span lang="en">The site's own filters: brand, words, size, price, sorted by price or by deal. Each listing comes with its usual price.</span></p><code>agent/search.py</code></li>
+        <li style="--i:1"><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><rect pathLength="1" x="5" y="10" width="22" height="18" rx="2"/><path pathLength="1" d="M7 25l6-7 5 5 3-3 5 5"/><path pathLength="1" d="M32 12h7M32 18h7M32 24h7M32 30h7"/></svg></span><h3><span lang="fr">Décrire</span><span lang="en">Describe</span></h3><p><span lang="fr">Une description de l'apparence, comparée aux photos par SigLIP&nbsp;: ce que les titres ne disent pas.</span><span lang="en">A description of the look, matched against the photos by SigLIP: what titles leave out.</span></p><code>agent/find.py</code></li>
+        <li style="--i:2"><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path pathLength="1" d="M6 14V8h6M32 8h6v6M38 30v6h-6M12 36H6v-6"/><path pathLength="1" d="M10 22q12-10 24 0q-12 10-24 0z"/><circle pathLength="1" cx="22" cy="22" r="3"/></svg></span><h3><span lang="fr">Inspecter</span><span lang="en">Inspect</span></h3><p><span lang="fr">Une question fermée sur les photos d'une annonce. Une annonce jugée «&nbsp;non&nbsp;» ne peut plus être proposée.</span><span lang="en">A yes-or-no question on a listing's photos. A listing judged “no” can no longer be offered.</span></p><code>agent/mlx_vision.py</code></li>
+        <li style="--i:3"><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><circle pathLength="1" cx="22" cy="22" r="14"/><path pathLength="1" d="M15 22l5 5 9-10"/></svg></span><h3><span lang="fr">Répondre</span><span lang="en">Answer</span></h3><p><span lang="fr">Cinq annonces et leurs raisons. Le code écarte ce que l'agent n'a pas vu ou ce qui sort de la demande, et complète avec ses recherches.</span><span lang="en">Five listings and the reasons. Code drops what the agent never saw or what breaks the request, and fills up from its searches.</span></p><code>agent/find.py</code></li>
+      </ol>
+
+      <h3 class="sub sell-divider"><span lang="fr">Premier test, à l'aveugle</span><span lang="en">First test, judged blind</span></h3>
+      <p class="section-intro find-verdict"><span lang="fr">Face à des filtres remplis à la main, l'agent a perdu&nbsp;: 47&nbsp;% de bonnes annonces parmi les cinq premières, contre 83&nbsp;%. Il se trompait rarement, mais répondait trop peu. Sa réponse est désormais complétée par ses propres recherches&nbsp;; un second test, sur une semaine neuve, est en cours.</span><span lang="en">Against filters set by hand, the agent lost: 47% good listings in the top five, against 83%. It was rarely wrong but answered too little. Its answer is now filled up from its own searches; a second test, on a fresh week, is under way.</span></p>
+      <dl class="figures sell-figures">
+        <div class="figure accent"><dt>25</dt><dd><span lang="fr">bonnes annonces trouvées par l'agent seul, sur vingt demandes, par l'apparence ou l'indice d'affaire</span><span lang="en">good listings only the agent found, over twenty requests, by look or by deal score</span></dd></div>
+        <div class="figure"><dt><span lang="fr">92&nbsp;%</span><span lang="en">92%</span></dt><dd><span lang="fr">de ses propositions jugées bonnes, contre 90&nbsp;% pour les filtres</span><span lang="en">of its answers judged right, against 90% for the filters</span></dd></div>
+      </dl>
+      <details>
+        <summary><span lang="fr">Méthode de mesure</span><span lang="en">How these were measured</span></summary>
+        <ul class="method">
+          <li><span lang="fr"><b>Demandes.</b> Vingt demandes figées avant le test, de cinq types&nbsp;: précise, sur la photo, de style, bonne affaire, piège. Elles portent sur une semaine d'annonces collectées&nbsp;; l'agent a été réglé sur une autre semaine.</span><span lang="en"><b>Requests.</b> Twenty requests fixed before the test, of five kinds: precise, about the photo, about style, deal, trap. They run on one week of collected listings; the agent was tuned on another week.</span></li>
+          <li><span lang="fr"><b>Jugement.</b> Les réponses des deux systèmes sont mélangées et jugées une à une, sans savoir qui les a trouvées&nbsp;: 120 annonces. Le score compte les bonnes annonces parmi les cinq premières&nbsp;; une case vide compte comme une erreur.</span><span lang="en"><b>Judging.</b> Both systems' answers are pooled and judged one by one without knowing who found them: 120 listings. The score counts good listings in the top five; an empty slot counts as a miss.</span>
+            <code>flair eval find --score</code></li>
+          <li><span lang="fr"><b>Référence.</b> Les filtres ont été écrits à la main pour chaque demande&nbsp;: une lecture parfaite de la demande, qui répond en 0,3&nbsp;s. L'agent met 87&nbsp;s en moyenne.</span><span lang="en"><b>Baseline.</b> The filters were written by hand for each request: a perfect reading of the request, answering in 0.3 s. The agent takes 87 s on average.</span></li>
+          <li><span lang="fr"><b>Suite.</b> Ce test a servi à corriger l'agent&nbsp;; il ne compte donc plus. Le second porte sur vingt nouvelles demandes, écrites avant la collecte de leur semaine.</span><span lang="en"><b>Next.</b> This test was used to fix the agent, so it no longer counts. The second runs on twenty new requests, written before their week was collected.</span></li>
+        </ul>
+      </details>
+    </div>
+  </section>
   </div>
 
   <section class="part" aria-labelledby="h-split">
@@ -1259,6 +1355,73 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   }
   window.addEventListener("hashchange", followHash);
   followHash();
+
+  // ---- The search replays itself the first time it comes into view: the request is typed, each tool runs in
+  // turn, the four inspections answer yes, the five listings check in. "Replay" plays it again. Without motion,
+  // or before it plays below the fold, everything stays visible.
+  const trace = $("find-trace");
+  const tools = $("find-tools");
+  const traceTimers = [];
+  const soon = (ms, fn) => traceTimers.push(setTimeout(fn, ms));
+  function traceParts() {
+    return {
+      req: trace.querySelector(".req"),
+      rows: [...trace.querySelectorAll("ol > li")],
+      obs: [...trace.querySelectorAll(".obs")],
+      checks: trace.querySelector(".checks"),
+      answers: [...trace.querySelectorAll(".answer ul li")],
+      lesson: trace.querySelector(".lesson"),
+    };
+  }
+  function armTrace() {
+    const t = traceParts();
+    [...t.rows, ...t.obs, ...t.answers, t.lesson, t.checks].forEach((el) => el.classList.add("wait"));
+    t.checks.querySelectorAll("i").forEach((d) => d.classList.remove("on"));
+  }
+  function playTrace() {
+    traceTimers.forEach(clearTimeout);
+    traceTimers.length = 0;
+    const t = traceParts();
+    const full = t.req.dataset.full || (t.req.dataset.full = t.req.textContent);
+    armTrace();
+    t.rows.forEach((r) => r.classList.remove("busy"));
+    // 1. The request is typed.
+    t.req.classList.add("typing");
+    t.req.setAttribute("aria-label", full);
+    const typing = 900;
+    for (let n = 0; n <= full.length; n++) soon((n * typing) / full.length, () => { t.req.textContent = full.slice(0, n); });
+    soon(typing + 150, () => t.req.classList.remove("typing"));
+    // 2. Each tool runs, then shows what it found.
+    const run = (i, start, busy) => {
+      soon(start, () => { t.rows[i].classList.add("busy"); t.rows[i].classList.remove("wait"); });
+      soon(start + busy, () => { t.rows[i].classList.remove("busy"); t.obs[i] && t.obs[i].classList.remove("wait"); });
+    };
+    run(0, 1100, 700);
+    run(1, 2050, 1250);
+    t.checks.querySelectorAll("i").forEach((d, i) => soon(2350 + i * 260, () => d.classList.add("on")));
+    soon(3350, () => t.checks.classList.remove("wait"));
+    run(2, 3550, 450);
+    // 3. The answer: five listings, one after the other, then the verdict of the blind review.
+    t.answers.forEach((a, i) => soon(4000 + i * 170, () => a.classList.remove("wait")));
+    soon(5000, () => t.lesson.classList.remove("wait"));
+  }
+  $("find-replay").addEventListener("click", () => { if (!reduce) playTrace(); });
+  if (!reduce && "IntersectionObserver" in window) {
+    armTrace();
+    tools.classList.add("armed");
+    const seen = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        if (e.target === trace) playTrace();
+        else tools.classList.add("run");
+        seen.unobserve(e.target);
+      });
+    }, { threshold: 0.35 });
+    seen.observe(trace);
+    seen.observe(tools);
+  } else {
+    $("find-replay").hidden = true;
+  }
 
   // ---- The steps light up in order, once, when the track comes into view. Their text never hides.
   const steps = $("steps");
