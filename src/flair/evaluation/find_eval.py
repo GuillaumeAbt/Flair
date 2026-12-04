@@ -18,6 +18,8 @@ import sqlite3
 import time
 from pathlib import Path
 
+import numpy as np
+
 from flair.agent.search import Filters, search
 from flair.config import Paths
 
@@ -70,6 +72,36 @@ def score(requests: list[dict], runs: dict[str, list[dict]], verdicts: dict[tupl
     return "\n".join(lines)
 
 
+def gap(
+    requests: list[dict], a: list[dict], b: list[dict], verdicts: dict[tuple[int, int], bool], k: int = 5
+) -> list[tuple[str, int, float, float, int]]:
+    """P@k of `a` minus P@k of `b`, per request, from the listings only one of them returned: a listing both returned
+    counts the same for both, so it needs no verdict. Per type and overall: (type, requests, mean gap, 95% margin,
+    listings left unjudged)."""
+    tops = [{row["id"]: {x["listing_id"] for x in row["results"][:k]} for row in run} for run in (a, b)]
+    per: list[tuple[str, float, int]] = []
+    for r in requests:
+        only_a = tops[0].get(r["id"], set()) - tops[1].get(r["id"], set())
+        only_b = tops[1].get(r["id"], set()) - tops[0].get(r["id"], set())
+        right = [sum(bool(verdicts.get((r["id"], lid))) for lid in only) for only in (only_a, only_b)]
+        unjudged = sum((r["id"], lid) not in verdicts for lid in only_a | only_b)
+        per.append((r["type"], (right[0] - right[1]) / k, unjudged))
+    out = []
+    for t in ["all", *sorted({r["type"] for r in requests})]:
+        d = np.array([g for typ, g, _ in per if t in ("all", typ)])
+        margin = 1.96 * d.std(ddof=1) / np.sqrt(len(d)) if len(d) > 1 else float("nan")
+        out.append((t, len(d), float(d.mean()), float(margin), sum(u for typ, _, u in per if t in ("all", typ))))
+    return out
+
+
+def gap_text(rows: list[tuple[str, int, float, float, int]], names: tuple[str, str], k: int) -> str:
+    lines = [f"\n{names[0]} − {names[1]}, P@{k} (listings both returned need no verdict)"]
+    lines.append(f"{'type':<9}{'requests':>9}{'gap':>9}{'± 95%':>8}{'unjudged':>10}")
+    for t, n, mean, margin, unjudged in rows:
+        lines.append(f"{t:<9}{n:>9}{mean * 100:>+8.0f} {margin * 100:>7.0f}{unjudged:>10}")
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Answer the find requests with one system and save its top results.")
     ap.add_argument("--db", type=Path, default=Paths.default().db)
@@ -85,7 +117,14 @@ def main(argv: list[str] | None = None) -> None:
         from flair.app.judge import judged
 
         runs = {s: load(path.with_suffix(f".{s}.jsonl")) for s in SYSTEMS if path.with_suffix(f".{s}.jsonl").exists()}
-        print(score(load(path), runs, judged(path.with_suffix(".judged.jsonl")), args.k))
+        verdicts = judged(path.with_suffix(".judged.jsonl"))
+        print(score(load(path), runs, verdicts, args.k))
+        if set(runs) == {"agent", "filters"}:
+            print(
+                gap_text(
+                    gap(load(path), runs["agent"], runs["filters"], verdicts, args.k), ("agent", "filters"), args.k
+                )
+            )
         return
     out = args.out or path.with_suffix(f".{args.system}.jsonl")
     conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)

@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from flair.app.judge import create_app, judged, pool
-from flair.evaluation.find_eval import score
+from flair.evaluation.find_eval import gap, score
 from test_search import collector
 
 REQUESTS = [{"id": 1, "type": "precise", "text": "Barbour en M"}, {"id": 2, "type": "style", "text": "veste cirée"}]
@@ -42,3 +42,15 @@ def test_precision_counts_missing_answers_as_misses():
     assert rows[("filters", "all")][2] == "50%"  # 2 right answers out of 2 requests × 2
     assert rows[("agent", "all")][2] == "50%" and rows[("agent", "all")][3] == "67%"
     assert rows[("agent", "style")][2] == "50%"
+
+
+def test_differing_leaves_out_what_every_system_returned():
+    pooled = dict((r["id"], lids) for r, lids in pool(REQUESTS, [FILTERS, AGENT], differing=True))
+    assert sorted(pooled[1]) == [1, 3] and pooled[2] == [4]  # 2 was returned by both
+
+
+def test_the_gap_needs_no_verdict_on_shared_listings():
+    verdicts = {(1, 1): False, (1, 3): True, (2, 4): True}  # (1, 2) is shared: never judged
+    rows = {t: (n, mean, unjudged) for t, n, mean, _, unjudged in gap(REQUESTS, AGENT, FILTERS, verdicts, k=2)}
+    assert rows["all"] == (2, (0.5 + 0.5) / 2, 0)  # request 1: +1 right of 2; request 2: +1 of 2
+    assert rows["precise"][1] == 0.5

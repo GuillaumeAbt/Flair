@@ -1,11 +1,14 @@
 """Blind judging page for `flair find`: is this listing a good answer to the request, yes or no?
 
 The answers of every system to a request are pooled and shuffled, without saying which system found what; a listing
-found by several systems is judged once. Each verdict is written at once to a jsonl, so judging resumes where it
-stopped. `flair eval find --score` then reads it.
+found by several systems is judged once. With `--differing`, a listing every system returned in its top k is left
+out: it counts the same for all of them, so the gap between the systems does not depend on it, and the judging time
+goes to what tells them apart. Each verdict is written at once to a jsonl, so judging resumes where it stopped.
+`flair eval find --score` then reads it.
 
     uv run flair eval judge                       # http://127.0.0.1:8767
     uv run flair eval judge --host 0.0.0.0        # also from the local network
+    uv run flair eval judge --differing --k 2     # only what the systems disagree on, in their top 2
 """
 
 from __future__ import annotations
@@ -38,12 +41,21 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(x) for x in path.read_text().splitlines() if x.strip()] if path.exists() else []
 
 
-def pool(requests: list[dict], runs: list[list[dict]]) -> list[tuple[dict, list[int]]]:
-    """Per request, the listings any system returned, in an order that does not depend on the system."""
+def pool(
+    requests: list[dict], runs: list[list[dict]], k: int = 5, differing: bool = False
+) -> list[tuple[dict, list[int]]]:
+    """Per request, the listings any system returned in its top k, in an order that does not depend on the system;
+    with `differing`, without those every system returned."""
     found: dict[int, set[int]] = {r["id"]: set() for r in requests}
+    shared: dict[int, set[int]] = {}
     for run in runs:
-        for row in run:
-            found.setdefault(row["id"], set()).update(x["listing_id"] for x in row["results"])
+        by_id = {row["id"]: {x["listing_id"] for x in row["results"][:k]} for row in run}
+        for r in requests:
+            top = by_id.get(r["id"], set())
+            found[r["id"]] |= top
+            shared[r["id"]] = shared[r["id"]] & top if r["id"] in shared else set(top)
+    if differing:
+        found = {rid: lids - shared.get(rid, set()) for rid, lids in found.items()}
 
     def key(rid: int, lid: int) -> str:
         return hashlib.sha256(f"{rid}:{lid}".encode()).hexdigest()
@@ -55,11 +67,19 @@ def judged(path: Path) -> dict[tuple[int, int], bool]:
     return {(v["request"], v["listing"]): v["relevant"] for v in read_jsonl(path)}
 
 
-def create_app(db: Path, images_dir: Path, requests: list[dict], runs: list[list[dict]], out: Path) -> FastAPI:
+def create_app(
+    db: Path,
+    images_dir: Path,
+    requests: list[dict],
+    runs: list[list[dict]],
+    out: Path,
+    differing: bool = False,
+    k: int = 5,
+) -> FastAPI:
     conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, check_same_thread=False)
     app = FastAPI(title="Jugement à l'aveugle")
     app.mount("/images", StaticFiles(directory=images_dir), name="images")
-    pooled = pool(requests, runs)
+    pooled = [(r, lids) for r, lids in pool(requests, runs, k, differing) if lids]
     wanted = {(r["id"], lid) for r, lids in pooled for lid in lids}
 
     def listing(lid: int) -> dict[str, Any]:
@@ -128,9 +148,13 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--systems", nargs="+", default=["filters", "agent"])
     ap.add_argument("--port", type=int, default=8767)
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 opens the page to the local network (home only)")
+    ap.add_argument("--differing", action="store_true", help="leave out the listings every system returned")
+    ap.add_argument("--k", type=int, default=5, help="judge each system's top k")
     args = ap.parse_args(argv)
     paths = Paths(args.db)
     path = args.set or paths.eval / "find_v1.jsonl"
     runs = [read_jsonl(path.with_suffix(f".{s}.jsonl")) for s in args.systems]
-    app = create_app(args.db, paths.images, read_jsonl(path), runs, path.with_suffix(".judged.jsonl"))
+    app = create_app(
+        args.db, paths.images, read_jsonl(path), runs, path.with_suffix(".judged.jsonl"), args.differing, args.k
+    )
     uvicorn.run(app, host=args.host, port=args.port)
