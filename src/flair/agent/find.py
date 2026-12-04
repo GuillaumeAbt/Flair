@@ -2,7 +2,8 @@
 
 The model (Qwen3-VL 8B under MLX) chooses one tool per step and the code runs it. Each step's answer is guided by a
 JSON schema, so it is always a valid action. The first step must be a search, whose filters the model sets from the
-request; after that it can look for look-alikes, check prices, ask a question about a listing's photos, then answer.
+request; after that it can search again, search by look (a description matched against the photos by SigLIP), ask a
+yes/no question about a listing's photos, then answer. Each listing shown carries its expected price and deal score.
 It has `MAX_STEPS` steps, `MAX_INSPECTIONS` of them on photos; when they run out it has to answer. Listings it never
 saw cannot be inspected or returned.
 
@@ -30,29 +31,41 @@ MAX_STEPS = 6
 MAX_INSPECTIONS = 4
 SHOWN = 12  # listings listed in one observation
 INSPECT_PHOTOS = 4
-TOOLS = ("chercher", "ressemblantes", "prix", "inspecter", "repondre")
+TOOLS = ("chercher", "decrire", "inspecter", "repondre")
 
 SYSTEM = """Tu aides un acheteur à trouver une veste d'occasion parmi des annonces. Tu disposes d'outils ; à chaque \
 étape tu en choisis un seul, et tu réponds avec ses paramètres.
 
 Outils :
-- chercher : filtre les annonces. Paramètres : marque (une marque seulement, pas un modèle), mots (peu nombreux : \
-ils doivent tous figurer dans le titre ou la description), tailles (ex. ["M"]), prix_max (en €), tri ("recent" ou \
-"prix"). Mets null pour tout ce que la demande ne précise pas : n'invente jamais une taille, un prix ou une marque. \
-Si trop peu de résultats, relance avec moins de mots.
-- ressemblantes : les annonces dont les photos ressemblent le plus à celles d'une annonce. Paramètre : annonce (numéro).
-- prix : pour des annonces, leur prix habituel estimé et un indice d'affaire (au-dessus de 1 : moins chère que 90 % \
-des vestes comparables). Paramètre : annonces (numéros).
+- chercher : filtre les annonces par leur texte. Paramètres : marque (une marque seulement, pas un modèle), mots (peu \
+nombreux : ils doivent tous figurer dans le titre ou la description), tailles (ex. ["M"]), prix_max (en €), tri \
+("recent", "prix" pour les moins chères d'abord, "affaire" pour les meilleures affaires d'abord). Mets null pour tout \
+ce que la demande ne précise pas : n'invente jamais une taille, un prix ou une marque. Si trop peu de résultats, \
+relance avec moins de mots.
+- decrire : trouve les annonces dont les photos ressemblent le plus à une description de l'apparence de la veste, \
+écrite en anglais (« khaki military bomber jacket », « brown canvas work jacket »). Utile quand la demande porte sur un \
+style, une couleur ou une matière que les titres ne disent pas. Paramètres : description, et tailles, prix_max s'ils \
+sont demandés.
 - inspecter : pose une question fermée, à laquelle on répond par oui ou non, sur les photos d'une annonce \
 (« Est-elle bleu marine ? », « L'étiquette indique-t-elle Barbour ? », « A-t-elle un défaut visible ? »). \
 Paramètres : annonce, question. Coûteux : réserve-le aux meilleures candidates, avec photos.
 - repondre : termine avec au plus 5 annonces, de la plus pertinente à la moins pertinente, et une raison courte \
 pour chacune. Paramètres : annonces, raisons.
 
+Chaque annonce affichée donne son prix, son prix habituel estimé et un indice d'affaire quand il est connu (au-dessus \
+de 1 : moins chère que 90 % des vestes comparables).
+
+Exemples de démarche :
+- « Une Barbour Beaufort verte en L » : chercher (marque Barbour, mots "beaufort", tailles ["L"]), puis inspecter les \
+meilleures avec « Est-elle verte ? », puis repondre avec celles jugées « oui ».
+- « Une veste de travail en toile marron, n'importe quelle marque » : decrire (« brown canvas work jacket »), puis \
+inspecter les meilleures, puis repondre.
+- « La meilleure affaire sur une Arc'teryx Beta » : chercher (marque Arc'teryx, mots "beta", tri "affaire"), puis \
+inspecter les premières pour vérifier que c'est bien une Beta en bon état, puis repondre.
+
 Règles : ne cite que des numéros d'annonces apparus dans les observations. Une annonce que l'inspection a jugée \
-« non » ne sera pas retenue. Une annonce qui ne respecte pas la \
-demande (marque, modèle, taille, prix, couleur, état) ne doit pas être proposée. Mieux vaut moins de 5 annonces \
-qu'une annonce qui ne convient pas."""
+« non » ne sera pas retenue. Une annonce qui ne respecte pas la demande (marque, modèle, taille, prix, couleur, état) \
+ne doit pas être proposée. Mieux vaut moins de 5 annonces qu'une annonce qui ne convient pas."""
 
 INSPECT = """Tu regardes les photos d'une annonce de veste d'occasion pour répondre à une question précise, posée \
 pour la demande d'un acheteur. Réponds \
@@ -62,12 +75,13 @@ vois."""
 
 class Action(BaseModel):
     pensee: str = Field(description="une phrase courte : pourquoi cet outil", max_length=160)
-    outil: Literal["chercher", "ressemblantes", "prix", "inspecter", "repondre"]
+    outil: Literal["chercher", "decrire", "inspecter", "repondre"]
     marque: str | None = None
     mots: str | None = None
     tailles: list[str] | None = Field(default=None, max_length=4)
     prix_max: float | None = None
-    tri: Literal["recent", "prix"] | None = None
+    tri: Literal["recent", "prix", "affaire"] | None = None
+    description: str | None = Field(default=None, max_length=120)
     annonce: int | None = None
     annonces: list[int] | None = Field(default=None, max_length=SHOWN)
     question: str | None = None
@@ -99,6 +113,7 @@ class Catalogue:
     images: Path
     vectors: dict[int, np.ndarray] = field(default_factory=dict)
     prices: dict[int, tuple[float, float]] = field(default_factory=dict)  # listing → (expected price, deal score)
+    describe: Callable[[str], np.ndarray] | None = None  # SigLIP text vector of a description
     _all: list[Hit] | None = None
 
     def listings(self) -> list[Hit]:
@@ -112,8 +127,30 @@ class Catalogue:
     def search(self, f: Filters, limit: int) -> list[Hit]:
         hits = [h for h in self.listings() if (not f.sizes or h.size in f.sizes)]
         hits = [h for h in hits if (f.max_price is None or h.price <= f.max_price) and matches(h, f)]
-        hits.sort(key=(lambda h: (h.price, -h.first_seen_at)) if f.sort == "price" else (lambda h: -h.first_seen_at))
+        if f.sort == "price":
+            hits.sort(key=lambda h: (h.price, -h.first_seen_at))
+        elif f.sort == "deal":  # best deal score first, listings without one last
+            hits.sort(key=lambda h: (-self.prices.get(h.listing_id, (0.0, -1e9))[1], -h.first_seen_at))
+        else:
+            hits.sort(key=lambda h: -h.first_seen_at)
         return hits[:limit]
+
+    def by_look(self, description: str, f: Filters, limit: int) -> list[tuple[Hit, float]]:
+        """Listings whose photos match a description best (SigLIP text against the photos), within size and price."""
+        if self.describe is None or not self.vectors:
+            return []
+        known = self.by_id()
+        ids = [
+            i
+            for i in self.vectors
+            if i in known
+            and (not f.sizes or known[i].size in f.sizes)
+            and (f.max_price is None or known[i].price <= f.max_price)
+        ]
+        if not ids:
+            return []
+        sims = np.stack([self.vectors[i] for i in ids]) @ self.describe(description)
+        return [(known[ids[j]], float(sims[j])) for j in np.argsort(-sims)[:limit]]
 
     def similar(self, listing_id: int, limit: int) -> list[tuple[Hit, float]]:
         if listing_id not in self.vectors:
@@ -170,7 +207,8 @@ def stated_limits(request: str, f: Filters) -> tuple[tuple[str, ...], float | No
 def line(h: Hit, cat: Catalogue, extra: str = "") -> str:
     price = f"{h.price:.0f} €"
     if h.listing_id in cat.prices:
-        price += f" (habituel ~{cat.prices[h.listing_id][0]:.0f} €)"
+        p50, score = cat.prices[h.listing_id]
+        price += f" (habituel ~{p50:.0f} €, indice {score:.1f})"
     photos = "" if h.listing_id in cat.vectors else " · sans photo"
     return f"[{h.listing_id}] {h.title[:80]} · taille {h.size or '?'} · {price}{photos}{extra}"
 
@@ -215,18 +253,22 @@ class Session:
 
     def act(self, a: Action) -> str:
         if a.outil == "chercher":
-            f = Filters(a.marque or None, a.mots or "", tuple(a.tailles or ()), a.prix_max, a.tri or "recent")
+            sort = {"prix": "price", "affaire": "deal"}.get(a.tri or "", "recent")
+            f = Filters(a.marque or None, a.mots or "", tuple(a.tailles or ()), a.prix_max, sort)
             if not self.shown and not self.sizes and self.max_price is None:
                 self.sizes, self.max_price = stated_limits(self.request, f)
             hits = self.cat.search(f, SHOWN)
             if not hits:
                 return "aucune annonce : relance avec moins de mots, ou sans marque si ce n'en est pas une"
             return f"{len(hits)} annonces{self._listed(hits)}"
-        if a.outil in ("ressemblantes", "inspecter") and a.annonce not in self.shown:
+        if a.outil == "decrire":
+            f = Filters(sizes=tuple(a.tailles or ()), max_price=a.prix_max)
+            found = self.cat.by_look(a.description or "", f, SHOWN) if a.description else []
+            if not found:
+                return "aucune annonce : donne une description de l'apparence, en anglais"
+            return f"{len(found)} annonces{self._listed([h for h, _ in found])}"
+        if a.outil == "inspecter" and a.annonce not in self.shown:
             return "annonce inconnue : choisis un numéro déjà vu"
-        if a.outil == "ressemblantes":
-            sims = self.cat.similar(a.annonce, SHOWN)
-            return self._listed([h for h, _ in sims], [f" · ressemblance {v:.2f}" for _, v in sims]) or "pas de photo"
         if a.outil == "inspecter":
             if self.inspections >= MAX_INSPECTIONS:
                 return "plus d'inspection possible : réponds"
@@ -237,19 +279,6 @@ class Session:
             if seen.startswith("non"):
                 self.rejected.add(a.annonce)
             return seen
-        if a.outil == "prix":
-            rows = []
-            for lid in (a.annonces or [])[:SHOWN]:
-                if lid not in self.shown:
-                    rows.append(f"[{lid}] inconnue")
-                elif lid in self.cat.prices:
-                    p50, score = self.cat.prices[lid]
-                    rows.append(
-                        f"[{lid}] affichée {self.known[lid].price:.0f} €, habituel ~{p50:.0f} €, indice {score:.1f}"
-                    )
-                else:
-                    rows.append(f"[{lid}] prix habituel inconnu")
-            return "\n".join(rows) or "aucune annonce donnée"
         raise ValueError(a.outil)
 
 
@@ -297,6 +326,9 @@ class Agent:
             "last": Inspector(SYSTEM, _schema("repondre")),
         }
         self.looker = Inspector(INSPECT, Seen.model_json_schema())
+        from flair.features.embed import HFEncoder  # SigLIP's text tower, for `decrire` (torch beside MLX)
+
+        self.text = HFEncoder("siglip2")
 
     def plan(self, k: int, text: str) -> Action:
         which = "first" if k == 0 else "last" if k == MAX_STEPS - 1 else "next"
@@ -321,4 +353,6 @@ class Agent:
         return f"{seen.reponse} : {seen.detail}"
 
     def __call__(self, request: str, cat: Catalogue) -> Answer:
+        if cat.describe is None:
+            cat.describe = lambda text: self.text.encode_text([text])[0]
         return run(request, cat, self.plan, lambda lid, q: self.look(cat, lid, q, request))

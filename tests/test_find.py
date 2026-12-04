@@ -40,13 +40,13 @@ def scripted(*actions):
     return plan, seen
 
 
-def test_search_similar_price_inspect_then_answer(tmp_path):
+def test_search_describe_inspect_then_answer(tmp_path):
     cat = catalogue(tmp_path)
+    cat.describe = lambda text: np.array([1.0, 0.0])  # "brown canvas" looks like listings 1 and 3
     asked = []
     plan, transcripts = scripted(
         Action(pensee="p", outil="chercher", marque="carhartt", mots="detroit", tailles=["L"]),
-        Action(pensee="p", outil="ressemblantes", annonce=1),
-        Action(pensee="p", outil="prix", annonces=[1, 3]),
+        Action(pensee="p", outil="decrire", description="brown canvas work jacket", tailles=["L"]),
         Action(pensee="p", outil="inspecter", annonce=3, question="Est-elle marron ?"),
         Action(pensee="p", outil="repondre", annonces=[3, 1, 99, 3], raisons=["toile marron", "Detroit marron", "x"]),
     )
@@ -55,11 +55,22 @@ def test_search_similar_price_inspect_then_answer(tmp_path):
     assert answer.reasons == ["toile marron", "Detroit marron"]
     obs = [s.observation for s in answer.steps]
     assert "[2]" in obs[0] and "[1]" in obs[0] and "[3]" not in obs[0]
-    assert obs[1].index("[3]") < obs[1].index("[4]") < obs[1].index("[2]")  # the closest photos first
-    assert "indice 1.8" in obs[2] and "[3] prix habituel inconnu" in obs[2]
-    assert asked == [(3, "Est-elle marron ?")] and obs[3] == "oui : marron"
+    assert "indice 1.8" in obs[0]  # expected price and deal score come with every listing
+    assert obs[1].index("[1]") < obs[1].index("[3]") < obs[1].index("[2]")  # the closest look first
+    assert asked == [(3, "Est-elle marron ?")] and obs[2] == "oui : marron"
     assert transcripts[0].startswith("Demande : Detroit marron en L")
     assert "Étape 1 :" in transcripts[1] and "→ 2 annonces" in transcripts[1]
+
+
+def test_deal_sort_puts_the_best_score_first_and_unknown_last(tmp_path):
+    cat = catalogue(tmp_path)
+    plan, _ = scripted(Action(pensee="p", outil="chercher", marque="carhartt", tri="affaire"))
+    obs = run("La meilleure affaire sur une Carhartt", cat, plan, lambda lid, q: "").steps[0].observation
+    assert obs.index("[1]") < obs.index("[2]")  # 1.8 before 0.6
+    cat.prices = {2: (100.0, 0.6)}
+    plan, _ = scripted(Action(pensee="p", outil="chercher", marque="carhartt", tri="affaire"))
+    obs = run("La meilleure affaire sur une Carhartt", cat, plan, lambda lid, q: "").steps[0].observation
+    assert obs.index("[2]") < obs.index("[1]")  # no score: last
 
 
 def test_the_first_search_limits_are_enforced_on_the_answer(tmp_path):

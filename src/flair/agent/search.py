@@ -21,7 +21,7 @@ class Filters:
     text: str = ""
     sizes: tuple[str, ...] = ()
     max_price: float | None = None
-    sort: str = "recent"  # "recent" or "price"
+    sort: str = "recent"  # "recent" or "price" ("deal" too in the find agent's catalogue, which knows the scores)
 
     @classmethod
     def from_dict(cls, d: dict) -> Filters:
