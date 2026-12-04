@@ -219,6 +219,16 @@ code { font-family: var(--font-code); font-size: 0.8em; color: var(--soft); over
 .sub { font-weight: 700; font-size: 1.3rem; letter-spacing: -0.015em; }
 .results-band + .part { border-top: 0; }
 .brand-fold { margin-top: 36px; max-width: none; }
+.fast-block { margin-top: 24px; background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 24px 28px; }
+.fast-block .section-intro { margin-top: 6px; }
+.fast-bars { margin-top: 20px; display: grid; gap: 10px; max-width: 44rem; }
+.fast-bar { display: grid; grid-template-columns: 12rem minmax(0, 1fr) 3.5rem; gap: 14px; align-items: center; font-size: 0.92rem; }
+.fast-bar .lbl { color: var(--dim); }
+.fast-bar .track { height: 14px; border-radius: 7px; background: var(--bg); overflow: hidden; }
+.fast-bar .fill { display: block; height: 100%; border-radius: 7px; background: var(--accent); }
+.fast-bar.usual .lbl { color: var(--text); font-weight: 600; }
+.fast-bar .val { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.fast-block .brand-fold { margin-top: 22px; }
 .speed-fold { margin-top: 20px; }
 .speed-fold + .brand-fold { margin-top: 14px; }
 .brand-fold .section-intro { margin-top: 14px; }
@@ -278,7 +288,7 @@ details[open] summary::before { content: "–"; }
 
 /* Sell: three real listings read from their photos */
 .sells { margin-top: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.sells-head { margin-top: 64px; }
+.sell-divider { margin-top: 56px; padding-top: 48px; border-top: 1px solid var(--line); }
 .sell-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* ---- Seller side: what price to ask */
@@ -290,7 +300,8 @@ details[open] summary::before { content: "–"; }
 }
 .brand-pick button:hover { border-color: var(--soft); }
 .brand-pick button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-.pricer-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+.pricer-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.pricer-control { padding-top: 8px; }
 .pricer-control { display: grid; gap: 10px; }
 .pricer-control label { font-size: 0.85rem; color: var(--soft); }
 .pricer-control output { font-weight: 700; font-size: 1.35rem; letter-spacing: -0.015em; }
@@ -306,7 +317,7 @@ details[open] summary::before { content: "–"; }
 .odds-curve .dot { fill: var(--accent); stroke: var(--raise); stroke-width: 3; transition: cx 0.2s, cy 0.2s; }
 .pricer .even { margin-top: 8px; color: var(--dim); font-size: 0.95rem; }
 .pricer-note { font-size: 0.85rem; color: var(--soft); }
-.sell-steps { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.sell-steps { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .sell-steps li { display: grid; gap: 8px; align-content: start; min-width: 0; }
 .sell-steps h3 { margin-top: 6px; font-weight: 700; font-size: 1.02rem; letter-spacing: -0.01em; }
 .sell-steps p { font-size: 0.92rem; line-height: 1.5; color: var(--soft); }
@@ -366,7 +377,8 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sells { grid-template-columns: minmax(0, 1fr); max-width: 34rem; }
   .pricer-body, .sell-steps { grid-template-columns: minmax(0, 1fr); }
-  .pricer { padding: 20px; }
+  .pricer, .fast-block { padding: 20px; }
+  .fast-bar { grid-template-columns: 8.5rem minmax(0, 1fr) 3rem; gap: 10px; font-size: 0.85rem; }
 }
 @media (max-width: 760px) {
   .listing { grid-template-columns: minmax(0, 1fr); }
@@ -587,51 +599,6 @@ footer p { color: var(--soft); font-size: 0.92rem; }
         </ul>
       </details>
     </div>
-      <div class="sub-block" aria-labelledby="h-fast">
-      <h3 class="sub" id="h-fast"><span lang="fr">Ce qui se vend vite</span><span lang="en">What sells fast</span></h3>
-      <p class="section-intro"><span lang="fr">La vitesse de vente selon l'écart entre le prix affiché et le prix habituel&nbsp;: 55&nbsp;% des vestes affichées 30&nbsp;% ou plus sous leur prix partent dans la journée, contre 31&nbsp;% au prix habituel.</span><span lang="en">How quickly jackets
-        sell, by how far their asking price sits from the usual one: at 30% or more below, 55% go within a day; at the
-        usual price, 31%.</span></p>
-      <details class="brand-fold speed-fold">
-        <summary id="h-speed"><span lang="fr">Par niveau de prix, à chaque revisite</span><span lang="en">By asking price, before each revisit</span></summary>
-        <p class="section-intro"><span lang="fr">Cliquez sur une ligne pour voir le nombre d'annonces et la marge d'incertitude.</span><span lang="en">Select a row for
-          the number of listings and the uncertainty.</span></p>
-      <div class="heat-scroll">
-        <table class="heat" id="speed">
-          <caption class="sr-only"><span lang="fr">Part des annonces suivies vendues avant chaque revisite, selon l'écart au prix habituel</span><span lang="en">Share of tracked listings sold before each revisit, by asking price relative to the
-            usual price</span></caption>
-          <thead>
-            <tr><th scope="col"><span lang="fr">Prix affiché</span><span lang="en">Asking price</span></th><th scope="col"><span lang="fr">Moins de 30 min</span><span lang="en">Within 30 min</span></th><th scope="col"><span lang="fr">Moins de 7 h</span><span lang="en">Within 7 hours</span></th>
-              <th scope="col"><span lang="fr">Dans la journée</span><span lang="en">Within a day</span></th><th scope="col"><span lang="fr">Moins de 2 jours</span><span lang="en">Within 2 days</span></th></tr>
-          </thead>
-          <tbody id="speed-body"></tbody>
-        </table>
-      </div>
-      <p class="heat-detail" id="speed-detail" aria-live="polite"></p>
-      <p class="heat-note" id="speed-note"><span lang="fr">Parts observées sur les annonces suivies depuis plus de 48 heures, avec intervalles à 90&nbsp;%. Prix affichés&nbsp;; ventes déduites des revisites. Calcul&nbsp;:</span><span lang="en">Observed shares
-        among tracked listings whose 48-hour horizon has passed, with 90% intervals; asking prices, sales inferred from
-        revisits. Computed by</span> <code>flair eval speed</code>.</p>
-      </details>
-
-      <details class="brand-fold">
-        <summary id="h-brand"><span lang="fr">Par marque, vendues dans la journée</span><span lang="en">By brand, within a day</span></summary>
-        <p class="section-intro"><span lang="fr">Cliquez sur une marque pour voir la remise nécessaire pour avoir une chance sur deux de vendre.</span><span lang="en">Select
-          a brand to see the discount it takes to get even odds.</span></p>
-      <div class="heat-scroll">
-        <table class="heat" id="heat">
-          <caption class="sr-only"><span lang="fr">Part des vestes vendues dans la journée, par marque et selon l'écart au prix habituel</span><span lang="en">Share of jackets sold within a day, by brand and asking price relative to the usual price</span></caption>
-          <thead>
-            <tr><th scope="col"><span lang="fr">Marque</span><span lang="en">Brand</span></th><th scope="col"><span lang="fr">40&nbsp;% en dessous</span><span lang="en">40% below</span></th><th scope="col"><span lang="fr">20&nbsp;% en dessous</span><span lang="en">20% below</span></th>
-              <th scope="col"><span lang="fr">Prix habituel</span><span lang="en">Usual price</span></th><th scope="col"><span lang="fr">20&nbsp;% au-dessus</span><span lang="en">20% above</span></th><th scope="col"><span lang="fr">40&nbsp;% au-dessus</span><span lang="en">40% above</span></th></tr>
-          </thead>
-          <tbody id="heat-body"></tbody>
-        </table>
-      </div>
-      <p class="heat-detail" id="heat-detail" aria-live="polite"></p>
-      <p class="heat-note"><span lang="fr">Régression logistique par marque sur 15&nbsp;901 annonces suivies, intervalles bootstrap à 90&nbsp;%. Valeurs descriptives, sur prix affichés, ventes déduites des revisites&nbsp;; la shortlist, elle, s'appuie sur le classifieur.</span><span lang="en">Logistic fit per brand on 15,901 tracked listings, with 90% bootstrap intervals. Descriptive and on
-        asking prices, with sales inferred from revisits; the shortlist itself uses the classifier.</span></p>
-      </details>
-    </div>
     </div>
   </section>
 
@@ -676,13 +643,59 @@ footer p { color: var(--soft); font-size: 0.92rem; }
         <p class="pricer-note"><span lang="fr">Courbes mesurées par marque sur 15&nbsp;901 annonces suivies&nbsp;; <code>flair sell</code> s'en sert pour conseiller le vendeur.</span><span lang="en">Curves measured per brand on 15,901 tracked listings; <code>flair sell</code> uses them to advise the seller.</span></p>
       </div>
 
+      <div class="fast-block" aria-labelledby="h-fast">
+      <h3 class="sub" id="h-fast"><span lang="fr">Ce qui se vend vite</span><span lang="en">What sells fast</span></h3>
+      <p class="section-intro"><span lang="fr">Part des vestes vendues dans la journée, selon l'écart entre le prix affiché et le prix habituel.</span><span lang="en">Share of jackets sold within a day, by how far the asking price sits from the usual one.</span></p>
+      <div class="fast-bars" id="fast-bars" role="img" aria-label="Part des vestes vendues dans la journée par niveau de prix" data-aria-en="Share of jackets sold within a day by price level"></div>
+      <details class="brand-fold speed-fold">
+        <summary id="h-speed"><span lang="fr">Par niveau de prix, à chaque revisite</span><span lang="en">By asking price, before each revisit</span></summary>
+        <p class="section-intro"><span lang="fr">Cliquez sur une ligne pour voir le nombre d'annonces et la marge d'incertitude.</span><span lang="en">Select a row for
+          the number of listings and the uncertainty.</span></p>
+      <div class="heat-scroll">
+        <table class="heat" id="speed">
+          <caption class="sr-only"><span lang="fr">Part des annonces suivies vendues avant chaque revisite, selon l'écart au prix habituel</span><span lang="en">Share of tracked listings sold before each revisit, by asking price relative to the
+            usual price</span></caption>
+          <thead>
+            <tr><th scope="col"><span lang="fr">Prix affiché</span><span lang="en">Asking price</span></th><th scope="col"><span lang="fr">Moins de 30 min</span><span lang="en">Within 30 min</span></th><th scope="col"><span lang="fr">Moins de 7 h</span><span lang="en">Within 7 hours</span></th>
+              <th scope="col"><span lang="fr">Dans la journée</span><span lang="en">Within a day</span></th><th scope="col"><span lang="fr">Moins de 2 jours</span><span lang="en">Within 2 days</span></th></tr>
+          </thead>
+          <tbody id="speed-body"></tbody>
+        </table>
+      </div>
+      <p class="heat-detail" id="speed-detail" aria-live="polite"></p>
+      <p class="heat-note" id="speed-note"><span lang="fr">Parts observées sur les annonces suivies depuis plus de 48 heures, avec intervalles à 90&nbsp;%. Prix affichés&nbsp;; ventes déduites des revisites. Calcul&nbsp;:</span><span lang="en">Observed shares
+        among tracked listings whose 48-hour horizon has passed, with 90% intervals; asking prices, sales inferred from
+        revisits. Computed by</span> <code>flair eval speed</code>.</p>
+      </details>
+
+      <details class="brand-fold">
+        <summary id="h-brand"><span lang="fr">Par marque, vendues dans la journée</span><span lang="en">By brand, within a day</span></summary>
+        <p class="section-intro"><span lang="fr">Cliquez sur une marque pour voir la remise nécessaire pour avoir une chance sur deux de vendre.</span><span lang="en">Select
+          a brand to see the discount it takes to get even odds.</span></p>
+      <div class="heat-scroll">
+        <table class="heat" id="heat">
+          <caption class="sr-only"><span lang="fr">Part des vestes vendues dans la journée, par marque et selon l'écart au prix habituel</span><span lang="en">Share of jackets sold within a day, by brand and asking price relative to the usual price</span></caption>
+          <thead>
+            <tr><th scope="col"><span lang="fr">Marque</span><span lang="en">Brand</span></th><th scope="col"><span lang="fr">40&nbsp;% en dessous</span><span lang="en">40% below</span></th><th scope="col"><span lang="fr">20&nbsp;% en dessous</span><span lang="en">20% below</span></th>
+              <th scope="col"><span lang="fr">Prix habituel</span><span lang="en">Usual price</span></th><th scope="col"><span lang="fr">20&nbsp;% au-dessus</span><span lang="en">20% above</span></th><th scope="col"><span lang="fr">40&nbsp;% au-dessus</span><span lang="en">40% above</span></th></tr>
+          </thead>
+          <tbody id="heat-body"></tbody>
+        </table>
+      </div>
+      <p class="heat-detail" id="heat-detail" aria-live="polite"></p>
+      <p class="heat-note"><span lang="fr">Régression logistique par marque sur 15&nbsp;901 annonces suivies, intervalles bootstrap à 90&nbsp;%. Valeurs descriptives, sur prix affichés, ventes déduites des revisites&nbsp;; la shortlist, elle, s'appuie sur le classifieur.</span><span lang="en">Logistic fit per brand on 15,901 tracked listings, with 90% bootstrap intervals. Descriptive and on
+        asking prices, with sales inferred from revisits; the shortlist itself uses the classifier.</span></p>
+      </details>
+    </div>
+
+      <h3 class="sub sell-divider"><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3>
       <ol class="sell-steps">
         <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><rect x="6" y="13" width="32" height="22" rx="3"/><circle cx="22" cy="24" r="6"/><path d="M16 13l3-5h6l3 5"/></svg></span><h3><span lang="fr">Photos</span><span lang="en">Photos</span></h3><p><span lang="fr">Le vendeur photographie sa veste, étiquettes comprises.</span><span lang="en">The seller photographs the jacket, labels included.</span></p></li>
         <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path d="M6 14V8h6M32 8h6v6M38 30v6h-6M12 36H6v-6"/><path d="M10 22q12-10 24 0q-12 10-24 0z"/><circle cx="22" cy="22" r="3"/></svg></span><h3><span lang="fr">Lire</span><span lang="en">Read</span></h3><p><span lang="fr">Qwen3-VL relève la marque, le modèle, la taille et les défauts visibles.</span><span lang="en">Qwen3-VL reads the brand, model, size and visible defects.</span></p><code>agent/sell.py</code></li>
         <li><span class="icon" aria-hidden="true"><svg viewBox="0 0 44 44"><path d="M8 8h14l14 14-14 14L8 22z"/><circle cx="15" cy="15" r="2.5"/></svg></span><h3><span lang="fr">Décider</span><span lang="en">Decide</span></h3><p><span lang="fr">Le code fixe l'état, le prix d'après des annonces comparables et la chance de vendre à ce prix.</span><span lang="en">The code sets the condition, the price from comparable listings, and the chance of selling at that price.</span></p><code>agent/sell.py</code></li>
       </ol>
 
-      <h3 class="sub sells-head"><span lang="fr">Sur de vraies annonces</span><span lang="en">On real listings</span></h3>
+      <h3 class="sub sells-head sell-divider"><span lang="fr">Sur de vraies annonces</span><span lang="en">On real listings</span></h3>
       <div class="sells">
         <article class="sell">
           <div class="seen">
@@ -975,7 +988,14 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     $("ex-spark-base-label").textContent = phrase + (speedData.placeholder ? (lang === "fr" ? " (provisoire)" : " (placeholder)") : "");
     $("ex-spark-dots").innerHTML = pts.map(([x, y], i) =>
       `<g class="spark-dot"><circle cx="${x}" cy="${y.toFixed(1)}" r="4"/><text x="${x}" y="${(y - 9).toFixed(1)}">${pc(Math.round(vals[i] * 100))}</text></g>`).join("");
-    $("ex-spark-link").onclick = () => { $("speed").closest("details").open = true; speedSelect[label]?.(); };
+    $("ex-spark-link").onclick = (e) => {
+      e.preventDefault();
+      showTab($("tab-sell"), false);
+      history.replaceState(null, "", "#h-fast");
+      $("speed").closest("details").open = true;
+      speedSelect[label]?.();
+      $("h-fast").scrollIntoView();
+    };
   }
 
   function play(key) {
@@ -1124,9 +1144,22 @@ footer p { color: var(--soft); font-size: 0.92rem; }
       if (i === 2) select();
     });
   }
+  function renderFastBars(data) {
+    const byLabel = Object.fromEntries((data?.rows || []).map((r) => [r.label, r]));
+    const top = Math.max(...SPEED_ROWS.map((l) => byLabel[l]?.sold?.["1d"] || 0));
+    $("fast-bars").innerHTML = SPEED_ROWS.map((label) => {
+      const v = byLabel[label]?.sold?.["1d"];
+      if (v == null) return "";
+      const shown = L(BUCKET[label]);
+      return `<div class="fast-bar${label === "within 10%" ? " usual" : ""}"><span class="lbl">${shown[0].toUpperCase() + shown.slice(1)}</span>`
+        + `<span class="track"><span class="fill" style="width:${((v / top) * 100).toFixed(1)}%;opacity:${(0.35 + 0.65 * v / top).toFixed(2)}"></span></span>`
+        + `<span class="val">${pctText(v)}</span></div>`;
+    }).join("");
+  }
   function setSpeedData(d) {
     speedData = d;
     renderSpeed(d);
+    renderFastBars(d);
     const note = $("speed-note");
     note.querySelector(".placeholder-tag")?.remove();
     if (d.placeholder) note.insertAdjacentHTML("afterbegin", `<span class="placeholder-tag">${lang === "fr" ? "Chiffres provisoires" : "Placeholder figures"}</span> `);
