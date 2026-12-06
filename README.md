@@ -19,14 +19,29 @@ Everything runs on one laptop: local models only, no paid API, no photo leaves t
 flowchart LR
     C["Collector<br/>(private)"] --> DB[("SQLite<br/>listings, revisits")]
     DB --> X["Text<br/>rules + OCR"]
-    DB --> P["Photos<br/>SigLIP 2"]
-    X --> M["Expected price<br/>LightGBM quantiles, CQR"]
+    DB --> P["Photos<br/>SigLIP 2 vectors"]
+
+    subgraph BUY ["Buy, every 2 hours"]
+        M["Expected price<br/>LightGBM quantiles, CQR"] --> S["Deal score × sale speed<br/>shortlist of 50"]
+        S --> A["Agent<br/>Qwen3-VL 8B, MLX"]
+        A --> H(["Human review"])
+    end
+    X --> M
     P --> M
-    M --> S["Deal score × sale speed<br/>shortlist of 50"]
-    S --> A["Agent<br/>Qwen3-VL 8B, MLX"]
-    A --> H["Human review"]
-    M --> SE["flair sell"]
-    M --> F["find"]
+
+    subgraph SELL ["Sell: flair sell"]
+        U(["Seller's photos"]) --> R["Qwen3-VL reads<br/>brand, size, defects"]
+        R --> SE(["Listing, price,<br/>chance to sell in a day"])
+    end
+    DB -->|"comparables,<br/>sale curves"| SE
+
+    subgraph FIND ["Find: flair find"]
+        Q(["A request<br/>in one sentence"]) --> FA["Agent with tools<br/>search, describe, inspect"]
+        FA --> F(["Five listings<br/>and their reasons"])
+    end
+    DB -->|"last week's listings"| FA
+    P -->|"look-alike search"| FA
+    S -->|"deal score"| FA
 ```
 
 1. **Text** (`extract/`): brand, model, material, hood and admitted defects, read by multilingual rules from the title,
