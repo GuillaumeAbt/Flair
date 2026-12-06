@@ -59,11 +59,12 @@ def test_sold_within_a_day_by_stage_reads_both_revisit_tables(tmp_path):
 
 def test_sold_within_stops_at_until(tmp_path):
     db = store.connect(tmp_path / "v.sqlite")
-    check(db, "liquidity_checks", 1, "sold", due=0)
+    check(db, "liquidity_checks", 1, "sold", due=0, checked=DAY / 4)
     check(db, "liquidity_checks", 2, "active", due=DAY)  # due after the cut: left out
+    check(db, "liquidity_checks", 3, "sold", due=0, checked=DAY)  # due before the cut, visited after: left out
     check(db, "liquidity_checks", 99, "active", due=5 * DAY, checked=5 * DAY)  # sets the snapshot
     db.commit()
-    assert targets.sold_within(db, 24) == {1: True, 2: False}
+    assert targets.sold_within(db, 24) == {1: True, 2: False, 3: True}
     assert targets.sold_within(db, 24, until=DAY / 2) == {1: True}
 
 

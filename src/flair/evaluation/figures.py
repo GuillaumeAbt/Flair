@@ -31,7 +31,7 @@ PRICE_EXPERIMENT, SALE_EXPERIMENT = "price_v1", "sale_v1"  # flair.pricing.train
 BLIND_REVIEW_DAY = "2026-11-13"  # the review of the shortlist the agent was not tuned on, its opinion hidden
 SELL_RUN, SELL_RUN_V1 = "sell_v2.jsonl", "sell_v1.jsonl"  # the condition set in code, and chosen by the model
 # The figures drawn from the live collection stop at this date, so that they do not move as it goes on.
-UNTIL = "2026-12-04"
+UNTIL = "2026-12-07"
 FIND_SET = "find_v1.jsonl"  # the first blind test of `flair find`, judged on 2026-12-04
 MLX = "mlx-community/Qwen3-VL-8B-Instruct-4bit"
 OLLAMA = "qwen3-vl:8b-instruct"
@@ -137,10 +137,10 @@ def sales(db: sqlite3.Connection, agent: sqlite3.Connection) -> list[Figure]:
         ("sold within a day: all tracked jackets", "30%", list(tracked.values())),
         ("sold within a day: cheaper than usual (score ≥ 1)", "59%", group(cheap, tracked)),
         ("sold within a day: the shortlist", "66%", group(seen, every)),
-        ("sold within a day: the agent's deals", "71%", group([i for i, v in seen.items() if v == "affaire"], every)),
+        ("sold within a day: the agent's deals", "73%", group([i for i, v in seen.items() if v == "affaire"], every)),
     ]
     figures = [Figure(f"{what} (n={len(hits)})", pub, share(hits), src) for what, pub, hits in rows]
-    return figures + [Figure("shortlist: listings revisited at 24 h", "922", f"{len(group(seen, every))}", src)]
+    return figures + [Figure("shortlist: listings revisited at 24 h", "1108", f"{len(group(seen, every))}", src)]
 
 
 def reviews(agent: sqlite3.Connection) -> list[Figure]:
@@ -156,14 +156,17 @@ def reviews(agent: sqlite3.Connection) -> list[Figure]:
 def speed(agent: sqlite3.Connection) -> list[Figure]:
     def minutes_per_hundred(model: str) -> float:
         (mean,) = agent.execute(
-            "SELECT avg(seconds) FROM verdicts WHERE model = ? AND error IS NULL AND created_at < ?", (model, until())
+            # Verdicts given from the text alone (imitation, avowed defect) take no time and look at no photo.
+            "SELECT avg(seconds) FROM verdicts WHERE model = ? AND error IS NULL AND created_at < ? "
+            "AND coalesce(json_extract(verdict, '$.photos_seen'), 1) = 1",
+            (model, until()),
         ).fetchone()
         return (mean or float("nan")) * 100 / 60
 
     src = f"verdicts table, seconds per listing (flair agent), until {UNTIL}"
     return [
-        Figure("minutes for 100 listings, MLX", "7.9", f"{minutes_per_hundred(MLX):.1f}", src),
-        Figure("minutes for 100 listings, Ollama", "78", f"{minutes_per_hundred(OLLAMA):.0f}", src),
+        Figure("minutes for 100 listings, MLX", "7.8", f"{minutes_per_hundred(MLX):.1f}", src),
+        Figure("minutes for 100 listings, Ollama", "133", f"{minutes_per_hundred(OLLAMA):.0f}", src),
     ]
 
 
@@ -246,8 +249,10 @@ def find(paths: Paths, k: int = 5) -> list[Figure]:
 
 
 def scale(db: sqlite3.Connection) -> list[Figure]:
-    (n,) = db.execute("SELECT count(*) FROM listings WHERE source = 'vinted'").fetchone()
-    return [Figure("listings read, rounded down to 10,000", "150,000", f"{n // 10_000 * 10_000:,}", "listings table")]
+    (n,) = db.execute(
+        "SELECT count(*) FROM listings WHERE source = 'vinted' AND first_seen_at < ?", (until(),)
+    ).fetchone()
+    return [Figure("listings read, rounded down to 10,000", "160,000", f"{n // 10_000 * 10_000:,}", "listings table")]
 
 
 def collect(paths: Paths, agent_db: Path) -> list[Figure]:

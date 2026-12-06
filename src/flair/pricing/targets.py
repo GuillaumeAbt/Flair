@@ -75,9 +75,10 @@ def sold_within(
 ) -> dict[int, bool]:
     """Listings revisited at the elapsed horizon: sold (or reserved), or still online.
     Listings gone without a sale signal are ignored. `liquidity_checks` is the random tracking sample;
-    `watch_checks` holds the revisits of the shortlisted listings. `until` keeps only the revisits due before it,
-    so that a published figure stays the same as the collection goes on."""
+    `watch_checks` holds the revisits of the shortlisted listings. `until` keeps only the revisits due and done before
+    it, so that a published figure stays the same as the collection goes on."""
     mature = _snapshot(conn) - CHECK_LAG_H * 3600
+    done = float("inf") if until is None else until
     if until is not None:
         mature = min(mature, until)
     return {
@@ -85,7 +86,7 @@ def sold_within(
         for table in tables
         for lid, state in conn.execute(
             f"SELECT listing_id, state FROM {table} WHERE source = 'vinted' AND horizon_h = ? "
-            "AND state IN ('sold', 'reserved', 'active') AND due_at <= ?",
-            (horizon_h, mature),
+            "AND state IN ('sold', 'reserved', 'active') AND due_at <= ? AND checked_at <= ?",
+            (horizon_h, mature, done),
         )
     }
