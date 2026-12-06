@@ -109,6 +109,8 @@ def blocks(cands: list[Candidate]) -> dict[str, list[Candidate]]:
 def draw(
     cands: list[Candidate], quotas: dict[str, int], seed: str, exclude: frozenset[int] | set[int] = frozenset()
 ) -> list[Candidate]:
+    """Stratified draw: each group's quota is split over its blocks (equally or in proportion), then over
+    conditions; within a cell, listings come in a seeded order, so the draw is reproducible."""
     pool = [c for c in cands if c.listing_id not in exclude]
     by_block = blocks(pool)
     picked: list[Candidate] = []
@@ -133,6 +135,8 @@ def write(path: Path, items: list[Candidate]) -> None:
 
 
 def summary(name: str, items: list[Candidate]) -> list[str]:
+    """Markdown summary of a drawn set: listings per block with their conditions, and how many have no usable
+    description."""
     lines = [f"## {name} ({len(items)} listings)", "", "| Block | n | Conditions |", "|---|---|---|"]
     by_block = blocks(items)
     for b in sorted(by_block):

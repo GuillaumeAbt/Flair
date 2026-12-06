@@ -64,6 +64,8 @@ class FieldScore:
 
 
 def score(pairs: Iterable[tuple[Extraction, JacketAttributes]]) -> dict[str, FieldScore]:
+    """Field-by-field scores of the extractions against the human truth: coverage, precision by source,
+    predictions that cannot be checked, and garment types too generic."""
     scores = {f: FieldScore() for f in FIELDS}
     for ext, truth in pairs:
         for name, s in scores.items():
@@ -129,6 +131,7 @@ def pct(x: float | None) -> str:
 
 
 def table(scores: dict[str, FieldScore], baseline: dict[str, FieldScore] | None = None) -> str:
+    """The scores as a Markdown table; with `baseline`, a last column gives the scores without OCR."""
     head = "| Field | Coverage | Precision | Recall | Checkable | By source (right/checkable) |"
     lines = [head, "|---|---|---|---|---|---|"]
     if baseline:
@@ -162,6 +165,8 @@ def load_truths(path: Path) -> dict[int, JacketAttributes]:
 def run(
     rows: list[dict[str, Any]], truths: dict[int, JacketAttributes], ocr: Callable[[int], str]
 ) -> tuple[list[Extraction], list[Extraction], list[JacketAttributes]]:
+    """Extracts every annotated listing twice, with and without the OCR text of its photos, to measure what
+    the OCR adds."""
     rows = [r for r in rows if r["listing_id"] in truths]
 
     def text(r: dict[str, Any], with_ocr: bool) -> ListingText:

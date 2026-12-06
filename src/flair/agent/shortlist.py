@@ -46,6 +46,9 @@ def inspect_shortlist(
     loop: bool = False,
     engine: str = ENGINE,
 ) -> None:
+    """Runs the agent on the shortlisted listings still for sale and not yet inspected. The admitted defects
+    of every listing are read first, then the photos listing by listing: each series keeps its instructions in the
+    model's cache."""
     conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     store = decisions.connect(agent_db)
     pricer = load_pricer(agent_db)

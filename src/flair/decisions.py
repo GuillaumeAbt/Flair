@@ -122,6 +122,8 @@ def verdict(conn: sqlite3.Connection, listing_id: int) -> dict[str, Any] | None:
 def save_review(
     conn: sqlite3.Connection, listing_id: int, decision: str, reason: str | None = None, note: str | None = None
 ) -> None:
+    """Records a human decision (valid or reject) with the agent's verdict at that time, so that agent and
+    reviewer can be compared later."""
     if decision not in ("valid", "reject"):
         raise ValueError(decision)
     agent = verdict(conn, listing_id)

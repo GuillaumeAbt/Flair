@@ -341,6 +341,8 @@ def record_check(
     now: int,
     table: str = "liquidity_checks",
 ) -> None:
+    """Records the state seen at one horizon; a terminal state (sold, gone) also settles the later horizons,
+    without visiting again."""
     assert table in CHECK_TABLES
     detail = json.dumps(check.detail, sort_keys=True)
     with conn:
@@ -366,6 +368,8 @@ def has_details(conn: sqlite3.Connection, source: str, listing_id: int) -> bool:
 
 
 def record_details(conn: sqlite3.Connection, source: str, listing_id: int, check: ItemCheck, now: int) -> None:
+    """Stores the content of the listing page (description, attributes, photo URLs) the first time it is seen;
+    nothing about the seller."""
     d = check.details
     if d is None:
         return
@@ -421,6 +425,7 @@ def record_photo(
     size: int | None,
     error: str | None = None,
 ) -> None:
+    """Records the outcome of one photo download: its path and size, or the error."""
     with conn:
         conn.execute(
             """UPDATE item_photos SET path = ?, bytes = ?, error = ?

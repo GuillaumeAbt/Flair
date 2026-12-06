@@ -171,6 +171,9 @@ def condition(sheet: Sheet) -> str:
 
 
 def advise(sheet: Sheet, cat: Catalogue, curves: dict[str, dict[str, float]]) -> dict:
+    """What the seller gets: the filled-in listing, the usual price from comparables, the chance of selling
+    within a day at a few asking prices (brand curve) and the price at even odds. No price when the brand has no
+    past listing."""
     price = comparables(cat, sheet.brand, sheet.model)
     out: dict = {
         "listing": sheet.model_dump() | {"size": size_code(sheet.size), "condition": condition(sheet)},
@@ -188,6 +191,7 @@ def advise(sheet: Sheet, cat: Catalogue, curves: dict[str, dict[str, float]]) ->
 
 
 def text(a: dict) -> str:
+    """The advice as terminal text, in French like the listing it fills in."""
     s = a["listing"]
     lines = [
         f"Titre : {s['title']}",

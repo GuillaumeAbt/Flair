@@ -49,6 +49,8 @@ def evaluate_split(
     heads: dict[str, Head | ZeroShot],
     thresholds: dict[str, float],
 ) -> dict[str, Any]:
+    """Accuracy on one labelled split of the rules alone, the fusion and vision alone, field by field;
+    printed and returned."""
     ids, X = embed.listing_vectors(emb, "vinted", "siglip2", [r["listing_id"] for r in rows])
     by_id = {r["listing_id"]: r for r in rows}
     report: dict[str, Any] = {}

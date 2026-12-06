@@ -163,6 +163,8 @@ def to_text(r: Any) -> ListingText:
 def train_head(
     field: str, X: np.ndarray, labels: list[tuple[Any, str]], via_weight: dict[str, float], C: float = 1.0
 ) -> Head | None:
+    """Logistic regression for one field, on the weak labels whose route has a weight in `via_weight`; classes
+    with fewer than `MIN_CLASS` examples are left out. None when fewer than two classes remain."""
     keep = [i for i, (_, via) in enumerate(labels) if via_weight.get(via, 0) > 0]
     counts: dict[Any, int] = {}
     for i in keep:

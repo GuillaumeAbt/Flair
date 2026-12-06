@@ -168,6 +168,9 @@ def sleeveless(title: str) -> bool:
 
 
 def extract(item: ListingText) -> Extraction:
+    """Jacket attributes read by rules from the title, the description, the site's material field and the OCR
+    of the labels. For each field the first source that gives a value wins and is recorded; a few conventions of the
+    annotation guide follow (a waxed jacket is a field jacket, a jacket to re-wax is waxed cotton)."""
     title, desc, ocr = normalize(item.title), normalize(item.description), normalize(item.ocr)
     brand = normalize(item.brand or "")
     key = brand_key(item.brand)

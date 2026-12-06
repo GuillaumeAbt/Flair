@@ -210,6 +210,9 @@ class Collector:
     # --- Tracking --------------------------------------------------------------
 
     def _download_photos(self, listing_id: int, report: CycleReport) -> None:
+        """Downloads the listing's photos not stored yet and converts them to AVIF; nothing when the disk is
+        nearly full (`backfill_photos` catches up later). A failed photo is recorded with its error; a block stops
+        everything."""
         if self.images_dir is None:
             return
         if self.free_bytes(self.images_dir) < self.cfg.min_free_gb * 1e9:
@@ -250,6 +253,8 @@ class Collector:
             self._download_photos(listing_id, report)
 
     def _visit(self, listing_id: int, horizon: int, report: CycleReport, table: str = "liquidity_checks") -> None:
+        """Visits one listing at one horizon and records its state; the first visit that shows the page's content
+        also stores its description, attributes and photos."""
         self._pause()
         report.requests += 1
         try:
@@ -296,6 +301,8 @@ class Collector:
     # --- Loop -------------------------------------------------------------
 
     def run_cycle(self) -> CycleReport:
+        """One cycle: page 1 of every niche, a first visit planned for each fresh listing (and every horizon for
+        a sample), then the visits and missed photos due, within the cycle's time budget. A block ends the cycle."""
         report = CycleReport()
         self._first_request = True
         start = self.clock.now()

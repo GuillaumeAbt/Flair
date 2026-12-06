@@ -63,6 +63,8 @@ def create_app(
 
     @app.get("/api/candidates")
     def candidates() -> dict[str, Any]:
+        """The shortlist for the review page: each listing with the agent's verdict, what the market did since
+        (collector revisits) and its visual neighbours; listings still for sale come first."""
         rows = decisions.shortlist(agent)
         conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
         neighbour_ids = [n["listing_id"] for r in rows for n in json.loads(r["neighbours"])]

@@ -80,6 +80,8 @@ def paths(argv: list[str]) -> int:
 
 
 def run(argv: list[str]) -> int:
+    """`flair run`: one pass, each stage in its own process (torch and LightGBM must not share one) under `nice`;
+    stops at the first stage that fails."""
     ap = argparse.ArgumentParser(
         prog="flair run", description=f"One pass: {' → '.join(PIPELINE)}, one process per stage."
     )

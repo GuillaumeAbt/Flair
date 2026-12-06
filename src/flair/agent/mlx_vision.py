@@ -114,6 +114,9 @@ class Inspector:
         return self.mx.where(self.mx.array(allowed), logits, -self.mx.inf)
 
     def __call__(self, user: str, images: list[Image.Image]) -> tuple[str, dict[str, Any]]:
+        """Greedy answer to one prompt with its photos; returns the text and its timing. The instructions stay in
+        the KV cache from one call to the next; with a grammar the answer follows the JSON schema, and the tokens it
+        imposes are fed in one pass."""
         from mlx_vlm.utils import prepare_inputs
 
         mx, n = self.mx, len(self.prefix_ids)

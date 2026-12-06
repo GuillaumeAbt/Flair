@@ -86,6 +86,8 @@ def size_rank(size: str | None) -> float:
 
 
 def features(c: Candidate, attrs, fused: dict[str, Any], is_pro: bool) -> dict[str, Any]:
+    """One row of price features: the rules' attributes, the vision-fused fields (with the rules' own values
+    kept apart, for the ablations), condition, size, number of photos and description length."""
     defects = attrs.defects
     return {
         "group": c.group,

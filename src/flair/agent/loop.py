@@ -136,6 +136,8 @@ def chat(
 
 
 def run_tool(name: str, args: dict[str, Any], photos: list[Path], viewed: set[int]) -> dict[str, Any]:
+    """Answers a `voir_photo` call with the photo asked for, cropped to its zone; a photo number out of range
+    or an unknown tool comes back as an error the model can read."""
     n = int(args.get("n") or 0)
     if not 1 <= n <= len(photos):
         return {"role": "tool", "tool_name": name, "content": f"erreur : il n'y a que {len(photos)} photos"}

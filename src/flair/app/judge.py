@@ -81,6 +81,8 @@ def create_app(
     wanted = {(r["id"], lid) for r, lids in pooled for lid in lids}
 
     def listing(lid: int) -> dict[str, Any]:
+        """What the judge sees of one listing: title, brand, size, condition, last price, the start of the
+        description and the photos. Nothing tells which system returned it."""
         row = conn.execute(
             "SELECT l.title, l.brand, l.size, l.condition, COALESCE(d.description, ''), "
             "(SELECT price_cents FROM sightings s WHERE s.source = 'vinted' AND s.listing_id = l.id "

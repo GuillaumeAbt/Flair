@@ -135,6 +135,8 @@ def run(
     listing_ids: Iterable[int] | None = None,
     batch: int = 64,
 ) -> dict[str, float]:
+    """Encodes every photo not encoded yet and stores its vector (float16); returns counts and speed. Photos are
+    decoded in threads while the model encodes the previous batch; unreadable photos are skipped."""
     todo = pending(conn, emb, source, encoder.name, listing_ids)
     t0, done = time.monotonic(), 0
 

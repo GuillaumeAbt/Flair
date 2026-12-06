@@ -21,6 +21,8 @@ from flair.ingest.population import GROUPS, load_population
 
 
 def build(conn: sqlite3.Connection, emb: sqlite3.Connection) -> Data:
+    """The price feature table: listings in the price range, reposts counted once, out-of-scope photos (vests,
+    objects) left out, then the text rules fused with the vision heads."""
     lo, hi = PRICE_RANGE
     pop = [c for c in load_population(conn, set(GROUPS), sold_at_visit=True) if lo * 100 <= c.price_cents <= hi * 100]
     pop = dedupe_reposts(pop)

@@ -334,6 +334,9 @@ class Session:
         )
 
     def act(self, a: Action) -> str:
+        """Runs one tool call and returns what the model reads next: the listings found, an inspection answer, or
+        why the call cannot be done. The first search sets the size and price limits the request states; a listing is
+        inspected once, and inspections are capped."""
         if a.outil == "chercher":
             sort = {"prix": "price", "affaire": "deal"}.get(a.tri or "", "recent")
             f = Filters(a.marque or None, a.mots or "", tuple(a.tailles or ()), a.prix_max, sort)

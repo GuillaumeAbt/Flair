@@ -42,6 +42,9 @@ def build(agent_db: Path, model: str = MODEL, loop: bool = False, pricer: Any = 
         from flair.agent.loop import investigate as run
 
     def inspect(state: State) -> dict[str, Any]:
+        """Graph node: the agent's verdict on one listing (admitted defects read beforehand, photos, and for a deal
+        the price checked again in code), saved with its timing. On any error the verdict is None: human review stays
+        possible."""
         conn = decisions.connect(agent_db)
         t0 = time.monotonic()
         try:

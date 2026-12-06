@@ -141,6 +141,9 @@ def liquidity_6h(conn: sqlite3.Connection) -> dict[str, tuple[int, int, int]]:
 
 
 def compute(conn: sqlite3.Connection, min_fresh_per_h: float, min_median_price: float) -> list[NicheStats]:
+    """Statistics per niche group: fresh listings per hour, median price, liquidity at 6 h and residual price
+    spread. Groups that pass the volume and price filters get a score (liquidity × spread) and a bootstrap top 3
+    frequency; best first."""
     cov = coverage_hours(conn)
     prices = fresh_prices(conn)
     liq = liquidity_6h(conn)
@@ -207,6 +210,9 @@ def bootstrap_top(
 
 
 def render(stats: list[NicheStats], keep: int, min_fresh_per_h: float, min_median_price: float) -> str:
+    """The niche selection report in Markdown: one row per group, ranked, with why it is kept or not, and the
+    limits of the data."""
+
     def pct(x: float) -> str:
         return "—" if math.isnan(x) else f"{100 * x:.0f} %"
 

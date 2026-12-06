@@ -74,6 +74,9 @@ def trap_gold(title: str, brand: str | None) -> bool | None:
 
 
 def build(db: Path) -> None:
+    """Writes the agent's evaluation sets: `agent_v1` (the annotated eval listings, plus imitation traps
+    drawn from the rest of the collection, with photos) and `agent_tbe_v1` ("Très bon état" listings, defects from
+    the silver labels)."""
     items = {it["listing_id"]: it for it in _jsonl(EVAL_DIR / "eval_v1.jsonl")}
     rows = []
     for a in _jsonl(EVAL_DIR / "eval_v1.annotations.jsonl"):
@@ -185,6 +188,8 @@ def evaluate(
     loop: bool = False,
     tag: str | None = None,
 ) -> dict[str, Any]:
+    """Runs the agent on a set and prints its metrics against the gold. Each answer is appended to the
+    output file as it comes, so an interrupted run resumes where it stopped."""
     items = _jsonl(sample)[:limit]
     run = ask
     if loop:

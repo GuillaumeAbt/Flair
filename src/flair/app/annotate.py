@@ -144,6 +144,8 @@ class Store:
             }
 
     def save(self, listing_id: int, ann: Annotation) -> dict[str, Any]:
+        """Records one annotation, after reading the file again, and rewrites it in the sample's order through a
+        temporary file, so a crash never leaves it half written."""
         if listing_id not in self.order:
             raise KeyError(listing_id)
         rec = {
@@ -177,6 +179,8 @@ def create_app(sample: Path, out: Path, images_dir: Path) -> FastAPI:
 
     @app.get("/api/items")
     def items() -> list[dict[str, Any]]:
+        """Every listing of the sample as the annotation page shows it: its fields, the known model lines of its
+        brand, and its annotation if there is one."""
         store.reload()
         out = []
         for it in store.items:

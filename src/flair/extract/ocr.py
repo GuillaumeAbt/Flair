@@ -51,6 +51,8 @@ def label_crop(path: Path, boxes: list[tuple[str, tuple[float, float, float, flo
 
 
 def run(conn, source: str, images_dir: Path, listing_ids: list[int], level: str = "accurate") -> dict[str, float]:
+    """Reads the text on the downloaded photos of these listings not read yet (Apple Vision) and stores it;
+    returns counts and speed."""
     todo = store.pending_ocr(conn, source, listing_ids)
     t0, with_text = time.monotonic(), 0
     for i, (listing_id, position, path) in enumerate(todo, 1):

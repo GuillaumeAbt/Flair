@@ -117,6 +117,8 @@ def verdicts(agent: sqlite3.Connection) -> dict[int, str]:
 
 
 def sales(db: sqlite3.Connection, agent: sqlite3.Connection) -> list[Figure]:
+    """Share of jackets sold within a day, from the 24 h revisits: all tracked jackets, the cheaper than
+    usual, the shortlist and the agent's deals. Counted until `UNTIL`, so that the published figures stay fixed."""
     tracked = targets.sold_within(db, 24, until=until())
     every = targets.sold_within(db, 24, ("liquidity_checks", "watch_checks"), until=until())
     cheap = {
@@ -181,6 +183,7 @@ def speed_matrix(paths: Paths) -> list[Figure]:
 
 
 def seller(paths: Paths) -> list[Figure]:
+    """The seller-side figures, recomputed from the saved `flair eval sell` runs, without calling the model."""
     figures = []
     run = paths.eval / SELL_RUN
     if run.exists():
@@ -248,6 +251,7 @@ def scale(db: sqlite3.Connection) -> list[Figure]:
 
 
 def collect(paths: Paths, agent_db: Path) -> list[Figure]:
+    """Every published figure, section by section, recomputed from the databases and the saved runs."""
     db = sqlite3.connect(f"file:{paths.db}?mode=ro", uri=True)
     agent = sqlite3.connect(f"file:{agent_db}?mode=ro", uri=True)
     sections: list[Callable[[], list[Figure]]] = [
