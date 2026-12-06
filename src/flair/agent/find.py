@@ -53,11 +53,9 @@ relance avec moins de mots.
 écrite en anglais (« khaki military bomber jacket », « brown canvas work jacket »). Utile quand la demande porte sur un \
 style, une couleur ou une matière que les titres ne disent pas. Paramètres : description, et tailles, prix_max s'ils \
 sont demandés.
-- inspecter : pose une question fermée, à laquelle on répond par oui ou non, sur les photos d'une annonce. La \
-question reprend tous les critères visibles de la demande à la fois (« Est-elle kaki, avec une capuche bordée de \
-fourrure ? », « Est-ce une Beaufort verte, sans défaut visible ? »). Le code vérifie en plus, à chaque inspection, \
-que c'est bien une veste entière et que l'étiquette porte la marque cherchée. Paramètres : annonce, question. \
-Coûteux : réserve-le aux meilleures candidates, avec photos, et n'inspecte pas deux fois la même annonce.
+- inspecter : pose une question fermée, à laquelle on répond par oui ou non, sur les photos d'une annonce \
+(« Est-elle bleu marine ? », « L'étiquette indique-t-elle Barbour ? », « A-t-elle un défaut visible ? »). \
+Paramètres : annonce, question. Coûteux : réserve-le aux meilleures candidates, avec photos.
 - repondre : termine avec au plus 5 choix, du plus pertinent au moins pertinent ; chaque choix est une annonce et \
 la raison courte pour laquelle elle convient. Paramètre : choix. Mets en premier ce que tu as trouvé ou vérifié \
 au-delà d'une simple recherche (par l'apparence, l'indice d'affaire ou l'inspection) ; la réponse est complétée \
