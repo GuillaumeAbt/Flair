@@ -181,13 +181,18 @@ def train_head(
 
 
 def fuse(field: str, rule: JacketAttributes, via: str | None, pred: Any, conf: float, threshold: float) -> Any:
-    value = getattr(rule, field)
-    if field == "garment_type":
-        # Type implied by the model: reliable (94-100%). Type read in the text: less than vision.
-        if via == "model":
-            return value
-        return pred if value is None or value in lx.GENERIC_GARMENTS or conf >= threshold else value
-    # Material, hood: a written fact takes precedence, vision fills the gaps.
-    if value is not None:
-        return value
-    return pred if conf >= threshold else None
+    """One field of a listing, from what the rules read (`rule`, through route `via`) and what vision predicts
+    (`pred`, with confidence `conf`). The order was chosen on the silver set."""
+    written = getattr(rule, field)
+    confident = conf >= threshold
+    if field != "garment_type":
+        # Material, hood: what the seller writes is a fact; vision only fills the gaps.
+        return written if written is not None else (pred if confident else None)
+    if via == "model":
+        # Type implied by the model line ("Beaufort" → field jacket): right 94-100% of the time.
+        return written
+    if written is None or written in lx.GENERIC_GARMENTS:
+        # Nothing, or only "jacket" / "coat": vision tells more, whatever its confidence.
+        return pred
+    # A precise type read in the text: vision replaces it only when confident.
+    return pred if confident else written
