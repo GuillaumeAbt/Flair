@@ -10,7 +10,6 @@ def test_everything_derives_from_the_database_folder():
     assert p.features_cache == Path("somewhere/price_features_v1.pkl")
     assert p.pricer == Path("somewhere/pricer.pkl")
     assert p.eval == Path("somewhere/eval") and p.silver == Path("somewhere/silver")
-    assert Paths.in_dir(Path("somewhere")) == p
 
 
 def test_environment_moves_the_data_folder(monkeypatch):

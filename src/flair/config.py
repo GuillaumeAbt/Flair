@@ -24,10 +24,6 @@ class Paths:
     def default(cls) -> Paths:
         return cls(Path(os.environ.get("FLAIR_DB") or Path(os.environ.get("FLAIR_DATA", "data")) / DB_NAME))
 
-    @classmethod
-    def in_dir(cls, data: Path) -> Paths:
-        return cls(Path(data) / DB_NAME)
-
     @property
     def data(self) -> Path:
         return self.db.parent

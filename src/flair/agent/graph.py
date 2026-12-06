@@ -10,7 +10,7 @@ from flair.agent import llm
 from flair.agent.checks import Found
 from flair.agent.decide import without_photos
 from flair.agent.llm import ENGINE, MODEL
-from flair.config import Paths
+from flair.config import DB_NAME, Paths
 
 
 class State(TypedDict):
@@ -21,19 +21,11 @@ class State(TypedDict):
     review: NotRequired[dict[str, Any]]
 
 
-def checkpoints(agent_db: Path):
-    from langgraph.checkpoint.sqlite import SqliteSaver
-
-    return SqliteSaver(
-        sqlite3.connect(agent_db.with_name(agent_db.stem + "_checkpoints.sqlite"), check_same_thread=False)
-    )
-
-
 def load_pricer(agent_db: Path):
     """Price model of the last scoring pass (`config.Paths.pricer`, next to the databases), if it exists."""
     import pickle
 
-    path = Paths.in_dir(agent_db.parent).pricer
+    path = Paths(agent_db.parent / DB_NAME).pricer
     return pickle.loads(path.read_bytes()) if path.exists() else None
 
 
@@ -90,7 +82,10 @@ def build(agent_db: Path, model: str = MODEL, loop: bool = False, pricer: Any = 
     g.add_edge("inspect", "review")
     g.add_edge("review", "record")
     g.add_edge("record", END)
-    return g.compile(checkpointer=checkpoints(agent_db))
+    from langgraph.checkpoint.sqlite import SqliteSaver
+
+    db = sqlite3.connect(agent_db.with_name(agent_db.stem + "_checkpoints.sqlite"), check_same_thread=False)
+    return g.compile(checkpointer=SqliteSaver(db))
 
 
 def thread(listing_id: int) -> dict[str, Any]:

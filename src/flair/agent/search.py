@@ -43,14 +43,6 @@ class Hit:
     description: str = field(default="", repr=False)
 
 
-def window_bounds(window: tuple[str, str] | list[str] | None) -> tuple[float, float]:
-    """First-seen bounds (local dates, end excluded); no window means every listing."""
-    if not window:
-        return float("-inf"), float("inf")
-    start, end = window
-    return datetime.fromisoformat(start).timestamp(), datetime.fromisoformat(end).timestamp()
-
-
 def _squash(text: str) -> str:
     return normalize(text).replace("-", "")
 
@@ -64,8 +56,9 @@ def matches(hit: Hit, filters: Filters) -> bool:
 
 
 def candidates(conn: sqlite3.Connection, filters: Filters, window: tuple[str, str] | list[str] | None) -> list[Hit]:
-    """Listings of the window that pass the size and price filters, with their last seen price."""
-    start, end = window_bounds(window)
+    """Listings first seen in the window (local dates, end excluded; none: every listing) that pass the size and
+    price filters, with their last seen price."""
+    start, end = (datetime.fromisoformat(d).timestamp() for d in window) if window else (float("-inf"), float("inf"))
     sql = """SELECT l.id, l.title, l.brand, l.size, l.first_seen_at, COALESCE(d.description, ''),
                     (SELECT s.price_cents FROM sightings s WHERE s.source = l.source AND s.listing_id = l.id
                      ORDER BY s.seen_at DESC LIMIT 1) / 100.0

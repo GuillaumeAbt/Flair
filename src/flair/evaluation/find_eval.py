@@ -28,11 +28,6 @@ def load(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def run_filters(conn: sqlite3.Connection, request: dict, k: int) -> list[dict]:
-    hits = search(conn, Filters.from_dict(request["filters"]), request["window"], limit=k)
-    return [{"listing_id": h.listing_id, "title": h.title, "price": h.price, "size": h.size} for h in hits]
-
-
 def summary(rows: list[dict]) -> str:
     lines = [f"{'#':>3}  {'type':<8} {'found':>5} {'s':>6}  request"]
     for r in rows:
@@ -137,7 +132,8 @@ def main(argv: list[str] | None = None) -> None:
         t0 = time.monotonic()
         extra: dict = {}
         if agent is None:
-            results = run_filters(conn, request, args.k)
+            hits = search(conn, Filters.from_dict(request["filters"]), request["window"], limit=args.k)
+            results = [{"listing_id": h.listing_id, "title": h.title, "price": h.price, "size": h.size} for h in hits]
         else:
             key = tuple(request["window"])
             if key not in catalogues:

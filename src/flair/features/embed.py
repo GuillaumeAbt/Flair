@@ -122,7 +122,7 @@ def _load(path: Path) -> Image.Image | None:
         with Image.open(path) as im:
             return im.convert("RGB")
     except OSError:
-        log.warning("photo illisible : %s", path)
+        log.warning("unreadable photo: %s", path)
         return None
 
 

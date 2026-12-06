@@ -39,13 +39,10 @@ class ListingText:
     ocr: str = ""  # text read on the photos, concatenated
 
 
-def _expand(pattern: str) -> str:
-    return pattern.replace("_", r"[\s\-]?")
-
-
 @cache
 def _rx(patterns: tuple[str, ...]) -> re.Pattern[str]:
-    return re.compile(r"(?<![a-z0-9])(?:" + "|".join(_expand(p) for p in patterns) + ")")
+    # "_" in a pattern: an optional space or hyphen ("t_shirt" matches "t shirt", "t-shirt", "tshirt").
+    return re.compile(r"(?<![a-z0-9])(?:" + "|".join(p.replace("_", r"[\s\-]?") for p in patterns) + ")")
 
 
 def _first(table: dict[Any, tuple[str, ...]], text: str) -> Any:
