@@ -25,6 +25,7 @@ COMMANDS: dict[str, tuple[str, tuple[str, ...], str]] = {
     "review": ("flair.app.review:main", (), "serve the human review page"),
     "niches": ("flair.ingest.niche_selection:main", (), "niche selection report"),
     "sell": ("flair.agent.sell:main", (), "pre-fill a listing from photos and price it (seller side)"),
+    "find": ("flair.agent.find:main", (), "answer a request in plain words with recent listings (vision model)"),
 }
 EVAL: dict[str, tuple[str, str]] = {
     "fields": ("flair.evaluation.evaluate:main", "extraction metrics, field by field"),

@@ -11,7 +11,7 @@ Everything runs on one laptop: local models only, no paid API, no photo leaves t
 |---|---|
 | **Buy** | every 2 hours, the 50 best deals among fresh listings, inspected by a vision model, then reviewed by a human |
 | **Sell** | `flair sell photos…`: brand, model, size, condition and defects read from the photos, a price from comparable listings, and the chance of selling within a day |
-| **Find** | a request in plain words ("a khaki N-3B parka with a fur hood, under €80"), answered by a tool-using agent (in test) |
+| **Find** | `flair find "…"`: a request in plain words ("a khaki N-3B parka with a fur hood, under €80"), answered by a tool-using agent with five listings of the last week (in test) |
 
 ## How it works
 
@@ -110,6 +110,7 @@ One pass, each stage in its own process (torch and LightGBM cannot share one):
 ```bash
 uv run flair run       # embed → features → score → agent
 uv run flair review    # review page: http://127.0.0.1:8766
+uv run flair find "une parka N-3B kaki avec capuche fourrure, moins de 80 €"
 ```
 
 `uv run flair --help` lists every command.

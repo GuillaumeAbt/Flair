@@ -15,12 +15,15 @@ The tools work on a `Catalogue`: the collected listings of a time window. Search
 source behind the same tool.
 """
 
+import argparse
 import json
+import os
 import re
 import sqlite3
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
@@ -28,6 +31,7 @@ import numpy as np
 from pydantic import BaseModel, Field
 
 from flair.agent.search import Filters, Hit, candidates, matches
+from flair.config import Paths
 from flair.text import normalize
 
 MAX_STEPS = 6
@@ -446,3 +450,42 @@ class Agent:
         if cat.describe is None:
             cat.describe = lambda text: self.text.encode_text([text])[0]
         return run(request, cat, self.plan, lambda lid, q: self.look(cat, lid, q, request))
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(
+        prog="flair find", description="Answer a request in plain words with the listings collected these last days."
+    )
+    ap.add_argument("request", help='for instance "une parka N-3B kaki avec capuche fourrure, moins de 80 €"')
+    ap.add_argument("--db", type=Path, default=Paths.default().db)
+    ap.add_argument("--days", type=int, default=7, help="search the listings first seen in the last DAYS days")
+    ap.add_argument("--steps", action="store_true", help="also print what the agent did")
+    args = ap.parse_args(argv)
+    lock = Path.home() / ".local/state/flair/passage.lock"  # pid of the pass `ops/passage.sh` is running
+    try:
+        os.kill(int(lock.read_text()), 0)
+    except OSError, ValueError:  # no lock, or a crashed pass: nothing is running
+        pass
+    else:
+        raise SystemExit("an automatic pass is running: wait until it ends (two vision models do not fit in memory)")
+    p = Paths(args.db)
+    today = date.today()
+    window = ((today - timedelta(days=args.days)).isoformat(), (today + timedelta(days=1)).isoformat())
+    conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+    cat = load_catalogue(conn, window, p.images, p.embeddings, p.agent_db)
+    print(f"{len(cat.listings())} listings first seen since {window[0]}", flush=True)
+    answer = Agent()(args.request, cat)
+    if args.steps:
+        for s in answer.steps:
+            what = {k: v for k, v in s.action.items() if k != "pensee" and v not in (None, [], "")}
+            print(f"  {what}\n    → {s.observation.splitlines()[0][:110]}")
+    known = cat.by_id()
+    marks = ",".join("?" * len(answer.listings))
+    urls = dict(conn.execute(f"SELECT id, url FROM listings WHERE id IN ({marks})", answer.listings))
+    for n, (lid, why) in enumerate(zip(answer.listings, answer.reasons), 1):
+        h = known[lid]
+        print(f"\n{n}. {h.title}  ·  {h.size or '?'}  ·  {h.price:.0f} €")
+        if why:
+            print(f"   {why}")
+        print(f"   {urls.get(lid, '')}")
+    print(f"\n{answer.seconds:.0f} s; {answer.chosen} chosen by the agent, the rest found by its searches")
