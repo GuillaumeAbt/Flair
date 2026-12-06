@@ -76,8 +76,8 @@ def ids_from_jsonl(paths: list[Path]) -> list[int]:
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
-    ap.add_argument("--images", type=Path, default=None, help="dossier images (défaut : <db>/../images)")
-    ap.add_argument("--ids", type=Path, nargs="+", required=True, help="fichiers jsonl avec listing_id")
+    ap.add_argument("--images", type=Path, default=None, help="images folder (default: <db>/../images)")
+    ap.add_argument("--ids", type=Path, nargs="+", required=True, help="JSONL files with listing_id")
     ap.add_argument("--source", default="vinted")
     ap.add_argument("--level", choices=("accurate", "fast"), default="accurate")
     args = ap.parse_args(argv)

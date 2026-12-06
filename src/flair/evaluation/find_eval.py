@@ -155,7 +155,7 @@ def main(argv: list[str] | None = None) -> None:
                 for lid in answer.listings
             ]
             extra = {"reasons": answer.reasons, "chosen": answer.chosen, "steps": [vars(s) for s in answer.steps]}
-            print(f"{request['id']:>3} {len(answer.steps)} étapes, {answer.seconds} s : {request['text']}", flush=True)
+            print(f"{request['id']:>3} {len(answer.steps)} steps, {answer.seconds} s: {request['text']}", flush=True)
         seconds = round(time.monotonic() - t0, 2)
         rows.append({**request, "system": args.system, "results": results, "seconds": seconds, **extra})
     out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))

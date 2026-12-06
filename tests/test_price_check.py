@@ -48,7 +48,7 @@ def pricer() -> Pricer:
         for _ in range(40)
     ]
     y = np.array([r["knn_price"] for r in rows]) + np.tile([0.1, -0.1], len(rows) // 2)
-    enc = Encoder(rows, VARIANTS["complet"])
+    enc = Encoder(rows, VARIANTS["full"])
     models = fit_quantiles(enc(rows), y, len(enc.cat))
     catalogue = tuple(("barbour", f"Barbour Ashby veste {k}", 2, 35.0 + k) for k in range(6)) + (
         ("barbour", "Barbour Bedale", 2, 150.0),

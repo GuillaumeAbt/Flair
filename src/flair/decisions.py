@@ -18,23 +18,23 @@ CREATE TABLE IF NOT EXISTS candidates (
     brand         TEXT,
     title         TEXT NOT NULL,
     price         REAL NOT NULL,      -- €
-    p50           REAL NOT NULL,      -- prix attendu (médiane prédite), €
-    low           REAL NOT NULL,      -- borne basse calibrée de l'intervalle à 80 %, €
-    deal_score    REAL NOT NULL,      -- ≥ 1 : moins cher que 90 % des vestes comparables
-    sale_rank     REAL NOT NULL,      -- part des annonces de référence qui partent moins vite (0-1)
+    p50           REAL NOT NULL,      -- expected price (predicted median), €
+    low           REAL NOT NULL,      -- calibrated lower bound of the 80% interval, €
+    deal_score    REAL NOT NULL,      -- ≥ 1: cheaper than 90% of comparable jackets
+    sale_rank     REAL NOT NULL,      -- share of reference listings that sell more slowly (0-1)
     priority      REAL NOT NULL,
-    state         TEXT,               -- dernier état connu (active, sold, gone…)
+    state         TEXT,               -- last known state (active, sold, gone…)
     shortlisted   INTEGER NOT NULL,
-    neighbours    TEXT NOT NULL,      -- JSON : voisins visuels {listing_id, price, sim}
-    p_sold_7h     REAL,               -- P(vendue en moins de 7 h), modèle de survie
-    p_sold_1d     REAL                -- P(vendue en moins d'un jour)
+    neighbours    TEXT NOT NULL,      -- JSON: visual neighbours {listing_id, price, sim}
+    p_sold_7h     REAL,               -- P(sold within 7 h), survival model
+    p_sold_1d     REAL                -- P(sold within a day)
 );
 CREATE TABLE IF NOT EXISTS verdicts (
     listing_id INTEGER PRIMARY KEY,
     model      TEXT NOT NULL,
     created_at INTEGER NOT NULL,
     seconds    REAL,
-    verdict    TEXT NOT NULL,         -- JSON (agent.Checks + verdict calculé)
+    verdict    TEXT NOT NULL,         -- JSON (agent.Checks + computed verdict)
     error      TEXT
 );
 CREATE TABLE IF NOT EXISTS reviews (
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS reviews (
     decision   TEXT NOT NULL,         -- valid | reject
     reason     TEXT,
     note       TEXT,
-    agent      TEXT                   -- verdict de l'agent au moment de la revue (JSON), s'il y en avait un
+    agent      TEXT                   -- the agent's verdict at review time (JSON), if there was one
 );
 """
 CANDIDATE_COLS = (

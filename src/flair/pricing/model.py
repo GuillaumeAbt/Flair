@@ -28,14 +28,15 @@ MIN_BRAND = 20  # rarer brands grouped together
 
 VARIANTS: dict[str, set[str]] = {
     # Columns removed relative to the full model.
-    "complet": set(RULE_TWINS.values()),
-    "sans vision": VISION,
-    "sans usure": set(RULE_TWINS.values()) | {"wear"},
-    "sans voisins visuels": set(RULE_TWINS.values()) | set(KNN),
-    "sans prix image": set(RULE_TWINS.values()) | {"image_price"},
-    "sans prix titre": set(RULE_TWINS.values()) | {"text_price"},
-    "sans défauts texte": set(RULE_TWINS.values()) | {"has_defect", "defect"},
-    "Vinted seul": set(CATEGORICAL + NUMERIC) - {"group", "brand", "condition", "size", "color", "is_pro", "n_photos"},
+    "full": set(RULE_TWINS.values()),
+    "no vision": VISION,
+    "no wear": set(RULE_TWINS.values()) | {"wear"},
+    "no visual neighbours": set(RULE_TWINS.values()) | set(KNN),
+    "no image price": set(RULE_TWINS.values()) | {"image_price"},
+    "no title price": set(RULE_TWINS.values()) | {"text_price"},
+    "no text defects": set(RULE_TWINS.values()) | {"has_defect", "defect"},
+    "site fields only": set(CATEGORICAL + NUMERIC)
+    - {"group", "brand", "condition", "size", "color", "is_pro", "n_photos"},
 }
 COMPARABLE_LEVELS = (
     ("brand", "model_line", "garment_type", "condition"),
@@ -240,8 +241,8 @@ def point_scores(y: np.ndarray, pred: np.ndarray) -> dict[str, float]:
 def point_metrics(y: np.ndarray, pred: np.ndarray) -> str:
     s = point_scores(y, pred)
     return (
-        f"MAE log {s['mae_log']:.3f}  erreur médiane {s['median_ape']:.0%}  "
-        f"à ±20 % : {s['within_20']:.0%}  à ±50 % : {s['within_50']:.0%}"
+        f"MAE log {s['mae_log']:.3f}  median error {s['median_ape']:.0%}  "
+        f"within ±20%: {s['within_20']:.0%}  within ±50%: {s['within_50']:.0%}"
     )
 
 

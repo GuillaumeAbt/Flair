@@ -26,12 +26,12 @@ def favourites_at(conn: sqlite3.Connection, hours: float = FAV_AGE_H) -> dict[in
 # Sale speed: first revisit horizon at which the listing is sold (horizon 0: review ~30 min later;
 # 2 h: only for listings tracked at that horizon).
 SALE_SPEED = (
-    (0, "vendue < 30 min", "sold_30min"),
-    (2, "vendue < 3 h", "sold_3h"),
-    (6, "vendue < 7 h", "sold_7h"),
-    (24, "vendue < 1 jour", "sold_1d"),
-    (48, "vendue < 2 jours", "sold_2d"),
-    (None, "invendue à 2 jours", "unsold_2d"),
+    (0, "sold < 30 min", "sold_30min"),
+    (2, "sold < 3 h", "sold_3h"),
+    (6, "sold < 7 h", "sold_7h"),
+    (24, "sold < 1 day", "sold_1d"),
+    (48, "sold < 2 days", "sold_2d"),
+    (None, "unsold at 2 days", "unsold_2d"),
 )
 
 

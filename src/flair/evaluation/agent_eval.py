@@ -151,7 +151,7 @@ def build(db: Path) -> None:
         if it["listing_id"] in gold and not gold[it["listing_id"]]["excluded"]
     ]
     (EVAL_DIR / "agent_tbe_v1.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in tbe))
-    print(f"agent_v1 : {len(rows)} annonces ({len(rows) - len(items)} pièges) ; agent_tbe_v1 : {len(tbe)}")
+    print(f"agent_v1: {len(rows)} listings ({len(rows) - len(items)} traps); agent_tbe_v1: {len(tbe)}")
 
 
 def metrics(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
@@ -219,7 +219,7 @@ def evaluate(
         with out_path.open("a") as f:
             f.write(json.dumps(done[it["listing_id"]], ensure_ascii=False) + "\n")
         print(
-            f"  [{k}/{len(items)}] {done[it['listing_id']]['seconds']:4.0f} s  {v.get('verdict', 'erreur'):<10} "
+            f"  [{k}/{len(items)}] {done[it['listing_id']]['seconds']:4.0f} s  {v.get('verdict', 'error'):<10} "
             f"{it['title'][:60]}",
             flush=True,
         )
@@ -237,14 +237,14 @@ def evaluate(
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
-    ap.add_argument("--images", type=Path, default=None, help="défaut : <db>/../images")
-    ap.add_argument("--build", action="store_true", help="construit agent_v1 et agent_tbe_v1")
+    ap.add_argument("--images", type=Path, default=None, help="default: <db>/../images")
+    ap.add_argument("--build", action="store_true", help="build agent_v1 and agent_tbe_v1")
     ap.add_argument("--set", type=Path, default=None)
     ap.add_argument("--model", default=MODEL)
-    ap.add_argument("--no-hints", action="store_true", help="sans les indices lexique + OCR (ablation)")
+    ap.add_argument("--no-hints", action="store_true", help="without the lexicon + OCR hints (ablation)")
     ap.add_argument("--limit", type=int, default=None)
-    ap.add_argument("--loop", action="store_true", help="agent à outils (loop) au lieu de l'appel unique")
-    ap.add_argument("--tag", default=None, help="suffixe du fichier de sortie (variante du code à comparer)")
+    ap.add_argument("--loop", action="store_true", help="tool-using agent (loop) instead of the single call")
+    ap.add_argument("--tag", default=None, help="output file suffix (the code variant to compare)")
     args = ap.parse_args(argv)
     if args.build:
         build(args.db)

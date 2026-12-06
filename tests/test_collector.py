@@ -218,7 +218,7 @@ def test_blocked_backoff_then_stop():
     col, src, conn, clock = make([])
     src.block = True
     t0 = clock.t
-    assert col.run_forever(max_cycles=10) == "5 blocages consécutifs : arrêt du collecteur"
+    assert col.run_forever(max_cycles=10) == "5 blocks in a row: collector stopped"
     errors = conn.execute("SELECT count(*) FROM crawls WHERE error = 'blocked'").fetchone()[0]
     assert errors == CFG.max_consecutive_blocks  # stop after 5 blocks
     # backoff: 2+4+8+16 × 10 min (±20%) ≥ 0.8 × 30 × 600 s
@@ -339,7 +339,7 @@ def test_silent_failure_alerts_and_stops():
         on_alert=alerts.append,
     )
     reason = col.run_forever(max_cycles=10)
-    assert "arrêt" in alerts[-1] and reason == alerts[-1]
+    assert "stopped" in alerts[-1] and reason == alerts[-1]
     assert clock.t - 1_000_000 < 3 * 700  # stopped after 3 cycles, not 10
 
 
@@ -364,8 +364,8 @@ def test_one_niche_failing_alerts_without_stopping():
         on_alert=alerts.append,
     )
     assert col.run_forever(max_cycles=6) is None  # planned stop, not on alert
-    assert alerts == ["niche carhartt : 3 cycles d'affilée sans annonce"]
-    assert conn.execute("SELECT count(*) FROM crawls WHERE error = 'page vide'").fetchone()[0] == 6
+    assert alerts == ["niche carhartt: 3 cycles in a row without listings"]
+    assert conn.execute("SELECT count(*) FROM crawls WHERE error = 'empty page'").fetchone()[0] == 6
 
 
 def test_aberrant_visits_alert_and_stop():
@@ -388,7 +388,7 @@ def test_aberrant_visits_alert_and_stop():
         on_alert=alerts.append,
     )
     reason = col.run_forever(max_cycles=5)
-    assert len(alerts) == 1 and "aberrantes" in alerts[0] and reason == alerts[0]
+    assert len(alerts) == 1 and "aberrant" in alerts[0] and reason == alerts[0]
 
 
 def test_heartbeat_called_each_cycle_with_next_time():

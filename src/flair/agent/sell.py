@@ -219,6 +219,6 @@ def main(argv: list[str] | None = None) -> None:
     curves = json.loads((args.curves or Paths(args.db).eval / "speed_matrix.json").read_text())["brands_1d"]
     sheet, timing = read(args.photos)
     if sheet is None:
-        raise SystemExit(f"réponse illisible du modèle ({timing})")
+        raise SystemExit(f"unreadable answer from the model ({timing})")
     a = advise(sheet, catalogue(sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)), curves)
     print(json.dumps(a, ensure_ascii=False, indent=1) if args.json else text(a))

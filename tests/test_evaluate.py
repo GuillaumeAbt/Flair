@@ -53,4 +53,4 @@ def test_ocr_ablation():
     truths = {1: JacketAttributes(made_in=MadeIn.UK), 2: JacketAttributes()}
     with_ocr, without, gold = run(rows, truths, lambda i: "MADE IN ENGLAND")
     assert with_ocr[0].sources["made_in"] == Source.OCR and without[0].attributes.made_in is None
-    assert ocr_changes(with_ocr, without, gold) == {("made_in", "juste"): 1, ("made_in", "invérifiable"): 1}
+    assert ocr_changes(with_ocr, without, gold) == {("made_in", "right"): 1, ("made_in", "uncheckable"): 1}

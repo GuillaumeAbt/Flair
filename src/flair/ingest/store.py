@@ -38,9 +38,9 @@ CREATE TABLE IF NOT EXISTS listings (
     is_pro              INTEGER NOT NULL,
     first_seen_at       INTEGER NOT NULL,
     first_seen_promoted INTEGER NOT NULL,
-    -- vrai si l'annonce, non sponsorisée, est apparue après la première collecte
-    -- de la niche avec un id supérieur à tous ceux déjà vus : first_seen_at est
-    -- alors une borne fiable de la date de publication.
+    -- true if the listing, not promoted, appeared after the niche's first crawl
+    -- with an id above any already seen: first_seen_at is then a reliable bound
+    -- on its publication time.
     fresh               INTEGER NOT NULL,
     last_seen_at        INTEGER NOT NULL,
     PRIMARY KEY (source, id)
@@ -66,13 +66,13 @@ CREATE TABLE IF NOT EXISTS liquidity_checks (
     due_at      INTEGER NOT NULL,
     checked_at  INTEGER,
     state       TEXT,
-    detail      TEXT,  -- JSON des signaux bruts de la source
+    detail      TEXT,  -- JSON of the source's raw signals
     PRIMARY KEY (source, listing_id, horizon_h)
 );
 CREATE INDEX IF NOT EXISTS liquidity_due ON liquidity_checks (checked_at, due_at);
 
--- Candidates de l'étage 4 suivies jusqu'à la vente (validation par le marché). Tenues à part :
--- l'échantillon de liquidité est tiré indépendamment du prix, des annonces bradées le biaiseraient.
+-- Stage 4 candidates followed until they sell (checked by the market). Kept apart:
+-- the liquidity sample is drawn regardless of price, and cut-price listings would bias it.
 CREATE TABLE IF NOT EXISTS watch_checks (
     source      TEXT NOT NULL,
     listing_id  INTEGER NOT NULL,
@@ -84,15 +84,15 @@ CREATE TABLE IF NOT EXISTS watch_checks (
     PRIMARY KEY (source, listing_id, horizon_h)
 );
 
--- Contenu de la page annonce, relevé à la première visite. Rien sur le vendeur.
+-- Content of the listing page, read at the first visit. Nothing about the seller.
 CREATE TABLE IF NOT EXISTS item_details (
     source      TEXT NOT NULL,
     listing_id  INTEGER NOT NULL,
     fetched_at  INTEGER NOT NULL,
     state       TEXT NOT NULL,
     description TEXT,
-    attributes  TEXT NOT NULL,  -- JSON {code: valeur}
-    age_s       INTEGER,        -- âge annoncé par la page à fetched_at
+    attributes  TEXT NOT NULL,  -- JSON {code: value}
+    age_s       INTEGER,        -- age given by the page at fetched_at
     n_photos    INTEGER NOT NULL,
     PRIMARY KEY (source, listing_id)
 );
@@ -100,9 +100,9 @@ CREATE TABLE IF NOT EXISTS item_details (
 CREATE TABLE IF NOT EXISTS item_photos (
     source      TEXT NOT NULL,
     listing_id  INTEGER NOT NULL,
-    position    INTEGER NOT NULL,  -- 0 = photo principale
+    position    INTEGER NOT NULL,  -- 0 = main photo
     url         TEXT NOT NULL,
-    path        TEXT,              -- relatif au dossier images ; NULL si non téléchargée
+    path        TEXT,              -- relative to the images folder; NULL if not downloaded
     bytes       INTEGER,
     error       TEXT,
     PRIMARY KEY (source, listing_id, position)
@@ -113,7 +113,7 @@ CREATE TABLE IF NOT EXISTS photo_ocr (
     listing_id  INTEGER NOT NULL,
     position    INTEGER NOT NULL,
     level       TEXT NOT NULL,     -- accurate | fast
-    text        TEXT NOT NULL,     -- '' si rien de lisible
+    text        TEXT NOT NULL,     -- '' if nothing is readable
     ms          INTEGER NOT NULL,
     PRIMARY KEY (source, listing_id, position)
 );

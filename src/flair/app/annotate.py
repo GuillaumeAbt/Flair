@@ -111,7 +111,7 @@ ENUMS = {
     "defects": Defect,
     "seller_motivation": Motivation,
 }
-assert all(set(LABELS[k]) == {e.value for e in enum} for k, enum in ENUMS.items()), "libellés incomplets"
+assert all(set(LABELS[k]) == {e.value for e in enum} for k, enum in ENUMS.items()), "missing labels"
 
 
 class Annotation(BaseModel):
@@ -224,7 +224,7 @@ def main(argv: list[str] | None = None) -> None:
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", type=Path, required=True)
-    ap.add_argument("--out", type=Path, default=None, help="défaut : <sample>.annotations.jsonl")
+    ap.add_argument("--out", type=Path, default=None, help="default: <sample>.annotations.jsonl")
     ap.add_argument("--images", type=Path, default=Paths.default().images)
     ap.add_argument("--port", type=int, default=8765)
     args = ap.parse_args(argv)

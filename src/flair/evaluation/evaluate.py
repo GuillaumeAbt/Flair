@@ -114,13 +114,13 @@ def ocr_changes(
             if pa == pb:
                 continue
             if gold is None:
-                out[(name, "invérifiable")] += 1
+                out[(name, "uncheckable")] += 1
             elif pa is not None and same(name, pa, gold):
-                out[(name, "juste")] += 1
+                out[(name, "right")] += 1
             elif pb is not None and same(name, pb, gold):
-                out[(name, "a cassé une valeur juste")] += 1
+                out[(name, "broke a right value")] += 1
             else:
-                out[(name, "faux")] += 1
+                out[(name, "wrong")] += 1
     return out
 
 
@@ -129,10 +129,10 @@ def pct(x: float | None) -> str:
 
 
 def table(scores: dict[str, FieldScore], baseline: dict[str, FieldScore] | None = None) -> str:
-    head = "| Champ | Couverture | Précision | Rappel | Vérifiables | Par source (justes/vérifiables) |"
+    head = "| Field | Coverage | Precision | Recall | Checkable | By source (right/checkable) |"
     lines = [head, "|---|---|---|---|---|---|"]
     if baseline:
-        lines[0] = head + " Sans OCR (couv. / préc.) |"
+        lines[0] = head + " Without OCR (cov. / prec.) |"
         lines[1] += "---|"
     for name, s in scores.items():
         sources = sorted({src for src, _ in s.by_source})
@@ -140,7 +140,7 @@ def table(scores: dict[str, FieldScore], baseline: dict[str, FieldScore] | None 
             f"{src} {s.by_source[(src, True)]}/{s.by_source[(src, True)] + s.by_source[(src, False)]}"
             for src in sources
         )
-        prec = pct(s.precision) + (f" ({s.too_generic} trop génériques)" if s.too_generic else "")
+        prec = pct(s.precision) + (f" ({s.too_generic} too generic)" if s.too_generic else "")
         row = f"| {name} | {pct(s.coverage)} | {prec} | {pct(s.recall)} | {s.checked} | {detail} |"
         if baseline:
             b = baseline[name]
@@ -185,18 +185,18 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--sample", type=Path, required=True)
-    ap.add_argument("--annotations", type=Path, default=None, help="défaut : <sample>.annotations.jsonl")
+    ap.add_argument("--annotations", type=Path, default=None, help="default: <sample>.annotations.jsonl")
     ap.add_argument("--source", default="vinted")
-    ap.add_argument("--errors", action="store_true", help="liste les erreurs vérifiables")
+    ap.add_argument("--errors", action="store_true", help="list the checkable errors")
     args = ap.parse_args(argv)
     conn = store.connect(args.db)
     rows = [json.loads(line) for line in args.sample.read_text().split("\n") if line.strip()]
     truths = load_truths(args.annotations or args.sample.with_suffix(".annotations.jsonl"))
     with_ocr, without, gold = run(rows, truths, lambda i: store.ocr_text(conn, args.source, i))
 
-    print(f"{len(gold)} annonces annotées non exclues\n")
+    print(f"{len(gold)} annotated listings not excluded\n")
     print(table(score(zip(with_ocr, gold)), score(zip(without, gold))))
-    print("\nApport de l'OCR (champs qu'il modifie) :")
+    print("\nWhat the OCR adds (fields it changes):")
     changes = ocr_changes(with_ocr, without, gold)
     for name in FIELDS:
         detail = ", ".join(f"{k} {n}" for (f, k), n in sorted(changes.items()) if f == name)
@@ -215,7 +215,7 @@ def extract_sample(argv: list[str] | None = None) -> None:
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--sample", type=Path, required=True)
     ap.add_argument("--source", default="vinted")
-    ap.add_argument("--out", type=Path, default=None, help="défaut : <sample>.rules.jsonl")
+    ap.add_argument("--out", type=Path, default=None, help="default: <sample>.rules.jsonl")
     args = ap.parse_args(argv)
     conn = store.connect(args.db)
     rows = [json.loads(line) for line in args.sample.read_text().split("\n") if line.strip()]
@@ -235,7 +235,7 @@ def extract_sample(argv: list[str] | None = None) -> None:
             )
             f.write(e.model_dump_json() + "\n")
             filled.update((k, s.value) for k, s in e.sources.items())
-    print(f"{len(rows)} annonces → {out}")
+    print(f"{len(rows)} listings → {out}")
     for name in JacketAttributes.model_fields:
         by_source = {s: n for (k, s), n in filled.items() if k == name}
         total = sum(by_source.values())

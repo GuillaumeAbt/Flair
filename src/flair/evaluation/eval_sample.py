@@ -133,7 +133,7 @@ def write(path: Path, items: list[Candidate]) -> None:
 
 
 def summary(name: str, items: list[Candidate]) -> list[str]:
-    lines = [f"## {name} ({len(items)} annonces)", "", "| Bloc | n | États |", "|---|---|---|"]
+    lines = [f"## {name} ({len(items)} listings)", "", "| Block | n | Conditions |", "|---|---|---|"]
     by_block = blocks(items)
     for b in sorted(by_block):
         conds = defaultdict(int)
@@ -145,7 +145,7 @@ def summary(name: str, items: list[Candidate]) -> list[str]:
             + " |"
         )
     no_desc = sum(1 for c in items if not c.description or len(c.description.strip()) < 30)
-    lines += ["", f"Descriptions vides ou < 30 caractères : {no_desc}.", ""]
+    lines += ["", f"Descriptions empty or < 30 characters: {no_desc}.", ""]
     return lines
 
 
@@ -159,7 +159,7 @@ def main(argv: list[str] | None = None) -> None:
 
     eval_path = args.out / f"eval_{args.version}.jsonl"
     if eval_path.exists():
-        raise SystemExit(f"{eval_path} existe déjà : un jeu d'éval ne se re-tire pas (changer --version).")
+        raise SystemExit(f"{eval_path} already exists: an eval set is never drawn again (change --version).")
     args.out.mkdir(parents=True, exist_ok=True)
 
     conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
@@ -178,10 +178,10 @@ def main(argv: list[str] | None = None) -> None:
         "dev": len(dev_set),
         "quotas_eval": EVAL_QUOTAS,
         "quotas_dev": DEV_QUOTAS,
-        "criteria": "niches retenues ; page visitée en ligne ; ≥ 1 photo ; doublons titre+prix exclus",
+        "criteria": "kept niches; page visited online; ≥ 1 photo; title+price duplicates left out",
     }
     (args.out / f"manifest_{args.version}.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
-    report = [f"# Jeux d'annotation {args.version}", "", f"Population : {len(pop)} annonces.", ""]
-    report += summary("Éval", eval_set) + summary("Dev", dev_set)
+    report = [f"# Annotation sets {args.version}", "", f"Population: {len(pop)} listings.", ""]
+    report += summary("Eval", eval_set) + summary("Dev", dev_set)
     (args.out / f"sample_{args.version}.md").write_text("\n".join(report), encoding="utf-8")
     print("\n".join(report))

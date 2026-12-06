@@ -62,14 +62,14 @@ def evaluate_split(
             rule_pred[i] = getattr(e.attributes, field)
             fused[i] = fuse(field, e.attributes, via, p, float(c), thresholds[field])
         report[field] = {
-            "règles": accuracy(rule_pred, gold, field),
+            "rules": accuracy(rule_pred, gold, field),
             "fusion": accuracy(fused, gold, field),
-            "vision seule": accuracy(dict(zip(ids, preds)), gold, field),
+            "vision alone": accuracy(dict(zip(ids, preds)), gold, field),
         }
-    print(f"\n== {name} ({len(ids)} annonces encodées) ==")
+    print(f"\n== {name} ({len(ids)} listings encoded) ==")
     for field, r in report.items():
         cells = "  ".join(
-            f"{k}: {ok}/{n} justes ({ok / n:.0%} préc., couv. {n}/{lab})" if n else f"{k}: —"
+            f"{k}: {ok}/{n} right ({ok / n:.0%} prec., cov. {n}/{lab})" if n else f"{k}: —"
             for k, (ok, n, lab) in r.items()
         )
         print(f"  {field:<13} {cells}")
@@ -87,19 +87,19 @@ def evaluate_wear(
         for i, s in zip(ids, model.predict_proba(X)[:, 1])
         if i in gold and gold[i].defects is not None
     ]
-    for name, sub in (("tout", scored), ("« Très bon état »", [x for x in scored if x[2] == "Très bon état"])):
+    for name, sub in (("all", scored), ("« Très bon état »", [x for x in scored if x[2] == "Très bon état"])):
         y = [d for _, d, _ in sub]
         auc = f"AUC {roc_auc_score(y, [s for s, _, _ in sub]):.2f}" if 0 < sum(y) < len(y) else "AUC —"
-        print(f"  usure ({name}) : {auc} ({len(sub)} annonces, {sum(y)} avec défaut)")
+        print(f"  wear ({name}): {auc} ({len(sub)} listings, {sum(y)} with a defect)")
 
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
     ap.add_argument("--emb", type=Path, default=None)
-    ap.add_argument("--text-weight", type=float, default=0.5, help="poids des étiquettes « text » du type")
+    ap.add_argument("--text-weight", type=float, default=0.5, help='weight of the type\'s "text" labels')
     ap.add_argument("--C", type=float, default=1.0)
-    ap.add_argument("--test", action="store_true", help="évaluer aussi sur le gold (une fois, à la fin)")
+    ap.add_argument("--test", action="store_true", help="also score the gold set (once, at the end)")
     args = ap.parse_args(argv)
     conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
     emb = embed.connect(args.emb or Paths(args.db).embeddings)
@@ -110,7 +110,7 @@ def main(argv: list[str] | None = None) -> None:
     exclude = {r["listing_id"] for r in eval_rows + dev_rows + silver_rows}
 
     ids, X, labels, conditions = load(conn, emb, exclude)
-    print(f"entraînement : {len(ids)} annonces encodées")
+    print(f"training: {len(ids)} listings encoded")
     heads = fit_heads(X, labels, args.text_weight, args.C)
 
     silver = {

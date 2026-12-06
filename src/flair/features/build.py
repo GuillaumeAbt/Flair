@@ -30,8 +30,8 @@ def build(conn: sqlite3.Connection, emb: sqlite3.Connection) -> Data:
     _, cover = embed.listing_vectors(emb, "vinted", "siglip2", ids, cover=True)
     keep = vision.in_scope(cover, embed.HFEncoder("siglip2")) & ~np.array([sleeveless(c.title) for c in cands])
     print(
-        f"{len(cands)} annonces ({lo}-{hi} €, republications regroupées, photos encodées), "
-        f"dont {np.sum(~keep)} hors périmètre (gilets, objets) écartées"
+        f"{len(cands)} listings ({lo}-{hi} €, reposts grouped, photos encoded), "
+        f"of which {np.sum(~keep)} out of scope (vests, objects) left out"
     )
     cands, ids, X = [c for c, k in zip(cands, keep) if k], [i for i, k in zip(ids, keep) if k], X[keep]
     texts = [vision.to_text(c) for c in cands]

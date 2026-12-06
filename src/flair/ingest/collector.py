@@ -159,22 +159,22 @@ class Collector:
             store.record_crawl_error(self.conn, self.source.name, niche.name, started, "blocked")
             raise
         except Exception as e:  # network, parsing: note it and move on to the next niche
-            log.warning("niche %s : %s", niche.name, e)
+            log.warning("niche %s: %s", niche.name, e)
             store.record_crawl_error(self.conn, self.source.name, niche.name, started, repr(e)[:500])
             report.errors += 1
             report.failed_niches.append(niche.name)
             return []
         if not listings:
             # "Normal" response with no listing at all: probable silent failure.
-            log.warning("niche %s : page sans annonce", niche.name)
-            store.record_crawl_error(self.conn, self.source.name, niche.name, started, "page vide")
+            log.warning("niche %s: page without listings", niche.name)
+            store.record_crawl_error(self.conn, self.source.name, niche.name, started, "empty page")
             report.failed_niches.append(niche.name)
             return []
         if niche.brands is not None:
             kept = [li for li in listings if brand_matches(li.brand, niche.brands)]
             if log.isEnabledFor(logging.DEBUG):
                 dropped = Counter(li.brand for li in listings if li not in kept)
-                log.debug("niche %s, marques écartées : %s", niche.name, dropped.most_common(5))
+                log.debug("niche %s, brands left out: %s", niche.name, dropped.most_common(5))
         else:
             kept = listings
         new, fresh = store.record_crawl(
@@ -189,7 +189,7 @@ class Collector:
         report.new += len(new)
         report.fresh += len(fresh)
         log.info(
-            "niche %-28s %2d/%2d gardées, %2d nouvelles, %2d fraîches",
+            "niche %-28s %2d/%2d kept, %2d new, %2d fresh",
             niche.name,
             len(kept),
             len(listings),
@@ -204,7 +204,7 @@ class Collector:
         if self.images_dir is None:
             return
         if self.free_bytes(self.images_dir) < self.cfg.min_free_gb * 1e9:
-            log.warning("moins de %.0f Go libres : images de %d non téléchargées", self.cfg.min_free_gb, listing_id)
+            log.warning("less than %.0f GB free: photos of %d not downloaded", self.cfg.min_free_gb, listing_id)
             return
         folder = self.images_dir / self.source.name / str(listing_id)
         folder.mkdir(parents=True, exist_ok=True)
@@ -222,7 +222,7 @@ class Collector:
             try:
                 data, ext = to_avif(data), ".avif"
             except Exception as e:  # unreadable image: keep the original
-                log.warning("AVIF %d/%d : %s", listing_id, position, e)
+                log.warning("AVIF %d/%d: %s", listing_id, position, e)
                 ext = ".webp" if data[8:12] == b"WEBP" else ".jpg"
             path = folder / f"{position:02d}{ext}"
             path.write_bytes(data)
@@ -248,7 +248,7 @@ class Collector:
         except Blocked:
             raise
         except Exception as e:
-            log.warning("visite %d (+%dh) : %s", listing_id, horizon, e)
+            log.warning("visit %d (+%dh): %s", listing_id, horizon, e)
             report.errors += 1
             return
         now = int(self.clock())
@@ -258,7 +258,7 @@ class Collector:
         if check.details is not None and not store.has_details(self.conn, self.source.name, listing_id):
             store.record_details(self.conn, self.source.name, listing_id, check, now)
             self._download_photos(listing_id, report)
-        log.info("visite %d +%dh : %s", listing_id, horizon, check.state)
+        log.info("visit %d +%dh: %s", listing_id, horizon, check.state)
 
     def run_checks(self, report: CycleReport, deadline: float | None = None) -> None:
         """Order: `reserved_revisits` revisits, then first visits, then
@@ -304,7 +304,7 @@ class Collector:
             self.run_checks(report, deadline=start + self.cfg.cycle_s * self.cfg.checks_budget_frac)
             self.backfill_photos(report, deadline=start + self.cfg.cycle_s * self.cfg.checks_budget_frac)
         except Blocked as e:
-            log.error("bloqué : %s", e)
+            log.error("blocked: %s", e)
             report.blocked = True
         report.backlog = store.backlog(self.conn, self.source.name, int(self.clock()))
         return report
@@ -317,7 +317,7 @@ class Collector:
             start = self.clock()
             report = self.run_cycle()
             cycles += 1
-            log.info("cycle %d : %s", cycles, report)
+            log.info("cycle %d: %s", cycles, report)
             if reason := self._stop_reason(report, streaks):
                 log.error(reason)
                 self.on_alert(reason)
@@ -335,19 +335,19 @@ class Collector:
         """Counts this cycle in the streaks and says why the collector must stop, if it must."""
         # Silent failure (unusable 200 responses): better to stop noisily than to write wrong labels.
         if report.visit_anomaly(self.cfg.anomaly_min_visits, self.cfg.anomaly_share):
-            return f"visites aberrantes ({dict(report.visit_states)}) : arrêt du collecteur pour ne pas fausser les étiquettes"
+            return f"aberrant visits ({dict(report.visit_states)}): collector stopped so as not to corrupt the labels"
         if report.blocked:  # a blocked cycle says nothing about the niches
             streaks.blocks += 1
             streaks.failed = 0
             if streaks.blocks >= self.cfg.max_consecutive_blocks:
-                return f"{streaks.blocks} blocages consécutifs : arrêt du collecteur"
+                return f"{streaks.blocks} blocks in a row: collector stopped"
             return None
         streaks.blocks = 0
         self._alert_failing_niches(report, streaks.niche)
         all_failed = bool(self.niches) and set(report.failed_niches) >= {n.name for n in self.niches}
         streaks.failed = streaks.failed + 1 if all_failed else 0
         if streaks.failed >= self.cfg.max_failed_cycles:
-            return f"{streaks.failed} cycles d'affilée sans aucune niche collectée : arrêt du collecteur"
+            return f"{streaks.failed} cycles in a row without any niche collected: collector stopped"
         return None
 
     def _alert_failing_niches(self, report: CycleReport, failing: dict[str, int]) -> None:
@@ -359,7 +359,7 @@ class Collector:
             failing[niche.name] += 1
             beyond = failing[niche.name] - self.cfg.niche_alert_cycles
             if beyond >= 0 and beyond % self.cfg.niche_realert_cycles == 0:
-                msg = f"niche {niche.name} : {failing[niche.name]} cycles d'affilée sans annonce"
+                msg = f"niche {niche.name}: {failing[niche.name]} cycles in a row without listings"
                 log.error(msg)
                 self.on_alert(msg)
 
@@ -369,10 +369,10 @@ class Collector:
         if report.blocked:
             streaks.clean = 0
             self.slowdown = min(self.slowdown * 2, self.cfg.max_slowdown)
-            log.warning("ralentissement : délais entre pages ×%g", self.slowdown)
+            log.warning("slowing down: delays between pages ×%g", self.slowdown)
             return
         streaks.clean += 1
         if self.slowdown > 1 and streaks.clean >= self.cfg.clean_cycles_to_speed_up:
             self.slowdown = max(1.0, self.slowdown / 2)
             streaks.clean = 0
-            log.info("accélération : délais entre pages ×%g", self.slowdown)
+            log.info("speeding up: delays between pages ×%g", self.slowdown)

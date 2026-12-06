@@ -164,7 +164,7 @@ def run(
             done += encode_chunk(inflight.popleft().result())
             if done % (batch * 50) < batch:
                 rate = done / (time.monotonic() - t0)
-                log.info("%d/%d photos, %.0f/s, reste ~%.0f min", done, len(todo), rate, (len(todo) - done) / rate / 60)
+                log.info("%d/%d photos, %.0f/s, ~%.0f min left", done, len(todo), rate, (len(todo) - done) / rate / 60)
         while inflight:
             done += encode_chunk(inflight.popleft().result())
     elapsed = time.monotonic() - t0
@@ -199,10 +199,10 @@ def listing_vectors(
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
-    ap.add_argument("--emb", type=Path, default=None, help="défaut : <db>/../embeddings.sqlite")
-    ap.add_argument("--images", type=Path, default=None, help="défaut : <db>/../images")
+    ap.add_argument("--emb", type=Path, default=None, help="default: <db>/../embeddings.sqlite")
+    ap.add_argument("--images", type=Path, default=None, help="default: <db>/../images")
     ap.add_argument("--model", choices=sorted(MODELS), default="siglip2")
-    ap.add_argument("--ids", type=Path, nargs="*", help="jsonl avec listing_id (défaut : toutes les annonces)")
+    ap.add_argument("--ids", type=Path, nargs="*", help="JSONL with listing_id (default: every listing)")
     ap.add_argument("--source", default="vinted")
     ap.add_argument("--batch", type=int, default=64)
     args = ap.parse_args(argv)

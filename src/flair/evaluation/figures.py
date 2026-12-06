@@ -188,12 +188,12 @@ def seller(paths: Paths) -> list[Figure]:
         hits, errors = sell_eval.shares(rows), sell_eval.price_errors(rows)
         src = f"flair eval sell --n 100 --seed 1 --until 2026-11-20T17:00 ({run.name}, rescored)"
         figures += [
-            Figure("sell: brand read as declared", "92%", share(hits["marque juste"]), src),
+            Figure("sell: brand read as declared", "92%", share(hits["brand right"]), src),
             Figure("sell: seconds to fill in a listing", "5", f"{np.mean([r['seconds'] for r in rows]):.0f}", src),
-            Figure("sell: size right", "52%", share(hits["taille juste"]), src),
-            Figure("sell: condition right, worn jackets", "74%", share(hits["état juste (annonces non neuves)"]), src),
-            Figure("sell: price error, comparables", "47%", pct(np.median(errors["prix depuis les photos"])), src),
-            Figure("sell: price error, brand median", "45%", pct(np.median(errors["médiane de la marque seule"])), src),
+            Figure("sell: size right", "52%", share(hits["size right"]), src),
+            Figure("sell: condition right, worn jackets", "74%", share(hits["condition right (not new)"]), src),
+            Figure("sell: price error, comparables", "47%", pct(np.median(errors["price from the photos"])), src),
+            Figure("sell: price error, brand median", "45%", pct(np.median(errors["brand median alone"])), src),
         ]
     first = paths.eval / SELL_RUN_V1
     if first.exists():

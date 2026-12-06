@@ -129,4 +129,4 @@ def main(argv: list[str] | None = None) -> None:
     }
     out.write_text(json.dumps(result, indent=1, allow_nan=False))
     print(table_text(result["rows"]))
-    print(f"\n{len(rows)} annonces → {out}")
+    print(f"\n{len(rows)} listings → {out}")

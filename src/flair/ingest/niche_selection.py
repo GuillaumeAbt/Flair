@@ -211,12 +211,12 @@ def render(stats: list[NicheStats], keep: int, min_fresh_per_h: float, min_media
         return "—" if math.isnan(x) else f"{100 * x:.0f} %"
 
     lines = [
-        f"# Sélection des niches — {datetime.now():%d/%m/%Y %H:%M}",
+        f"# Niche selection — {datetime.now():%Y-%m-%d %H:%M}",
         "",
-        f"Filtres : ≥ {min_fresh_per_h:g} annonces fraîches / h de collecte, prix médian ≥ {min_median_price:g} €.",
-        "Score = liquidité (disparues à +6 h) × dispersion résiduelle (MAD du log-prix vs comparables marque × état).",
+        f"Filters: ≥ {min_fresh_per_h:g} fresh listings per hour of collection, median price ≥ {min_median_price:g} €.",
+        "Score = liquidity (gone at +6 h) × residual spread (MAD of the log price against brand × condition comparables).",
         "",
-        "| Rang | Niche | Fraîches | /h | Prix médian | Liquidité +6 h [IC 95 %] (n) | dont vendues | Dispersion | Score | Top 3 (bootstrap) | Statut |",
+        "| Rank | Niche | Fresh | /h | Median price | Liquidity +6 h [95% CI] (n) | of which sold | Spread | Score | Top 3 (bootstrap) | Status |",
         "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     rank = 0
@@ -225,15 +225,15 @@ def render(stats: list[NicheStats], keep: int, min_fresh_per_h: float, min_media
         if eligible:
             rank += 1
         status = (
-            "✅ retenue"
+            "✅ kept"
             if eligible and rank <= keep
-            else "éligible"
+            else "eligible"
             if eligible
             else "❌ volume"
             if not s.passes_volume
-            else "❌ prix"
+            else "❌ price"
             if not s.passes_price
-            else "❌ pas de suivi"
+            else "❌ not tracked"
         )
         lo, hi = s.liquidity_ci
         sold = s.sold_6h / s.tracked_6h if s.tracked_6h else float("nan")
@@ -244,11 +244,11 @@ def render(stats: list[NicheStats], keep: int, min_fresh_per_h: float, min_media
         )
     lines += [
         "",
-        "Top 3 (bootstrap) : part de 200 rééchantillonnages (issues +6 h et prix) où la niche reste dans le top 3.",
-        "Sous ~80 %, le rang n'est pas tranché par les données.",
+        "Top 3 (bootstrap): share of 200 resamplings (+6 h outcomes and prices) in which the niche stays in the top 3.",
+        "Below ~80%, the data do not settle the rank.",
         "",
-        "Limites : prix demandés (pas de vente) ; ~45 h de collecte, un seul jour de semaine ; trou de 7 h le 20/10 au matin ;",
-        "« supprimée » compte comme disparue (proxy du brief) ; dispersion sans les features LLM (modèle exact, défauts).",
+        "Limits: asking prices (not sale prices); ~45 h of collection, a single weekday; a 7 h gap on the morning of 20/10;",
+        '"deleted" counts as gone (the brief\'s proxy); spread without the LLM features (exact model, defects).',
     ]
     return "\n".join(lines)
 
@@ -256,10 +256,10 @@ def render(stats: list[NicheStats], keep: int, min_fresh_per_h: float, min_media
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
-    ap.add_argument("--min-fresh-per-h", type=float, default=4.0, help="≈ 100 annonces fraîches / jour")
+    ap.add_argument("--min-fresh-per-h", type=float, default=4.0, help="≈ 100 fresh listings a day")
     ap.add_argument("--min-median-price", type=float, default=40.0)
     ap.add_argument("--keep", type=int, default=3)
-    ap.add_argument("--out", type=Path, default=None, help="fichier Markdown de sortie")
+    ap.add_argument("--out", type=Path, default=None, help="output Markdown file")
     args = ap.parse_args(argv)
 
     conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)

@@ -93,7 +93,7 @@ def score(
     ref, query = data.take(data.t < cutoff), data.take((data.t >= cutoff) & (data.t <= now))
     if not len(query.y):
         return [], None
-    drop = M.VARIANTS["complet"]
+    drop = M.VARIANTS["full"]
 
     # Calibration margin: model fitted without the last days of the reference, calibrated on them.
     fit, cal = ref.take(ref.t < cutoff - CAL_DAYS * 86400), ref.take(ref.t >= cutoff - CAL_DAYS * 86400)
@@ -171,9 +171,9 @@ def score(
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
-    ap.add_argument("--agent-db", type=Path, default=None, help="défaut : <db>/../agent.sqlite")
+    ap.add_argument("--agent-db", type=Path, default=None, help="default: <db>/../agent.sqlite")
     ap.add_argument("--hours", type=float, default=WINDOW_H)
-    ap.add_argument("--now", type=datetime.fromisoformat, default=None, help="rejouer un passage passé")
+    ap.add_argument("--now", type=datetime.fromisoformat, default=None, help="replay a past pass")
     ap.add_argument(
         "--window",
         nargs=2,
@@ -193,7 +193,7 @@ def main(argv: list[str] | None = None) -> None:
         rows, _ = score(T.Data(**pickle.loads(cache.read_bytes())), conn, hi, (hi - lo) / 3600)
         out = args.out or Paths(args.db).eval / f"prices_{args.window[0]}_{args.window[1]}.json"
         out.write_text(json.dumps({r["listing_id"]: [r["p50"], round(r["deal_score"], 3)] for r in rows}))
-        print(f"{len(rows)} annonces notées → {out}")
+        print(f"{len(rows)} listings priced → {out}")
         return
     agent = decisions.connect(args.agent_db or Paths(args.db).agent_db)
     now = args.now.timestamp() if args.now else time.time()
@@ -208,11 +208,11 @@ def main(argv: list[str] | None = None) -> None:
         store.schedule_watch(w, "vinted", [r["listing_id"] for r in rows if r["shortlisted"]], WATCH_H)
     deals = [r for r in rows if r["deal_score"] >= DEAL_MIN]
     print(
-        f"{len(rows)} annonces notées en {time.monotonic() - t0:.0f} s ; {len(deals)} affaires, dont "
-        f"{sum(r['state'] in GONE for r in deals)} déjà parties ; {sum(r['shortlisted'] for r in rows)} en shortlist"
+        f"{len(rows)} listings priced in {time.monotonic() - t0:.0f} s; {len(deals)} deals, of which "
+        f"{sum(r['state'] in GONE for r in deals)} already gone; {sum(r['shortlisted'] for r in rows)} shortlisted"
     )
     for r in sorted((r for r in rows if r["shortlisted"]), key=lambda r: -r["priority"])[:10]:
         print(
-            f"  {r['price']:>6.0f} € (attendu {r['p50']:>4.0f} €, score {r['deal_score']:.1f}, "
-            f"plus rapide que {r['sale_rank']:.0%})  {r['brand'] or '?':<16} {r['title'][:55]}"
+            f"  {r['price']:>6.0f} € (expected {r['p50']:>4.0f} €, score {r['deal_score']:.1f}, "
+            f"faster than {r['sale_rank']:.0%})  {r['brand'] or '?':<16} {r['title'][:55]}"
         )

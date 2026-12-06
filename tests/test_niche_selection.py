@@ -84,4 +84,4 @@ def test_compute_filters_and_liquidity():
     assert tiny.fresh == 1 and not tiny.passes_volume
 
     report = render(list(stats.values()), 3, 4, 40)
-    assert "✅ retenue" in report and "❌ prix" in report and "❌ volume" in report
+    assert "✅ kept" in report and "❌ price" in report and "❌ volume" in report

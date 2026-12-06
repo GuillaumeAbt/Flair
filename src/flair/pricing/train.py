@@ -68,12 +68,12 @@ from flair.pricing.tracking import experiment
 
 EXPERIMENT = "price_v1"
 
-RIVALS = ("score du modèle", "kNN + état", "comparables", "prix bas")  # competitors' labels
+RIVALS = ("model score", "kNN + condition", "comparables", "low price")  # competitors' labels
 DEAL_BUCKETS = (
-    (-np.inf, 0, "au-dessus du médian", "above_median"),
+    (-np.inf, 0, "above the median", "above_median"),
     (0, 0.5, "0-0,5", "0-0.5"),
     (0.5, 1, "0,5-1", "0.5-1"),
-    (1, np.inf, "≥ 1 : affaire", "deal"),
+    (1, np.inf, "≥ 1: deal", "deal"),
 )
 
 
@@ -110,9 +110,9 @@ def track(
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
-    ap.add_argument("--test", action="store_true", help="évaluer aussi sur le test (une fois, à la fin)")
-    ap.add_argument("--mlflow", default=None, help="URI de suivi (défaut : sqlite dans le dossier de la base)")
-    ap.add_argument("--no-track", action="store_true", help="ne rien enregistrer dans MLflow")
+    ap.add_argument("--test", action="store_true", help="also score the test set (once, at the end)")
+    ap.add_argument("--mlflow", default=None, help="tracking URI (default: SQLite next to the database)")
+    ap.add_argument("--no-track", action="store_true", help="record nothing in MLflow")
     args = ap.parse_args(argv)
     cache = Paths(args.db).features_cache
 
@@ -138,8 +138,10 @@ def main(argv: list[str] | None = None) -> None:
             "comparables": comparables(train, d),
             "visual_knn": np.array([r["knn_price"] for r in d.rows]),
         }
-        say(f"\n== {titles[name]} : références ==")
-        for (key, pred), label in zip(baselines.items(), ("médiane globale", "comparables (repli)", "voisins visuels")):
+        say(f"\n== {titles[name]}: baselines ==")
+        for (key, pred), label in zip(
+            baselines.items(), ("global median", "comparables (fallback)", "visual neighbours")
+        ):
             say(f"  {label:<21} {point_metrics(d.y, pred)}")
             metrics |= {f"{name}/{key}/{k}": v for k, v in point_scores(d.y, pred).items()}
 
@@ -155,16 +157,16 @@ def main(argv: list[str] | None = None) -> None:
             )
             variants[variant] |= {f"{name}/{k}": v for k, v in point_scores(d.y, p[0.5]).items()}
             variants[variant] |= {f"{name}/pinball_q{round(q * 100):02d}": pinball(d.y, p[q], q) for q in QUANTILES}
-        res = results["complet"]
+        res = results["full"]
         p, m = res[name], res["margin"]
         raw = np.mean((d.y >= p[0.1]) & (d.y <= p[0.9]))
         cal = np.mean((d.y >= p[0.1] - m) & (d.y <= p[0.9] + m))
         width = np.median(np.exp(p[0.9] - p[0.1] + 2 * m))
         say(
-            f"  intervalle 80 % : couverture brute {raw:.0%}, après CQR {cal:.0%} "
-            f"(marge {m:+.3f} en log, rapport haut/bas médian {width:.1f})"
+            f"  80% interval: raw coverage {raw:.0%}, after CQR {cal:.0%} "
+            f"(margin {m:+.3f} in log, median high/low ratio {width:.1f})"
         )
-        metrics |= variants["complet"] | {
+        metrics |= variants["full"] | {
             f"{name}/coverage_raw": float(raw),
             f"{name}/coverage_cqr": float(cal),
             f"{name}/interval_ratio": float(width),
@@ -172,11 +174,11 @@ def main(argv: list[str] | None = None) -> None:
         }
 
     conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
-    res = results["complet"]
+    res = results["full"]
     for name, d in evals:
         p = res[name]
         score = deal_score(d.y, p[0.1] - res["margin"], p[0.5])
-        say(f"\n== {titles[name]} : score d'affaire contre liquidité (part vendue) ==")
+        say(f"\n== {titles[name]}: deal score against liquidity (share sold) ==")
         for h in (24, 48):
             sold = sold_within(conn, h)
             cells = []
@@ -185,7 +187,7 @@ def main(argv: list[str] | None = None) -> None:
                 cells.append(f"{label} {np.mean(s):.0%} (n={len(s)})" if s else f"{label} —")
                 if s:
                     metrics[f"{name}/sold{h}h/{slug}"] = float(np.mean(s))
-            say(f"  à {h} h : " + " | ".join(cells))
+            say(f"  at {h} h: " + " | ".join(cells))
         # The model must do better than "a cheap jacket sells fast" and than the comparables.
         sold = sold_within(conn, 48)
         keep = np.array([i in sold for i in d.ids])
@@ -198,7 +200,7 @@ def main(argv: list[str] | None = None) -> None:
         }
         aucs = {k: float(roc_auc_score(y48, v[keep])) for k, v in rivals.items()}
         metrics |= {f"{name}/auc_sold48h/{k}": v for k, v in aucs.items()}
-        say("  AUC « vendue à 48 h » : " + ", ".join(f"{k} {v:.2f}" for k, v in zip(RIVALS, aucs.values())))
+        say('  AUC "sold within 48 h": ' + ", ".join(f"{k} {v:.2f}" for k, v in zip(RIVALS, aucs.values())))
 
         # Dense validation: favourites at 1 h, known for ~60% of listings (sales: ~10%).
         fav = favourites_at(conn)
@@ -206,19 +208,19 @@ def main(argv: list[str] | None = None) -> None:
         f1 = np.array([fav.get(i, np.nan) for i in d.ids])
         sold_known = keep & known
         hot = f1 >= np.percentile(f1[known], 75)
-        say(f"\n== {titles[name]} : score d'affaire contre favoris à {FAV_AGE_H} h (n={known.sum()}) ==")
+        say(f"\n== {titles[name]}: deal score against favourites at {FAV_AGE_H} h (n={known.sum()}) ==")
         say(
-            f"  les favoris prédisent la vente : AUC « vendue à 48 h » {roc_auc_score(np.array([sold[i] for i in d.ids[sold_known]]), f1[sold_known]):.2f}"
+            f'  favourites predict the sale: AUC "sold within 48 h" {roc_auc_score(np.array([sold[i] for i in d.ids[sold_known]]), f1[sold_known]):.2f}'
         )
         cells = []
         for lo, hi, label, slug in DEAL_BUCKETS:
             m = known & (score >= lo) & (score < hi)
             cells.append(f"{label} {hot[m].mean():.0%} (n={m.sum()})")
             metrics[f"{name}/hot/{slug}"] = float(hot[m].mean())
-        say(f"  part « recherchée » (≥ {np.percentile(f1[known], 75):.0f} favoris) : " + " | ".join(cells))
+        say(f'  share "sought after" (≥ {np.percentile(f1[known], 75):.0f} favourites): ' + " | ".join(cells))
         aucs = {k: float(roc_auc_score(hot[known], v[known])) for k, v in rivals.items()}
         metrics |= {f"{name}/auc_hot/{k}": v for k, v in aucs.items()}
-        say("  AUC « recherchée » : " + ", ".join(f"{k} {v:.2f}" for k, v in zip(RIVALS, aucs.values())))
+        say('  AUC "sought after": ' + ", ".join(f"{k} {v:.2f}" for k, v in zip(RIVALS, aucs.values())))
 
         # Sale discount: displayed price of sold listings, relative to the predicted median price.
         speed = sale_speed(conn)
@@ -229,7 +231,7 @@ def main(argv: list[str] | None = None) -> None:
                 discount = float(np.exp(np.median(d.y[m] - p[0.5][m])) - 1)
                 metrics[f"{name}/price_vs_p50/{slug}"] = discount
                 cells.append(f"{label} {discount:+.0%} (n={m.sum()})")
-        say("  prix affiché / médiane prédite, selon la vitesse de vente : " + " | ".join(cells))
+        say("  asking price / predicted median, by sale speed: " + " | ".join(cells))
 
     gain = res["models"][0.5].booster_.feature_importance("gain")
     say(

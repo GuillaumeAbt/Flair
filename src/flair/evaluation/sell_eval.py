@@ -65,19 +65,17 @@ def shares(rows: list[dict]) -> dict[str, list[bool]]:
         return sell.condition(sell.Sheet(**r["sheet"]))
 
     return {
-        "marque juste": [sell.same_brand(r["sheet"]["brand"], r["brand"]) for r in read],
-        "marque laissée vide": [not r["sheet"]["brand"] for r in read],
-        "taille juste": [sell.size_code(r["sheet"]["size"]) == r["size"] for r in sized],
-        "taille laissée vide": [not r["sheet"]["size"] for r in sized],
-        "état juste (annonces non neuves)": [suggested(r) == r["condition"] for r in worn],
-        "état à un cran près (non neuves)": [
+        "brand right": [sell.same_brand(r["sheet"]["brand"], r["brand"]) for r in read],
+        "brand left empty": [not r["sheet"]["brand"] for r in read],
+        "size right": [sell.size_code(r["sheet"]["size"]) == r["size"] for r in sized],
+        "size left empty": [not r["sheet"]["size"] for r in sized],
+        "condition right (not new)": [suggested(r) == r["condition"] for r in worn],
+        "condition one step off at most (not new)": [
             abs(CONDITIONS.index(suggested(r)) - CONDITIONS.index(r["condition"])) <= 1 for r in worn
         ],
-        "étiquette vue (neuf avec étiquette)": [
-            r["sheet"]["store_tag"] for r in read if r["condition"] == CONDITIONS[4]
-        ],
-        "étiquette vue à tort (non neuves)": [r["sheet"]["store_tag"] for r in worn],
-        "modèle retrouvé (≥ 5 annonces)": [r["price"] is not None and r["price"]["basis"] == "model" for r in read],
+        "store tag seen (new with tag)": [r["sheet"]["store_tag"] for r in read if r["condition"] == CONDITIONS[4]],
+        "store tag seen wrongly (not new)": [r["sheet"]["store_tag"] for r in worn],
+        "model found (≥ 5 listings)": [r["price"] is not None and r["price"]["basis"] == "model" for r in read],
     }
 
 
@@ -86,14 +84,14 @@ def price_errors(rows: list[dict]) -> dict[str, list[float]]:
     read = [r for r in rows if r["sheet"]]
     return {
         name: [abs(r[key]["p50"] / r["ask"] - 1) for r in read if r[key]]
-        for key, name in (("price", "prix depuis les photos"), ("brand_price", "médiane de la marque seule"))
+        for key, name in (("price", "price from the photos"), ("brand_price", "brand median alone"))
     }
 
 
 def score(rows: list[dict]) -> str:
     read = [r for r in rows if r["sheet"]]
     lines = [
-        f"{len(rows)} annonces, {len(read)} lectures valides, {np.mean([r['seconds'] for r in rows]):.1f} s par annonce"
+        f"{len(rows)} listings, {len(read)} valid reads, {np.mean([r['seconds'] for r in rows]):.1f} s per listing"
     ]
     for name, hits in shares(rows).items():
         if hits:
@@ -101,7 +99,7 @@ def score(rows: list[dict]) -> str:
     for name, ape in price_errors(rows).items():
         if ape:
             lines.append(
-                f"  {name:<34} erreur médiane {np.median(ape):.0%}, à 20 % près {np.mean(np.array(ape) <= 0.2):.0%}"
+                f"  {name:<34} median error {np.median(ape):.0%}, within 20% {np.mean(np.array(ape) <= 0.2):.0%}"
             )
     return "\n".join(lines)
 

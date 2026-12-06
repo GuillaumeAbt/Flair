@@ -61,7 +61,7 @@ def inspect_shortlist(
     info = listing_info(
         conn, [r["listing_id"] for r in todo] + [n["listing_id"] for ns in neighbours.values() for n in ns]
     )
-    print(f"{len(todo)} candidates à inspecter avec {model} ({engine} pour les photos)")
+    print(f"{len(todo)} candidates to inspect with {model} ({engine} for the photos)")
     listings = {}
     for r in todo:
         lid = r["listing_id"]
@@ -84,7 +84,7 @@ def inspect_shortlist(
             listing["avowed"] = [d.model_dump(mode="json") for d in llm.avowed(listing, model, engine)]
         except Exception:
             pass
-    print(f"  défauts avoués lus en {time.monotonic() - t0:.0f} s")
+    print(f"  admitted defects read in {time.monotonic() - t0:.0f} s")
     for k, r in enumerate(todo, 1):
         lid = r["listing_id"]
         listing = listings[lid]
@@ -107,12 +107,12 @@ def inspect_shortlist(
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
-    ap.add_argument("--agent-db", type=Path, default=None, help="défaut : <db>/../agent.sqlite")
-    ap.add_argument("--images", type=Path, default=None, help="défaut : <db>/../images")
+    ap.add_argument("--agent-db", type=Path, default=None, help="default: <db>/../agent.sqlite")
+    ap.add_argument("--images", type=Path, default=None, help="default: <db>/../images")
     ap.add_argument("--model", default=MODEL)
     ap.add_argument("--limit", type=int, default=None)
-    ap.add_argument("--loop", action="store_true", help="agent à outils (loop) au lieu de l'appel unique")
-    ap.add_argument("--engine", choices=("mlx", "ollama"), default=ENGINE, help="moteur de l'inspection des photos")
+    ap.add_argument("--loop", action="store_true", help="tool-using agent (loop) instead of the single call")
+    ap.add_argument("--engine", choices=("mlx", "ollama"), default=ENGINE, help="engine for the photo inspection")
     args = ap.parse_args(argv)
     images = args.images or Paths(args.db).images
     inspect_shortlist(

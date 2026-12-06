@@ -157,9 +157,9 @@ class JacketAttributes(BaseModel):
     @model_validator(mode="after")
     def _coherent(self) -> Self:
         if self.vintage is False and self.era in VINTAGE_ERAS:
-            raise ValueError(f"era={self.era} incompatible avec vintage=False")
+            raise ValueError(f"era={self.era} does not go with vintage=False")
         if Defect.NEEDS_REWAX in (self.defects or ()) and self.material not in (None, Material.WAXED_COTTON):
-            raise ValueError("needs_rewax réservé au coton ciré")
+            raise ValueError("needs_rewax only applies to waxed cotton")
         return self
 
     def filled(self) -> set[str]:
@@ -182,8 +182,8 @@ class Extraction(BaseModel):
     def _provenance(self) -> Self:
         filled = self.attributes.filled()
         if set(self.sources) != filled:
-            raise ValueError(f"sources {sorted(self.sources)} ≠ champs renseignés {sorted(filled)}")
+            raise ValueError(f"sources {sorted(self.sources)} ≠ filled fields {sorted(filled)}")
         vision = {k for k, s in self.sources.items() if s is Source.VISION}
         if set(self.confidence) != vision:
-            raise ValueError("confidence attendue exactement pour les champs vision")
+            raise ValueError("confidence expected for exactly the vision fields")
         return self

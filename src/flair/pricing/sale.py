@@ -59,7 +59,7 @@ MIN_CURVE, N_BOOT = 120, 300
 def honest_p50(train: T.Data, valid: T.Data, test: T.Data) -> dict[str, np.ndarray]:
     """Predicted median that the model did not see in training. Train: day by day from the previous
     days; validation and test: model fitted on the whole train set. First day without features: NaN."""
-    drop = M.VARIANTS["complet"]
+    drop = M.VARIANTS["full"]
 
     def fit(ref: T.Data):
         keep = ~np.isnan([r["knn_price"] for r in ref.rows])
@@ -74,7 +74,7 @@ def honest_p50(train: T.Data, valid: T.Data, test: T.Data) -> dict[str, np.ndarr
         return np.full((len(query.y), 1), np.nan) if model is None else model[1].predict(model[0](query.rows))[:, None]
 
     model = fit(train)
-    assert model is not None, "train sans variables"
+    assert model is not None, "training without features"
     enc, m = model
     return {
         "train": M.past_only(train, derive, 1)[:, 0],
@@ -208,8 +208,8 @@ def brand_curve(x: np.ndarray, y: np.ndarray, seed: int = 0) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
-    ap.add_argument("--test", action="store_true", help="évaluer aussi sur le test (une fois, à la fin)")
-    ap.add_argument("--mlflow", default=None, help="URI de suivi (défaut : sqlite dans le dossier de la base)")
+    ap.add_argument("--test", action="store_true", help="also score the test set (once, at the end)")
+    ap.add_argument("--mlflow", default=None, help="tracking URI (default: SQLite next to the database)")
     ap.add_argument("--no-track", action="store_true")
     args = ap.parse_args(argv)
     cache = Paths(args.db).features_cache
@@ -227,7 +227,7 @@ def main(argv: list[str] | None = None) -> None:
         print(line)
         lines.append(line)
 
-    say("annonces suivies en vente : " + ", ".join(f"{k} {len(v)}" for k, v in data.items()))
+    say("listings tracked on sale: " + ", ".join(f"{k} {len(v)}" for k, v in data.items()))
     evals = ["valid"] + (["test"] if args.test else [])
     models = {}
     for h in HORIZONS:
@@ -241,7 +241,7 @@ def main(argv: list[str] | None = None) -> None:
                 "rel_price": rel_only.predict_proba(np.array([[r["rel_price"]] for r in rows]))[:, 1],
                 "model": model(rows),
             }
-            say(f"\n== {name} : vendue avant {h} ({y.mean():.0%} des annonces, n={len(y)}) ==")
+            say(f"\n== {name}: sold within {h} ({y.mean():.0%} of listings, n={len(y)}) ==")
             for k, p in preds.items():
                 auc = roc_auc_score(y, p) if k != "base_rate" else 0.5
                 metrics |= {f"{name}/{h}/auc/{k}": float(auc), f"{name}/{h}/brier/{k}": float(brier_score_loss(y, p))}
@@ -249,7 +249,7 @@ def main(argv: list[str] | None = None) -> None:
             p = preds["model"]
             bins = np.digitize(p, [0.2, 0.35, 0.5, 0.65])
             say(
-                "  calibration (prédit → observé) : "
+                "  calibration (predicted → observed): "
                 + " | ".join(
                     f"{p[bins == k].mean():.0%} → {y[bins == k].mean():.0%} (n={np.sum(bins == k)})"
                     for k in range(5)
@@ -257,15 +257,15 @@ def main(argv: list[str] | None = None) -> None:
                 )
             )
     say(
-        "\nimportance (gain, 1 jour) : "
+        "\nimportance (gain, 1 day): "
         + ", ".join(f"{n} {v:.0%}" for n, v in sorted(models["1d"].importance().items(), key=lambda x: -x[1])[:8])
     )
 
     # Descriptive curves over all tracked listings (for display, not for selection).
     rows = [r for v in data.values() for r in v]
     x, y, brand = np.array([r["rel_price"] for r in rows]), sold_by(rows, "1d"), np.array([r["brand"] for r in rows])
-    say("\n== P(vendue en 1 jour) selon le prix / médiane prédite (toutes périodes, IC 90 % bootstrap) ==")
-    say(f"  {'marque':<18} {'n':>5} " + " ".join(f"{f'{g:+.0%}':>15}" for g in CURVE_GRID) + f"  {'prix à 50 %':>18}")
+    say("\n== P(sold within 1 day) by price / predicted median (all periods, 90% bootstrap CI) ==")
+    say(f"  {'brand':<18} {'n':>5} " + " ".join(f"{f'{g:+.0%}':>15}" for g in CURVE_GRID) + f"  {'price at 50%':>18}")
     for b in ("(toutes)", *CURVE_BRANDS):
         m = np.ones(len(x), bool) if b == "(toutes)" else brand == b
         if m.sum() < MIN_CURVE:

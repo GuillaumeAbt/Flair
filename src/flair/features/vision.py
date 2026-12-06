@@ -142,7 +142,7 @@ def fit_heads(
         head = train_head(field, X[mask], [lab[i] for i in mask], w, C)
         if head:
             heads[field] = head
-            print(f"  tête {field} : {len(mask)} étiquettes, {len(head.classes)} classes")
+            print(f"  head {field}: {len(mask)} labels, {len(head.classes)} classes")
     encoder = embed.HFEncoder("siglip2")
     heads["hooded"] = ZeroShot("hooded", *(encoder.encode_text(p) for p in HOOD_PROMPTS))
     return heads

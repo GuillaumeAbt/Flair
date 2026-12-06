@@ -171,8 +171,8 @@ def main(argv: list[str] | None = None) -> None:
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=Paths.default().db)
-    ap.add_argument("--agent-db", type=Path, default=None, help="défaut : <db>/../agent.sqlite")
-    ap.add_argument("--images", type=Path, default=None, help="défaut : <db>/../images")
+    ap.add_argument("--agent-db", type=Path, default=None, help="default: <db>/../agent.sqlite")
+    ap.add_argument("--images", type=Path, default=None, help="default: <db>/../images")
     ap.add_argument("--port", type=int, default=8766)
     ap.add_argument(
         "--host", default="127.0.0.1", help="0.0.0.0 opens the page to the local network (no password: home only)"

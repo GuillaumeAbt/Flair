@@ -15,13 +15,13 @@ STATE="$HOME/.local/state/flair"
 launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
 if [ "${1:-}" = "uninstall" ]; then
     rm -f "$PLIST"
-    echo "passages automatiques désinstallés"
+    echo "automatic passes uninstalled"
     exit 0
 fi
 case "$ROOT/" in
     "$HOME/Desktop/"* | "$HOME/Documents/"* | "$HOME/Downloads/"*)
-        echo "$ROOT est dans un dossier protégé : launchd n'a pas le droit de le lire." >&2
-        echo "Déplace le projet (par exemple dans ~/projects) puis relance ce script." >&2
+        echo "$ROOT is in a protected folder: launchd is not allowed to read it." >&2
+        echo "Move the project (to ~/projects, for instance) and run this script again." >&2
         exit 1
         ;;
 esac
@@ -44,4 +44,4 @@ cat > "$PLIST" <<EOF
 </plist>
 EOF
 launchctl bootstrap "$DOMAIN" "$PLIST"
-echo "passages automatiques installés ($PLIST), toutes les $hours h ; journal : $STATE/passages.log"
+echo "automatic passes installed ($PLIST), every $hours h; log: $STATE/passages.log"

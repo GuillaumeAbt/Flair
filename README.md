@@ -117,5 +117,6 @@ src/flair/
 tests/         unit tests, no model and no network; architecture rules (layers, torch/LightGBM split)
 ```
 
-The prompts, the review pages and some user-facing messages are in French, the language of the listings and of the
-reviewer.
+Code, comments, logs and command-line messages are in English. What is data stays in French, the language of the
+listings and of the reviewer: the model prompts, the title lexicon, the review pages and the texts written for a
+listing (its description, the price explanation).
