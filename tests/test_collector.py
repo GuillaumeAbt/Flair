@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 
 from flair.ingest import store
-from flair.ingest.collector import Collector, Config, CycleReport, brand_matches, pick_tracked
+from flair.ingest.collector import Clock, Collector, Config, CycleReport, brand_matches, pick_tracked
 from flair.ingest.source import Blocked, ItemCheck, ItemDetails, ItemState, Listing, Niche
 from flair.text import normalize
 
@@ -70,15 +70,17 @@ class FakeSource:
         return WEBP
 
 
-class Clock:
+class FakeClock(Clock):
+    """Time that only moves when the collector waits."""
+
     def __init__(self, t: float = 1_000_000.0):
         self.t = t
 
-    def __call__(self) -> float:
+    def now(self) -> float:
         return self.t
 
-    def sleep(self, s: float) -> None:
-        self.t += s
+    def sleep(self, seconds: float) -> None:
+        self.t += seconds
 
 
 NICHE = Niche("carhartt", {}, frozenset({"carhartt"}))
@@ -86,7 +88,7 @@ CFG = Config(liquidity_horizons_h=(6, 24, 48), track_per_group=1)  # frozen scen
 
 
 def make(pages, tmp_path=None, niches=(NICHE,), free_gb=100.0, cfg=CFG):
-    clock = Clock()
+    clock = FakeClock()
     src = FakeSource(pages)
     conn = store.connect(":memory:")
     col = Collector(
@@ -96,7 +98,6 @@ def make(pages, tmp_path=None, niches=(NICHE,), free_gb=100.0, cfg=CFG):
         cfg,
         images_dir=tmp_path,
         clock=clock,
-        sleep=clock.sleep,
         rng=random.Random(0),
         free_bytes=lambda p: int(free_gb * 1e9),
     )
@@ -267,9 +268,9 @@ def test_revisit_reserve_is_capped_and_newest_first():
     for i in range(20):
         store.schedule_checks(conn, "fake", [i], now - 6 * 3600 - (20 - i) * 60, (6,))
     store.schedule_checks(conn, "fake", [100, 101], now - 60, (0,))
-    clock = Clock(now)
+    clock = FakeClock(now)
     src = FakeSource([])
-    col = Collector(src, conn, [], Config(reserved_revisits=5), clock=clock, sleep=clock.sleep, rng=random.Random(0))
+    col = Collector(src, conn, [], Config(reserved_revisits=5), clock=clock, rng=random.Random(0))
     col.run_checks(CycleReport(), deadline=None)
     assert src.checked[:5] == [19, 18, 17, 16, 15]  # reserve: the most recently due
     assert src.checked[5:7] == [100, 101]  # then the first visits
@@ -309,12 +310,10 @@ def test_block_slows_pages_then_recovers():
                 raise Blocked("429")
             return []
 
-    clock = Clock()
+    clock = FakeClock()
     src = Flaky()
     cfg = Config(clean_cycles_to_speed_up=2)
-    col = Collector(
-        src, store.connect(":memory:"), [NICHE, NICHE], cfg, clock=clock, sleep=clock.sleep, rng=random.Random(0)
-    )
+    col = Collector(src, store.connect(":memory:"), [NICHE, NICHE], cfg, clock=clock, rng=random.Random(0))
     col.run_forever(max_cycles=2)
     assert col.slowdown == 2.0  # blocked at cycle 1: ×2
     col.run_forever(max_cycles=2)
@@ -326,7 +325,7 @@ def test_silent_failure_alerts_and_stops():
         def fetch_listings(self, niche):
             raise ValueError("clé items introuvable")
 
-    clock = Clock()
+    clock = FakeClock()
     alerts = []
     col = Collector(
         Broken([]),
@@ -334,7 +333,6 @@ def test_silent_failure_alerts_and_stops():
         [NICHE, NICHE],
         Config(),
         clock=clock,
-        sleep=clock.sleep,
         rng=random.Random(0),
         on_alert=alerts.append,
     )
@@ -350,7 +348,7 @@ def test_one_niche_failing_alerts_without_stopping():
         def fetch_listings(self, niche):
             return [] if niche.name == "carhartt" else [mk(1, "Barbour")]  # carhartt: empty page
 
-    clock = Clock()
+    clock = FakeClock()
     alerts = []
     conn = store.connect(":memory:")
     col = Collector(
@@ -359,7 +357,6 @@ def test_one_niche_failing_alerts_without_stopping():
         [NICHE, other],
         Config(),
         clock=clock,
-        sleep=clock.sleep,
         rng=random.Random(0),
         on_alert=alerts.append,
     )
@@ -374,7 +371,7 @@ def test_aberrant_visits_alert_and_stop():
             self.checked.append(listing_id)
             return ItemCheck(ItemState.GONE, {"redirect": "/ailleurs"})
 
-    clock = Clock()
+    clock = FakeClock()
     alerts = []
     pages = [[mk(1)], [mk(i) for i in range(100, 115)]] + [[]] * 5
     col = Collector(
@@ -383,7 +380,6 @@ def test_aberrant_visits_alert_and_stop():
         [NICHE],
         Config(),
         clock=clock,
-        sleep=clock.sleep,
         rng=random.Random(0),
         on_alert=alerts.append,
     )
@@ -393,14 +389,13 @@ def test_aberrant_visits_alert_and_stop():
 
 def test_heartbeat_called_each_cycle_with_next_time():
     beats = []
-    clock = Clock()
+    clock = FakeClock()
     col = Collector(
         FakeSource([[mk(1)], [mk(2)]]),
         store.connect(":memory:"),
         [NICHE],
         Config(),
         clock=clock,
-        sleep=clock.sleep,
         rng=random.Random(0),
         on_cycle_end=lambda report, next_at: beats.append((clock.t, next_at)),
     )

@@ -110,6 +110,16 @@ class Streaks:
     niche: dict[str, int] = field(default_factory=lambda: defaultdict(int))  # per niche: failed cycles in a row
 
 
+class Clock:
+    """Wall time and waiting, in seconds. Tests pass a subclass whose `sleep` moves its time forward."""
+
+    def now(self) -> float:
+        return time.time()
+
+    def sleep(self, seconds: float) -> None:
+        time.sleep(seconds)
+
+
 class Collector:
     def __init__(
         self,
@@ -119,8 +129,7 @@ class Collector:
         config: Config = Config(),
         *,
         images_dir: Path | None = None,
-        clock: Callable[[], float] = time.time,
-        sleep: Callable[[float], None] = time.sleep,
+        clock: Clock | None = None,
         rng: random.Random | None = None,
         free_bytes: Callable[[Path], int] = lambda p: shutil.disk_usage(p).free,
         slowdown: float = 1.0,
@@ -131,7 +140,7 @@ class Collector:
         self.images_dir = images_dir
         if images_dir is not None:
             images_dir.mkdir(parents=True, exist_ok=True)
-        self.clock, self.sleep, self.free_bytes = clock, sleep, free_bytes
+        self.clock, self.free_bytes = clock or Clock(), free_bytes
         self.rng = rng or random.Random()
         self.slowdown = slowdown
         self.on_alert = on_alert
@@ -142,7 +151,7 @@ class Collector:
         """Delay before a request. Without `bounds` (pages): slowed by `slowdown`."""
         if not self._first_request:
             lo, hi = bounds or (self.cfg.delay_s[0] * self.slowdown, self.cfg.delay_s[1] * self.slowdown)
-            self.sleep(self.rng.uniform(lo, hi))
+            self.clock.sleep(self.rng.uniform(lo, hi))
         self._first_request = False
 
     # --- Collection -----------------------------------------------------------
@@ -150,7 +159,7 @@ class Collector:
     def collect_niche(self, niche: Niche, report: CycleReport) -> list[Listing]:
         """Collects one niche and returns its fresh listings."""
         self._pause()
-        started = int(self.clock())
+        started = int(self.clock.now())
         t0 = time.perf_counter()
         report.requests += 1
         try:
@@ -236,7 +245,7 @@ class Collector:
         if self.images_dir is None or self.free_bytes(self.images_dir) < self.cfg.min_free_gb * 1e9:
             return
         for listing_id in store.missing_photos(self.conn, self.source.name, self.cfg.photo_backfill_per_cycle):
-            if deadline is not None and self.clock() >= deadline:
+            if deadline is not None and self.clock.now() >= deadline:
                 break
             self._download_photos(listing_id, report)
 
@@ -251,7 +260,7 @@ class Collector:
             log.warning("visit %d (+%dh): %s", listing_id, horizon, e)
             report.errors += 1
             return
-        now = int(self.clock())
+        now = int(self.clock.now())
         store.record_check(self.conn, self.source.name, listing_id, horizon, check, now, table)
         report.checks += 1
         report.visit_states[check.state.value] += 1
@@ -264,7 +273,7 @@ class Collector:
         """Order: `reserved_revisits` revisits, then first visits, then
         the watched candidates (stage 4), then the other revisits, as long as
         the time budget allows."""
-        now = int(self.clock())
+        now = int(self.clock.now())
         name, cap = self.source.name, self.cfg.max_checks_per_cycle
         liq, watch = "liquidity_checks", "watch_checks"
         revisits = [(lid, h, liq) for lid, h in store.due_revisits(self.conn, name, now, cap)]
@@ -273,7 +282,7 @@ class Collector:
         reserved = self.cfg.reserved_revisits
         due = revisits[:reserved] + first + watched + revisits[reserved:]
         for listing_id, horizon, table in due[:cap]:
-            if deadline is not None and self.clock() >= deadline:
+            if deadline is not None and self.clock.now() >= deadline:
                 break
             # A horizon may have been settled by a terminal state in the meantime.
             row = self.conn.execute(
@@ -289,12 +298,12 @@ class Collector:
     def run_cycle(self) -> CycleReport:
         report = CycleReport()
         self._first_request = True
-        start = self.clock()
+        start = self.clock.now()
         try:
             fresh: list[tuple[str, Listing]] = []
             for niche in self.niches:
                 fresh += [(niche.name, li) for li in self.collect_niche(niche, report)]
-            now = int(self.clock())
+            now = int(self.clock.now())
             store.schedule_checks(self.conn, self.source.name, [li.id for _, li in fresh], now, (0,))
             tracked = pick_tracked(fresh, self.cfg.track_per_group)
             store.schedule_checks(
@@ -306,15 +315,15 @@ class Collector:
         except Blocked as e:
             log.error("blocked: %s", e)
             report.blocked = True
-        report.backlog = store.backlog(self.conn, self.source.name, int(self.clock()))
+        report.backlog = store.backlog(self.conn, self.source.name, int(self.clock.now()))
         return report
 
     def run_forever(self, max_cycles: int | None = None, until: float | None = None) -> str | None:
         """Runs cycle after cycle. Returns the reason for an alert stop, None for a planned stop."""
         streaks = Streaks()
         cycles = 0
-        while (max_cycles is None or cycles < max_cycles) and (until is None or self.clock() < until):
-            start = self.clock()
+        while (max_cycles is None or cycles < max_cycles) and (until is None or self.clock.now() < until):
+            start = self.clock.now()
             report = self.run_cycle()
             cycles += 1
             log.info("cycle %d: %s", cycles, report)
@@ -325,10 +334,10 @@ class Collector:
             self._adapt_pace(report, streaks)
             interval = min(self.cfg.cycle_s * 2**streaks.blocks, self.cfg.max_backoff_s)
             interval *= 1 + self.rng.uniform(-self.cfg.cycle_jitter, self.cfg.cycle_jitter)
-            self.on_cycle_end(report, max(self.clock(), start + interval))
+            self.on_cycle_end(report, max(self.clock.now(), start + interval))
             if max_cycles is not None and cycles >= max_cycles:
                 return None
-            self.sleep(max(0.0, start + interval - self.clock()))
+            self.clock.sleep(max(0.0, start + interval - self.clock.now()))
         return None
 
     def _stop_reason(self, report: CycleReport, streaks: Streaks) -> str | None:
