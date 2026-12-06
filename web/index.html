@@ -60,6 +60,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 h1, h2, h3 { margin: 0; text-wrap: balance; font-family: var(--font); }
 h2 { font-weight: 700; font-size: clamp(1.75rem, 3.2vw, 2.4rem); line-height: 1.1; letter-spacing: -0.025em; }
 .section-intro { margin-top: 10px; color: var(--soft); max-width: 36rem; }
+/* A plain-language sentence before each technical part, for readers who don't code. */
+.plain { margin-top: 10px; max-width: 36rem; color: var(--text); }
+.plain b { color: var(--accent); font-weight: 600; }
 code { font-family: var(--font-code); font-size: 0.8em; color: var(--soft); overflow-wrap: anywhere; }
 
 /* ---- Masthead */
@@ -588,6 +591,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   <section class="part" aria-labelledby="h-how">
     <div class="wide">
       <h2 id="h-how"><span lang="fr">Sept étapes, un seul appel au modèle</span><span lang="en">Seven steps, one model call</span></h2>
+      <p class="plain"><span lang="fr"><b>En clair.</b> Flair lit chaque annonce et ses photos, estime ce qu'elle devrait coûter et si elle partira vite, puis garde les cinquante meilleures affaires. Une personne a le dernier mot.</span><span lang="en"><b>In plain words.</b> Flair reads each listing and its photos, works out what it should cost and whether it will sell fast, then keeps the fifty best deals. A person has the last word.</span></p>
       <p class="section-intro"><span lang="fr">L'essentiel du travail repose sur des règles et des encodeurs pré-entraînés. Le modèle de vision n'intervient que sur la shortlist, et c'est un humain qui tranche.</span><span lang="en">Rules and frozen encoders do the heavy lifting. The vision model
         only sees the shortlist, and a person has the last word.</span></p>
       <ol class="steps draw" id="steps">
@@ -626,6 +630,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   <section class="results-band" aria-labelledby="h-results">
     <div class="wide">
       <h2 id="h-results"><span lang="fr">Ça marche&nbsp;?</span><span lang="en">Does it work?</span></h2>
+      <p class="plain"><span lang="fr"><b>En clair.</b> Ces chiffres viennent d'annonces que Flair n'avait jamais vues. Le prix estimé tombe en général près du prix affiché, et les affaires qu'il retient se vendent dans la journée bien plus souvent que les autres vestes.</span><span lang="en"><b>In plain words.</b> These figures come from listings Flair had never seen. The estimated price usually lands close to the asking price, and the deals it keeps sell within a day far more often than other jackets.</span></p>
       <p class="section-intro"><span lang="fr">Mesuré sur des annonces jamais utilisées pour le réglage, avec mes propres revues comme référence.</span><span lang="en">Results, measured on listings never used for tuning, with my own reviews as ground
         truth.</span></p>
       <div class="sub-block" aria-labelledby="h-numbers">
@@ -748,6 +753,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
     </div>
 
       <h3 class="sub sell-divider"><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3>
+      <p class="plain"><span lang="fr"><b>En clair.</b> Le vendeur prend quelques photos&nbsp;; un modèle de vision lit la marque, la taille et les défauts, et le code en déduit l'état et le prix conseillé.</span><span lang="en"><b>In plain words.</b> The seller takes a few photos; a vision model reads the brand, size and defects, and the code works out the condition and the suggested price.</span></p>
       <ol class="sell-steps draw">
         <li style="--i:0"><span class="icon" aria-hidden="true"><svg><use href="#i-camera"/></svg></span><h3><span lang="fr">Photos</span><span lang="en">Photos</span></h3><p><span lang="fr">Le vendeur photographie sa veste, étiquettes comprises.</span><span lang="en">The seller photographs the jacket, labels included.</span></p></li>
         <li style="--i:1"><span class="icon" aria-hidden="true"><svg><use href="#i-eye"/></svg></span><h3><span lang="fr">Lire</span><span lang="en">Read</span></h3><p><span lang="fr">Qwen3-VL relève la marque, le modèle, la taille et les défauts visibles.</span><span lang="en">Qwen3-VL reads the brand, model, size and visible defects.</span></p><code>agent/sell.py</code></li>
@@ -847,6 +853,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
       </div>
 
       <h3 class="sub sell-divider"><span lang="fr">Quatre outils, un garde-fou en code</span><span lang="en">Four tools, one safeguard in code</span></h3>
+      <p class="plain"><span lang="fr"><b>En clair.</b> Comme un vendeur en boutique, l'agent cherche par mots, par ressemblance avec une description ou en regardant les photos&nbsp;; le code l'empêche de proposer une veste hors de la taille ou du prix demandés.</span><span lang="en"><b>In plain words.</b> Like a shop assistant, the agent searches by words, by likeness to a description or by looking at the photos; the code stops it from offering a jacket outside the size or price asked for.</span></p>
       <ol class="sell-steps find-tools draw">
         <li style="--i:0"><span class="icon" aria-hidden="true"><svg><use href="#i-funnel"/></svg></span><h3><span lang="fr">Chercher</span><span lang="en">Search</span></h3><p><span lang="fr">Les filtres du site&nbsp;: marque, mots, taille, prix, tri par prix ou par affaire. Chaque annonce arrive avec son prix habituel.</span><span lang="en">The site's own filters: brand, words, size, price, sorted by price or by deal. Each listing comes with its usual price.</span></p><code>agent/search.py</code></li>
         <li style="--i:1"><span class="icon" aria-hidden="true"><svg><use href="#i-photo"/></svg></span><h3><span lang="fr">Décrire</span><span lang="en">Describe</span></h3><p><span lang="fr">Une description de l'apparence, comparée aux photos par SigLIP&nbsp;: ce que les titres ne disent pas.</span><span lang="en">A description of the look, matched against the photos by SigLIP: what titles leave out.</span></p><code>agent/find.py</code></li>
@@ -877,6 +884,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   <section class="part" aria-labelledby="h-split">
     <div class="wide">
       <h2 id="h-split"><span lang="fr">Un modèle, oui, mais pas partout</span><span lang="en">Where a model, and where not</span></h2>
+      <p class="plain"><span lang="fr"><b>En clair.</b> L'intelligence artificielle ne sert qu'à lire les photos et les étiquettes. Les décisions suivent des règles écrites, qu'on peut vérifier et expliquer.</span><span lang="en"><b>In plain words.</b> AI is only used to read the photos and the labels. Decisions follow written rules, which can be checked and explained.</span></p>
       <p class="section-intro"><span lang="fr">Le modèle de langage n'intervient que là où rien d'autre ne sait lire&nbsp;: les photos et les étiquettes. Toutes les décisions reviennent au code ou à un modèle mesuré, donc testable et explicable. Un agent qui choisissait lui-même ses gros plans a aussi été développé, mesuré, puis abandonné&nbsp;: il n'apportait rien de plus.</span><span lang="en">The language model is
         used where nothing else can read: photos and labels. Everything that decides is code or a measured model, so it
         can be tested and explained. An agent that chose its own close-ups was also built, measured and dropped: it found
@@ -904,6 +912,7 @@ footer p { color: var(--soft); font-size: 0.92rem; }
   <section class="part" aria-labelledby="h-run">
     <div class="wide">
       <h2 id="h-run"><span lang="fr">Installation</span><span lang="en">Run it</span></h2>
+      <p class="plain"><span lang="fr"><b>En clair.</b> Cette partie s'adresse aux développeurs qui veulent faire tourner Flair sur leur machine.</span><span lang="en"><b>In plain words.</b> This part is for developers who want to run Flair on their own machine.</span></p>
       <div class="run-grid">
         <div class="terminal">
           <div class="bar" aria-hidden="true"><span></span><span></span><span></span></div>
