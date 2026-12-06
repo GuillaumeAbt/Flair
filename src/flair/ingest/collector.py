@@ -100,6 +100,16 @@ class CycleReport:
         return n >= min_visits and bad >= share * n
 
 
+@dataclass
+class Streaks:
+    """Consecutive cycles counted across a run: they decide the alerts, the stops and the pace."""
+
+    blocks: int = 0  # blocked cycles in a row
+    clean: int = 0  # cycles without a block in a row, since the last change of pace
+    failed: int = 0  # cycles in a row in which every niche failed
+    niche: dict[str, int] = field(default_factory=lambda: defaultdict(int))  # per niche: failed cycles in a row
+
+
 class Collector:
     def __init__(
         self,
@@ -300,71 +310,69 @@ class Collector:
         return report
 
     def run_forever(self, max_cycles: int | None = None, until: float | None = None) -> str | None:
-        """Returns the reason for an alert stop, None for a planned stop."""
-        blocks = 0
-        clean = 0
-        failed = 0
+        """Runs cycle after cycle. Returns the reason for an alert stop, None for a planned stop."""
+        streaks = Streaks()
         cycles = 0
-        niche_fail: dict[str, int] = defaultdict(int)
         while (max_cycles is None or cycles < max_cycles) and (until is None or self.clock() < until):
             start = self.clock()
             report = self.run_cycle()
             cycles += 1
             log.info("cycle %d : %s", cycles, report)
-            # Silent failure (unusable 200 responses): better to stop
-            # noisily than to run idle.
-            if report.visit_anomaly(self.cfg.anomaly_min_visits, self.cfg.anomaly_share):
-                msg = (
-                    f"visites aberrantes ({dict(report.visit_states)}) : "
-                    "arrêt du collecteur pour ne pas fausser les étiquettes"
-                )
-                log.error(msg)
-                self.on_alert(msg)
-                return msg
-            if not report.blocked:
-                for niche in self.niches:
-                    if niche.name in report.failed_niches:
-                        niche_fail[niche.name] += 1
-                        k = niche_fail[niche.name]
-                        if k == self.cfg.niche_alert_cycles or (
-                            k > self.cfg.niche_alert_cycles
-                            and (k - self.cfg.niche_alert_cycles) % self.cfg.niche_realert_cycles == 0
-                        ):
-                            msg = f"niche {niche.name} : {k} cycles d'affilée sans annonce"
-                            log.error(msg)
-                            self.on_alert(msg)
-                    else:
-                        niche_fail[niche.name] = 0
-            if self.niches and not report.blocked and set(report.failed_niches) >= {n.name for n in self.niches}:
-                failed += 1
-                if failed >= self.cfg.max_failed_cycles:
-                    msg = f"{failed} cycles d'affilée sans aucune niche collectée : arrêt du collecteur"
-                    log.error(msg)
-                    self.on_alert(msg)
-                    return msg
-            else:
-                failed = 0
-            if report.blocked:
-                blocks += 1
-                clean = 0
-                if blocks >= self.cfg.max_consecutive_blocks:
-                    msg = f"{blocks} blocages consécutifs : arrêt du collecteur"
-                    log.error(msg)
-                    self.on_alert(msg)
-                    return msg
-                self.slowdown = min(self.slowdown * 2, self.cfg.max_slowdown)
-                log.warning("ralentissement : délais entre pages ×%g", self.slowdown)
-            else:
-                blocks = 0
-                clean += 1
-                if self.slowdown > 1 and clean >= self.cfg.clean_cycles_to_speed_up:
-                    self.slowdown = max(1.0, self.slowdown / 2)
-                    clean = 0
-                    log.info("accélération : délais entre pages ×%g", self.slowdown)
-            interval = min(self.cfg.cycle_s * 2**blocks, self.cfg.max_backoff_s)
+            if reason := self._stop_reason(report, streaks):
+                log.error(reason)
+                self.on_alert(reason)
+                return reason
+            self._adapt_pace(report, streaks)
+            interval = min(self.cfg.cycle_s * 2**streaks.blocks, self.cfg.max_backoff_s)
             interval *= 1 + self.rng.uniform(-self.cfg.cycle_jitter, self.cfg.cycle_jitter)
             self.on_cycle_end(report, max(self.clock(), start + interval))
             if max_cycles is not None and cycles >= max_cycles:
                 return None
             self.sleep(max(0.0, start + interval - self.clock()))
         return None
+
+    def _stop_reason(self, report: CycleReport, streaks: Streaks) -> str | None:
+        """Counts this cycle in the streaks and says why the collector must stop, if it must."""
+        # Silent failure (unusable 200 responses): better to stop noisily than to write wrong labels.
+        if report.visit_anomaly(self.cfg.anomaly_min_visits, self.cfg.anomaly_share):
+            return f"visites aberrantes ({dict(report.visit_states)}) : arrêt du collecteur pour ne pas fausser les étiquettes"
+        if report.blocked:  # a blocked cycle says nothing about the niches
+            streaks.blocks += 1
+            streaks.failed = 0
+            if streaks.blocks >= self.cfg.max_consecutive_blocks:
+                return f"{streaks.blocks} blocages consécutifs : arrêt du collecteur"
+            return None
+        streaks.blocks = 0
+        self._alert_failing_niches(report, streaks.niche)
+        all_failed = bool(self.niches) and set(report.failed_niches) >= {n.name for n in self.niches}
+        streaks.failed = streaks.failed + 1 if all_failed else 0
+        if streaks.failed >= self.cfg.max_failed_cycles:
+            return f"{streaks.failed} cycles d'affilée sans aucune niche collectée : arrêt du collecteur"
+        return None
+
+    def _alert_failing_niches(self, report: CycleReport, failing: dict[str, int]) -> None:
+        """Alerts when a niche fails `niche_alert_cycles` cycles in a row, then every `niche_realert_cycles`."""
+        for niche in self.niches:
+            if niche.name not in report.failed_niches:
+                failing[niche.name] = 0
+                continue
+            failing[niche.name] += 1
+            beyond = failing[niche.name] - self.cfg.niche_alert_cycles
+            if beyond >= 0 and beyond % self.cfg.niche_realert_cycles == 0:
+                msg = f"niche {niche.name} : {failing[niche.name]} cycles d'affilée sans annonce"
+                log.error(msg)
+                self.on_alert(msg)
+
+    def _adapt_pace(self, report: CycleReport, streaks: Streaks) -> None:
+        """Slows the pages down twice as much after a block (up to `max_slowdown`); halves the slowdown after
+        `clean_cycles_to_speed_up` cycles in a row without one."""
+        if report.blocked:
+            streaks.clean = 0
+            self.slowdown = min(self.slowdown * 2, self.cfg.max_slowdown)
+            log.warning("ralentissement : délais entre pages ×%g", self.slowdown)
+            return
+        streaks.clean += 1
+        if self.slowdown > 1 and streaks.clean >= self.cfg.clean_cycles_to_speed_up:
+            self.slowdown = max(1.0, self.slowdown / 2)
+            streaks.clean = 0
+            log.info("accélération : délais entre pages ×%g", self.slowdown)
