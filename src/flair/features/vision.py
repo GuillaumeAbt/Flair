@@ -15,8 +15,6 @@ threshold; written material and hood take precedence, vision fills the gaps.
 The evaluation protocol (silver, then gold once) lives in `eval_vision.py`.
 """
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from typing import Any
 

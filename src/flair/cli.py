@@ -4,8 +4,6 @@ A command is imported only when it is called, so `flair score` never loads torch
 LightGBM: the two cannot share a process. `flair run` chains the stages of a pass, each in its own process.
 """
 
-from __future__ import annotations
-
 import argparse
 import importlib
 import subprocess

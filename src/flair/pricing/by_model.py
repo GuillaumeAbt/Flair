@@ -3,8 +3,6 @@
 Applied at scoring (`score.py`), before the shortlist; the price check (`agent/price_check.py`) redoes it to explain it.
 """
 
-from __future__ import annotations
-
 import re
 from typing import Any
 

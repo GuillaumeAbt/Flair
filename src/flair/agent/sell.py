@@ -9,8 +9,6 @@ measured by `flair eval speed` on tracked listings.
     uv run flair sell photo1.jpg photo2.jpg photo3.jpg
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import math

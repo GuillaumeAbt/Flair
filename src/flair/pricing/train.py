@@ -26,8 +26,6 @@ first, then the model trains.
     uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db   # tracked runs
 """
 
-from __future__ import annotations
-
 import argparse
 import hashlib
 import pickle

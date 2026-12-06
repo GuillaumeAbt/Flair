@@ -15,8 +15,6 @@ never looked at meanwhile.
     uv run flair eval sample --db data/vinted.sqlite --out data/eval
 """
 
-from __future__ import annotations
-
 import argparse
 import hashlib
 import json

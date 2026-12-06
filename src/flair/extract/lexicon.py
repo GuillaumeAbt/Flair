@@ -13,8 +13,6 @@ Order matters: in each dictionary, the first pattern that matches
 wins, so the most specific comes first ("michigan" before "chore").
 """
 
-from __future__ import annotations
-
 from flair.schema import Defect, Era, GarmentType, Lining, MadeIn, Material, Motivation
 
 # --- Models per brand (key = normalized brand of the sheet) ------------------

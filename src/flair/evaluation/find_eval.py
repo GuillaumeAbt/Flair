@@ -10,8 +10,6 @@ every system are then pooled and judged blind, relevant or not, and scored by pr
     uv run flair eval find --score                # precision at 5 per system and request type
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import sqlite3

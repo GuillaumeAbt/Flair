@@ -5,8 +5,6 @@ declared condition, colour, size and price stay in `Listing` / the source's
 attributes. `None` always means "no information", never "no".
 """
 
-from __future__ import annotations
-
 from enum import StrEnum
 from typing import Literal, Self
 

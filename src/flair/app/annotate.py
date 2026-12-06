@@ -9,8 +9,6 @@ it stopped.
     uv run flair eval annotate --sample data/eval/eval_v1.jsonl
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import time

@@ -5,8 +5,6 @@ title or the description, ignoring case, accents and hyphens ("MA-1" finds "ma1"
 declared brand; the price is the last one seen. Results come newest first, or cheapest first.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from dataclasses import dataclass, field
 from datetime import datetime

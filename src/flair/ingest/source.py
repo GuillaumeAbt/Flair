@@ -4,8 +4,6 @@ The core of the project (storage, liquidity, extraction, price) depends only on 
 module. The concrete implementation for a platform lives outside the public repository.
 """
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum

@@ -3,8 +3,6 @@
 No LLM call here: every rule can be read and tested on its own.
 """
 
-from __future__ import annotations
-
 import re
 from difflib import SequenceMatcher
 from typing import Any, Literal

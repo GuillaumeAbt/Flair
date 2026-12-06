@@ -8,8 +8,6 @@ heads and the visual kNN of the price model.
     uv run flair embed --db data/vinted.sqlite --model siglip2
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import logging

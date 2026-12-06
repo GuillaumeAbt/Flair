@@ -8,8 +8,6 @@ can be measured on the gold and only the reliable routes kept.
 OCR is excluded: on material it reads the padding or the lining (50% precision).
 """
 
-from __future__ import annotations
-
 from typing import Any
 
 from flair.extract import lexicon as lx

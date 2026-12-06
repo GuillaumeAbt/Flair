@@ -1,8 +1,6 @@
 """What the model is told: instructions, the listing as text, hints from the earlier stages, and the summary
 written in code from its answer. The instructions are in French, the language of the listings it reads."""
 
-from __future__ import annotations
-
 import json
 from typing import Any
 

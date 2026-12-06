@@ -17,8 +17,6 @@ Sets share one format (one listing per line, `gold` field: `sleeves`, `off_brand
     uv run flair eval agent --set data/eval/agent_v1.jsonl [--no-hints] [--loop]
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import random

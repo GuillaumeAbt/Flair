@@ -12,8 +12,6 @@ scored deals with the agent's opinion, the review and what the market did with t
     uv run flair review --host 0.0.0.0                 # also http://<mac>.local:8766 from the local network
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import sqlite3

@@ -6,8 +6,6 @@ image folder, the feature cache and the evaluation sets beside it. Two environme
 Each command still accepts its own `--db`, `--agent-db`, `--emb` and `--images` overrides.
 """
 
-from __future__ import annotations
-
 import os
 from dataclasses import dataclass
 from pathlib import Path

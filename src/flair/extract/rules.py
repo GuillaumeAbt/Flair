@@ -5,8 +5,6 @@ Search order: source attribute (material) > title > description >
 text read on the photos; the recorded source says where the value was found.
 """
 
-from __future__ import annotations
-
 import re
 from dataclasses import dataclass
 from functools import cache

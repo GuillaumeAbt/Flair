@@ -15,8 +15,6 @@ the model to find some; a defect "seen" on a photo it did not open is discarded.
     uv run flair eval agent --set data/eval/agent_v1.jsonl --loop
 """
 
-from __future__ import annotations
-
 import base64
 import io
 import time

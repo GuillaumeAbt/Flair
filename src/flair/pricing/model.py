@@ -3,8 +3,6 @@
 LightGBM is imported lazily and never in the same process as torch.
 """
 
-from __future__ import annotations
-
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass

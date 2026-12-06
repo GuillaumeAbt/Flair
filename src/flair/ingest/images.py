@@ -4,8 +4,6 @@ AVIF q45: ~23% of the size of the served webp (600×800), with no visible loss o
 labels. zip/tar.gz gain nothing on already-compressed images.
 """
 
-from __future__ import annotations
-
 import io
 
 from PIL import Image

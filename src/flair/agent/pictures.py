@@ -1,7 +1,5 @@
 """The photos sent to the model: resized JPEGs, label text read by OCR and the cropped label."""
 
-from __future__ import annotations
-
 import base64
 import io
 from pathlib import Path

@@ -5,8 +5,6 @@ Run before the price model, in its own process: torch and LightGBM must not shar
     uv run flair features --db data/vinted.sqlite
 """
 
-from __future__ import annotations
-
 import argparse
 import pickle
 import sqlite3

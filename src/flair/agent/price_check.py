@@ -23,8 +23,6 @@ within the noise); an agent choosing its own tools always chained the same calls
 search and once killed a real deal ("never worn" read as "new without tags").
 """
 
-from __future__ import annotations
-
 from typing import Any
 
 import numpy as np

@@ -15,8 +15,6 @@ The tools work on a `Catalogue`: the collected listings of a time window. Search
 source behind the same tool.
 """
 
-from __future__ import annotations
-
 import json
 import re
 import sqlite3

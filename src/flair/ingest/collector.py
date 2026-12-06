@@ -11,8 +11,6 @@ budget is used up, so that collection keeps its pace; the rest
 goes to the next cycle.
 """
 
-from __future__ import annotations
-
 import logging
 import random
 import shutil

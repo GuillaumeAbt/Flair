@@ -1,7 +1,5 @@
 """What the vision model answers: facts about a listing, never a verdict."""
 
-from __future__ import annotations
-
 from typing import Literal
 
 from pydantic import BaseModel, Field

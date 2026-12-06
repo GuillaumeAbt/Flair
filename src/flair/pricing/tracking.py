@@ -1,7 +1,5 @@
 """MLflow glue shared by the price and sale-speed runs. MLflow is imported lazily."""
 
-from __future__ import annotations
-
 from pathlib import Path
 
 

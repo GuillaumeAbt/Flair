@@ -11,8 +11,6 @@ reads to tell a seller how fast a price sells.
     uv run flair eval speed --db data/vinted.sqlite     # → data/eval/speed_matrix.json
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import pickle

@@ -23,8 +23,6 @@ label text read by OCR. Question-by-question eval: `evaluation/agent_eval.py`. M
     uv run flair agent --db data/vinted.sqlite                 # inspect the shortlist
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import sqlite3

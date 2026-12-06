@@ -13,8 +13,6 @@ of the shortlisted listings.
     uv run flair eval figures
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import sqlite3

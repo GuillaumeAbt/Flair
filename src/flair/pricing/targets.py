@@ -1,7 +1,5 @@
 """What the market did with the listings: favourites at 1 h, sale speed, sold within a horizon."""
 
-from __future__ import annotations
-
 import sqlite3
 from collections import defaultdict
 

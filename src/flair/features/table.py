@@ -1,7 +1,5 @@
 """The price feature table: columns, rows of features and the temporal split. Pure numpy, no torch."""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any

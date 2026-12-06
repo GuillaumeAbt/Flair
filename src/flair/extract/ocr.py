@@ -6,8 +6,6 @@ read ("Made in England", model codes). A photo is read only once.
     uv run flair ocr --db data/vinted.sqlite --ids data/eval/dev_v1.jsonl data/eval/eval_v1.jsonl
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import logging

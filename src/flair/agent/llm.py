@@ -1,7 +1,5 @@
 """Calls to the local vision model: MLX first (`mlx_vision`), Ollama as fallback. The verdict is added in code."""
 
-from __future__ import annotations
-
 import json
 import re
 from pathlib import Path

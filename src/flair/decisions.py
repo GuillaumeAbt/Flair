@@ -4,8 +4,6 @@ Separate from the collector's database, which writes continuously: stage 4 only
 reads it (read-only) and never writes to it.
 """
 
-from __future__ import annotations
-
 import json
 import sqlite3
 import time

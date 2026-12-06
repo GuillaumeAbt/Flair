@@ -8,8 +8,6 @@ the brand median alone, both on listings seen before it.
     uv run flair eval sell --n 100 --seed 1 --until 2026-11-20T17:00    # → data/eval/sell_v2.jsonl
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import random

@@ -12,8 +12,6 @@ reruns the rules without the OCR text: the difference measures what OCR contribu
     uv run flair eval fields --db data/vinted.sqlite --sample data/eval/eval_v1.jsonl
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 from collections import Counter

@@ -19,8 +19,6 @@ Three processes (torch and LightGBM do not coexist):
     uv run flair score    # scoring, shortlist
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import pickle

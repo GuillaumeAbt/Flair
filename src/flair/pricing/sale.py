@@ -15,8 +15,6 @@ validation set (test once, at the end). Reads the stage 3 feature cache.
     uv run flair sale --db data/vinted.sqlite [--test]
 """
 
-from __future__ import annotations
-
 import argparse
 import pickle
 import sqlite3

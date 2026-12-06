@@ -11,8 +11,6 @@ goes to what tells them apart. Each verdict is written at once to a jsonl, so ju
     uv run flair eval judge --differing --k 2     # only what the systems disagree on, in their top 2
 """
 
-from __future__ import annotations
-
 import argparse
 import hashlib
 import json

@@ -1,7 +1,5 @@
 """The population of collected listings the models are built on: visited niche listings with photos."""
 
-from __future__ import annotations
-
 import json
 import sqlite3
 from collections import defaultdict

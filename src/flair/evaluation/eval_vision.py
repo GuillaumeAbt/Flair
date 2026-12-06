@@ -3,8 +3,6 @@
 uv run flair eval vision --db data/vinted.sqlite
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import sqlite3
