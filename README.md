@@ -5,7 +5,7 @@ the jacket you describe in one sentence. Barbour, Carhartt, Arc'teryx, Alpha Ind
 160,000 listings read since October.
 
 Everything runs on one laptop: local models only, no paid API, no photo leaves the machine.
-[Project page](https://claude.ai/artifact/GLehYoqWUC2ehvGG1NQxyy) (French and English).
+**[Project page](https://guillaumeabt.github.io/Flair/)** (French and English).
 
 | | |
 |---|---|
